@@ -346,7 +346,9 @@ function palette(){
  $("palette").replaceChildren();$("moreTools").replaceChildren();
  $("toolbox").hidden=lesson.tools?.length===0;
  const basic=["lambda","apply","pair","fst","snd"],offered=lesson.tools||basic;
- for(const op of [...basic,"inl","inr","cases","unit","absurd"]){
+ const tools=[...basic,"inl","inr","cases","unit","absurd"];
+ if(offered.includes("unpack"))tools.push("unpack");
+ for(const op of tools){
    const b=sourceButton(button("palette-row "+op,"",()=>{}),{op});
    b.append(make("span","glyph"+(op==="lambda"||op==="unit"?"":" glyph-frame"),glyphs[op]),make("span","",labels[op]));
    b.title=labels[op]+(op==="lambda"||op==="unit"?"を置く":"の枠を置く");$(offered.includes(op)?"palette":"moreTools").append(b);

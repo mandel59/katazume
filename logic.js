@@ -1,5 +1,5 @@
 "use strict";
-// Simply typed lambda calculus with binary products. Child IDs identify subterms.
+// Types and proof terms for the puzzle editor. Child IDs identify subterms.
 (function (host) {
   const arr = (a,b) => ({tag:"arr",a,b});
   const prod = (a,b) => ({tag:"prod",a,b});
@@ -35,6 +35,7 @@
   function lesson(name,assumptions,type,tools,brief,hint){
     return puzzles.push({name,assumptions,type,tools,brief,hint,names:["x","y","z"]})-1;
   }
+  const decision=t=>sum(t,neg(t)),R="R",cont=t=>arr(arr(t,R),R);
   const parts=[{name:"図形と型",chapters:[
     {name:"変数と対",summary:"値を対にまとめ、射影で成分を取り出す。",meaning:"A ∧ B の証拠は、A の証拠と B の証拠を収めた対。",lessons:[
       ...introIds,
@@ -88,6 +89,21 @@
       lesson("二重の関数越しに写す",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"f を使って、(A → 0) → 0 から (B → 0) → 0 を作ろう。","外側で B → 0 を受け取ります。これと f をつないで A → 0 を作れば、u に渡せます。"),
       lesson("二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A + (A → 0) を受け取ると 0 を返す関数から、型 0 の式を作ろう。","引数の関数に第2入射で作った値を渡します。その中の A → 0 を作るには、同じ関数に今度は第1入射で作った値を渡します。")
     ]}
+  ]},{name:"判定と受け渡し",chapters:[
+    {name:"判定を使う",summary:"値があるか、その値から 0 を作れるか。判定を開いて枝ごとに式を組む。",meaning:"A ∨ ¬A が与えられた命題 A には二重否定除去が使えます。さらに、判定できる命題を組み合わせて新しい判定を作れます。",lessons:[
+      lesson("判定を使って値を取り出す",[h("d",decision(A)),h("u",neg(neg(A)))],A,["cases","lambda","apply","absurd"],"d の判定と u を使って、型 A の値を取り出そう。","d の左の枝では引数を返せます。右の枝では引数を u に渡すと 0 が得られます。"),
+      lesson("対が作れない理由を選ぶ",[h("n",neg(both)),h("d",decision(A))],sum(neg(A),neg(B)),["cases","lambda","apply","pair","inl","inr"],"A × B からは 0 が得られます。A と B のどちらから 0 を作れるか、印を付けて返そう。","A がある枝で B を受け取れば、対を n に渡せます。もう一方の枝では A → 0 がすでにあります。"),
+      lesson("関数を作れるか判定する",[h("d",decision(A)),h("e",decision(B))],decision(arr(A,B)),["cases","lambda","apply","absurd","inl","inr"],"A と B の判定から、A → B の判定を組み立てよう。","A → 0 がある枝では、A から 0 を経由して B を返せます。A がある枝で B → 0 が得られたら、仮に A → B を受け取ると何ができるでしょう。")
+    ]},
+    {name:"受け取った後の処理を渡す",summary:"必要な値を受け取ったら何をするか、その処理を関数にして渡す。",meaning:"ここでの R は任意の命題です。二重否定で学んだ証明の組み方は、結果が ⊥ 以外のときにも使えます。",lessons:[
+      lesson("一つの引数を二通りに使う",[h("f",arr(A,arr(B,C))),h("g",arr(A,B))],arr(A,C),["lambda","apply"],"受け取った A を使って、f に二つの引数を渡そう。","f に A を渡すと B → C ができます。同じ A から g で B を作れます。"),
+      lesson("二段の受け渡しを一段にする",[h("u",cont(cont(A)))],cont(A),["lambda","apply"],"A → R を受け取ったら、u に処理を渡して R を返そう。","u に渡す関数には (A → R) → R が届きます。そこで、外側で受け取った A → R が使えます。"),
+      lesson("別々に届く二つの値を対にする",[h("u",cont(A)),h("v",cont(B))],cont(both),["lambda","apply","pair"],"A と B を受け取る処理を組み合わせ、対を待っている関数に渡そう。","u に渡す関数の中で v を使うと、さらに内側の関数では A と B の両方が見えます。")
+    ]}
+  ]},{name:"型を隠す",chapters:[
+    {name:"存在型の包みを開く",summary:"包みの中の型に一時的な名前を付け、中身から外で使える値を作る。",meaning:"∃X. P(X) の証拠には、ある型とその型に対する P の証拠が入っています。どの型が入っていても同じ結論が得られれば、包みの外でその結論を使えます。",lessons:[
+      lesson("隠れた型の値を使う",[h("p",{tag:"exists",name:"X",body:prod("X",arr("X",A))})],A,["unpack","lambda","fst","snd","apply"],"p の中には、ある型 X の値と、同じ X を受け取って A を返す関数が入っています。包みを開いて A を取り出そう。","「包みを開く」の「包み」に p を置き、「中身を使う関数」に関数を置きます。その引数は対です。第2成分の関数に第1成分の値を渡します。")
+    ]}
   ]}];
   const chapters=parts.flatMap(part=>part.chapters);
   const lessonOrder=chapters.flatMap(ch=>ch.lessons);
@@ -96,6 +112,7 @@
     return (left?left+" ":"")+"⊢ "+show(p.type,0,logical);
   }
   const ops = {
+    unpack:{name:"包みを開く",glyph:"∃E",ins:["包み","中身を使う関数"]},
     inl:{name:"第1入射",glyph:"ι₁",ins:["左の値"]},
     inr:{name:"第2入射",glyph:"ι₂",ins:["右の値"]},
     cases:{name:"場合分け",glyph:"⋔",ins:["調べる値","左なら","右なら"]},
@@ -113,6 +130,11 @@
     if(!logical&&t===top)return "1";
     if(!logical&&t===bottom)return "0";
     if(typeof t==="string")return t;
+    if(t.tag==="hidden")return t.name;
+    if(t.tag==="exists"){
+      const text="∃"+t.name+". "+show(t.body,0,logical);
+      return ctx>0?"("+text+")":text;
+    }
     if(t.tag==="var")return t.link?show(t.link,ctx,logical):"？";
     let tail=t.b;while(tail?.tag==="var"&&tail.link)tail=tail.link;
     if(logical&&t.tag==="arr"&&tail===bottom)return "¬"+show(t.a,4,logical);
@@ -131,6 +153,7 @@
       case "absurd":case "fst":case "snd":
       case "inl":case "inr":return n.op+"("+args[0]+")";
       case "cases":return "case("+args.join(", ")+")";
+      case "unpack":return "unpack("+args.join(", ")+")";
       case "apply":{
         const fn=nodes.get(n.inputs[0])?.op,arg=nodes.get(n.inputs[1])?.op;
         // Application associates to the left; a lambda body extends to the right.
@@ -146,8 +169,20 @@
     const labels=new Map(),ports=new Map(),params=new Map(),returns=new Map();
     const fresh=()=>({tag:"var",link:null});
     const prune=t=>t?.tag==="var"&&t.link?(t.link=prune(t.link)):t;
+    // Open a type binder with a rigid type, distinct at each opening.
+    let nextHidden=0;
+    const rigid=name=>({tag:"hidden",id:++nextHidden,name});
+    function instantiate(t,name,value){
+      t=prune(t);
+      if(typeof t==="string")return t===name?value:t;
+      if(t.tag==="exists")return t.name===name?t:{...t,body:instantiate(t.body,name,value)};
+      if(t.tag==="var"||t.tag==="hidden")return t;
+      return {...t,a:instantiate(t.a,name,value),b:instantiate(t.b,name,value)};
+    }
     function occurs(v,t){
       t=prune(t);
+      if(t?.tag==="exists")return occurs(v,t.body);
+      if(t?.tag==="hidden")return v.tag==="hidden"&&v.id===t.id;
       return v===t||((t?.tag==="arr"||t?.tag==="prod"||t?.tag==="sum")&&(occurs(v,t.a)||occurs(v,t.b)));
     }
     function unify(a,b){
@@ -159,7 +194,12 @@
       }
       if(b?.tag==="var")return unify(b,a);
       if(typeof a==="object"&&typeof b==="object"&&a.tag===b.tag){
-        unify(a.a,b.a);unify(a.b,b.b);return;
+        if(a.tag==="exists"){
+          const witness=rigid(a.name);
+          unify(instantiate(a.body,a.name,witness),instantiate(b.body,b.name,witness));return;
+        }
+        if(a.tag!=="hidden"){unify(a.a,b.a);unify(a.b,b.b);return;}
+        if(a.id===b.id)return;
       }
       throw Error("型 "+show(a)+" と "+show(b)+" が一致しません。");
     }
@@ -169,7 +209,33 @@
     const freeTypes=new Map();
     const viewRoot=previewScope?nodes.get(previewScope)?.inputs[0]:graph.root;
     let viewTerm="□";
-    let count=0;
+    let count=0,openingNumber=0;
+    const openings=[];
+    // The package type can be learned later, e.g. when applying a lambda.
+    function checkOpenings(){
+      let pending=openings.slice();
+      while(pending.length){
+        const unknown=[];
+        for(const entry of pending){
+          const pkg=prune(entry.pkg);
+          if(pkg.tag==="var"){unknown.push(entry);continue;}
+          if(pkg.tag!=="exists"){
+            problems.push({node:entry.id,message:"「包み」には存在型の値が必要です。"});continue;
+          }
+          try{unify(entry.payload,instantiate(pkg.body,pkg.name,entry.witness));}
+          catch(e){problems.push({node:entry.id,message:e.message});}
+        }
+        if(unknown.length===pending.length){
+          for(const entry of unknown)problems.push({node:entry.id,message:"包みの存在型がまだ決まっていません。"});
+          break;
+        }
+        pending=unknown;
+      }
+      for(const {id,witness,outside} of openings){
+        if(outside.some(t=>occurs(witness,t)))problems.push({node:id,message:"包みの中だけで使える型 "+witness.name+" が外に出ています。"});
+      }
+      openings.length=0;
+    }
     function visit(id,env,expected,edge){
       if(++count>16000)throw Error("式が大きすぎます。図形の構成を見直してください。");
       if(path.has(id))throw Error("循環する接続があります。");
@@ -186,6 +252,11 @@
         case "unit":result=top;break;
         case "absurd":wants=[bottom];break;
         case "inl":case "inr":result=sum(a,b);wants=[n.op==="inl"?a:b];break;
+        case "unpack":{
+          const witness=rigid(++openingNumber===1?"X":"X"+openingNumber);
+          openings.push({id,pkg:a,payload:b,witness,outside:[result,...env.values()]});
+          wants=[a,arr(b,result)];break;
+        }
         case "cases":wants=[sum(a,b),arr(a,result),arr(b,result)];break;
         case "pair":result=prod(a,b);wants=[a,b];break;
         case "apply":wants=[arr(a,result),a];break;
@@ -224,6 +295,7 @@
     let term="□";
     try{term=visit(graph.root,new Map(),goal,null);}
     catch(e){problems.push({message:e.message});}
+    checkOpenings();
     const proofErrors=problems.slice(),proofHoles=new Set(holes);
     const proofType=labels.get(graph.root);
     const result={ok:!proofHoles.size&&!proofErrors.length,holes:proofHoles.size,missing:proofHoles,
@@ -254,7 +326,7 @@
           env.set(owner,structuredClone(params.get(owner)||fresh()));
         }
         path.clear();
-        try{visit(n.id,env,null,null);}catch{break;}
+        try{visit(n.id,env,null,null);checkOpenings();}catch{break;}
       }
       result.scratchProblems=problems.slice(proofErrors.length);
       [labels,ports,params,returns].forEach((map,i)=>proved[i].forEach((v,k)=>map.set(k,v)));

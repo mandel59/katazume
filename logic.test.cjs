@@ -325,7 +325,14 @@ const addedProofs=[
   ["pair",["lambda","a",["apply","n",["inl","a"]]],["lambda","b",["apply","n",["inr","b"]]]],
   ["lambda","a",["apply","t",["lambda","n",["apply","n","a"]]]],
   ["lambda","n",["apply","u",["lambda","a",["apply","n",["apply","f","a"]]]]],
-  ["lambda","k",["apply","k",["inr",["lambda","a",["apply","k",["inl","a"]]]]]]
+  ["lambda","k",["apply","k",["inr",["lambda","a",["apply","k",["inl","a"]]]]]],
+  ["cases","d",["lambda","a","a"],["lambda","n",["absurd",["apply","u","n"]]]],
+  ["cases","d",["lambda","a",["inr",["lambda","b",["apply","n",["pair","a","b"]]]]],["lambda","n1",["inl","n1"]]],
+  ["cases","d",["lambda","a",["cases","e",["lambda","b",["inl",["lambda","x","b"]]],["lambda","m",["inr",["lambda","f",["apply","m",["apply","f","a"]]]]]]],["lambda","n",["inl",["lambda","x",["absurd",["apply","n","x"]]]]]],
+  ["lambda","a",["apply",["apply","f","a"],["apply","g","a"]]],
+  ["lambda","k",["apply","u",["lambda","v",["apply","v","k"]]]],
+  ["lambda","k",["apply","u",["lambda","a",["apply","v",["lambda","b",["apply","k",["pair","a","b"]]]]]]],
+  ["unpack","p",["lambda","q",["apply",["snd","q"],["fst","q"]]]]
 ];
 addedProofs.forEach((term,k)=>test("chapter proof · "+puzzles[k+10].name,()=>{
   const lesson=puzzles[k+10],g=proofTree(term,lesson.assumptions);
@@ -387,6 +394,24 @@ test("a workbench function keeps the B inferred from its body while editing it",
   }
 });
 
+test("unpacking requires a package and a result independent of its hidden type",()=>{
+  const {assumptions,type}=puzzles[46];
+  const check=(tree,goal=null)=>inspect(proofTree(tree,assumptions),goal,null,assumptions);
+  const open=(pkg,name,body)=>["unpack",pkg,["lambda",name,body]];
+  assert.match(check(open(["unit"],"q",["unit"])).error,/存在型/);
+  assert.match(check(open("p","q",["fst","q"])).error,/外に出て/);
+  assert.match(check(open("p","q",["lambda","x",["fst","q"]])).error,/外に出て/);
+  const captured=["lambda","f",open("p","q",["apply","f",["fst","q"]])];
+  assert.match(check(captured).error,/外に出て/);
+  const mixed=open("p","q",open("p","r",["apply",["snd","q"],["fst","r"]]));
+  assert.equal(check(mixed,type).ok,false);
+  const deferred=["apply",["lambda","z",open("z","q",["apply",["snd","q"],["fst","q"]])],"p"];
+  assert.equal(check(deferred,type).ok,true);
+  const partial=check(["unpack","p",null],type);
+  assert.equal(partial.ok,false);assert.equal(partial.holes,1);
+  assert.equal(Kata.show(partial.ports.get("t0")[1]),"X × (X → A) → A");
+  assert.equal(Kata.sequent(puzzles[46],true),"∃X. X ∧ (X → A) ⊢ A");
+});
 test("case analysis requires a sum and two handlers with the same conclusion",()=>{
   const lesson=puzzles[16],check=term=>inspect(proofTree(term,lesson.assumptions),lesson.type,null,lesson.assumptions);
   assert.equal(check(["cases","s","g","f"]).ok,false);
@@ -403,8 +428,8 @@ test("sum sides, truth and falsehood retain distinct types",()=>{
   assert.equal(inspect(proofTree(["inl",["unit"]],[]),"⊤").ok,false);
 });
 test("chapter membership and logic reading cover the curriculum",()=>{
-  assert.deepEqual(Kata.chapters.map(c=>c.lessons.length),[6,5,5,6,6,4,4,4]);
-  assert.deepEqual(Kata.parts.map(part=>part.chapters.length),[4,2,2]);
+  assert.deepEqual(Kata.chapters.map(c=>c.lessons.length),[6,5,5,6,6,4,4,4,3,3,1]);
+  assert.deepEqual(Kata.parts.map(part=>part.chapters.length),[4,2,2,2,1]);
   assert.equal(Kata.lessonOrder.length,puzzles.length);
   assert.deepEqual([...Kata.lessonOrder].sort((a,b)=>a-b),puzzles.map((_,i)=>i));
   assert.equal(Kata.sequent(puzzles[22]),"a : A, n : A → 0 ⊢ 0");

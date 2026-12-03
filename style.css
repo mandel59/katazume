@@ -66,6 +66,7 @@ i.greek{display:inline;font-style:italic}.glyph{display:inline-grid;place-items:
 .inl,.inr{--edge:#527e83;--pale:#ecf6f5}.inl{border-top-left-radius:2px}.inr{border-top-right-radius:2px}.cases,.expr.cases{--edge:#8c769b;--pale:#f8f3fa}.case-subject{padding-bottom:7px;border-bottom:1px dashed #bcaeca}.unit,.atom.unit{--t:#fbebae;--edge:#a89248;--pale:#fcf6de}.atom.unit{background:#fbecb8;border:2px solid #ab9143;border-radius:20px}.absurd .glyph{width:auto;padding-inline:4px}.absurd,.expr.absurd{--edge:#8b645c;--pale:#f8efec}.expr.absurd{border-style:double;border-width:3px}
 .given:not([data-type="A"]):not([data-type="B"]) .given-symbol{clip-path:none;border-radius:5px;padding:2px 5px;height:auto;min-height:26px;overflow-wrap:anywhere}.value-source.given{flex-wrap:wrap}
 
+.unpack,.expr.unpack{--edge:#42777a;--t:#c9e5e2;--pale:#edf7f5}.expr.unpack{border-style:double;border-width:4px}
 .expr.cases{width:min(100%,44rem);grid-template-columns:minmax(0,1fr)}
 .expr.cases:has(>.case-branches>.cell>.function-overview){width:min(100%,60rem)}
 .case-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:8px}
