@@ -321,7 +321,7 @@ function render(){
  if(body())field.append(drawShape(body(),true));
  else{
    const d={kind:"body",room:room()};
-   field.append(targetButton(button("field-empty","ここに図形を置く",()=>{}),d));dropEvents(field,()=>d);
+   field.append(placementHole(d,room()?"関数の本体に図形を置く":"編集領域に図形を置く"));dropEvents(field,()=>d);
  }
  const parts=S.tray(graph,room()).map(n=>drawShape(n.id));
  $("parts").replaceChildren(...parts,placementHole({kind:"tray",room:room()},"作業台に図形を追加"));
