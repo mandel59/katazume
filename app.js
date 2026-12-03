@@ -1,6 +1,7 @@
 "use strict";
-const {puzzles,chapters,lessonOrder,sequent,ops,show,inspect}=Kata;
+const {puzzles,parts,chapters,lessonOrder,sequent,ops,show,inspect}=Kata;
 const chapterOf=id=>chapters.find(chapter=>chapter.lessons.includes(id));
+const partOf=chapter=>parts.find(part=>part.chapters.includes(chapter));
 const $=id=>document.getElementById(id);
 const icons={
  trash:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
@@ -78,16 +79,22 @@ function selectLevel(i){
 }
 function chooseLevel(){
  const b=modal("課題一覧");
- chapters.forEach((chapter,index)=>{
+ parts.forEach((part,i)=>{
+   const group=make("section","part-list"),ids=part.chapters.flatMap(ch=>ch.lessons);
+   const heading=make("h3","","第"+(i+1)+"部　"+part.name);
+   heading.append(make("small","",ids.filter(id=>memory.solved.includes(id)).length+" / "+ids.length+" 問"));
+   group.append(heading,...part.chapters.map(chapterSection));b.append(group);
+ });
+}
+function chapterSection(chapter){
    const section=make("details","chapter-list"),summary=make("summary");
    section.open=chapter.lessons.includes(level);
    const completed=chapter.lessons.filter(id=>memory.solved.includes(id)).length;
-   summary.append(make("span","","第"+(index+1)+"章　"+chapter.name),make("small","",completed+" / "+chapter.lessons.length+" 問"));
+   summary.append(make("span","","第"+(chapters.indexOf(chapter)+1)+"章　"+chapter.name),make("small","",completed+" / "+chapter.lessons.length+" 問"));
    section.append(summary,make("p","chapter-meaning",chapter.summary));
    chapter.lessons.forEach((id,j)=>row(section,puzzles[id].name,sequent(puzzles[id]),()=>selectLevel(id),
      String(j+1).padStart(2,"0"),memory.solved.includes(id)?"証明済み":id===level?"編集中":""));
-   b.append(section);
- });
+   return section;
 }
 $("levels").onclick=chooseLevel;
 $("help").onclick=()=>{
@@ -363,9 +370,10 @@ document.addEventListener("keydown",e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();if(e.shiftKey)restore(future,history);else restore(history,future);}
 });
 function enter(){
- const chapter=chapterOf(level);
+ const chapter=chapterOf(level),part=partOf(chapter);
+ $("partName").textContent="第"+(parts.indexOf(part)+1)+"部 "+part.name;
  const next=nextLesson();
- $("nextLesson").textContent=next===undefined?"課題一覧へ":chapterOf(next)===chapter?"次の課題へ":"次の章へ";
+ $("nextLesson").textContent=next===undefined?"課題一覧へ":partOf(chapterOf(next))!==part?"次の部へ":chapterOf(next)===chapter?"次の課題へ":"次の章へ";
  $("chapterName").textContent="第"+(chapters.indexOf(chapter)+1)+"章 "+chapter.name;
  $("levelNo").textContent="課題 "+(chapter.lessons.indexOf(level)+1)+" / "+chapter.lessons.length;
  $("logicalGoal").textContent=sequent(puzzles[level],true);$("correspondence").textContent=chapter.meaning;$("reading").open=false;

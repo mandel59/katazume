@@ -35,7 +35,7 @@
   function lesson(name,assumptions,type,tools,brief,hint){
     return puzzles.push({name,assumptions,type,tools,brief,hint,names:["x","y","z"]})-1;
   }
-  const chapters=[
+  const parts=[{name:"図形と型",chapters:[
     {name:"変数と対",summary:"値を対にまとめ、射影で成分を取り出す。",meaning:"A ∧ B の証拠は、A の証拠と B の証拠を収めた対。",lessons:[
       ...introIds,
       lesson("対から一つ目を取り出す",[p],A,["fst"],"対 p から型 A の値を取り出そう。","第1射影の枠に、変数 p を入れます。"),
@@ -62,13 +62,34 @@
       lesson("空型を経由する",[a,na],B,["apply","absurd"],"まず型 0 の式を作り、空型の除去で型 B の式を作ろう。","n(a) を空型の除去の中に置きます。"),
       lesson("関数を引数に取る",[a],neg(neg(A)),["lambda","apply"],"a を使って、型 A → 0 の関数を受け取り 0 を返す関数を作ろう。","関数を置くと、受け取る引数の型は A → 0 です。その引数を a に適用します。")
     ]},
+  ]},{name:"型の組み替え",chapters:[
     {name:"証明を組み合わせる",summary:"対、和、関数を組み合わせて目標の型を作る。",meaning:"目標の形から作り方を、仮定の形から使い方を選んで組み合わせる。",lessons:[
       0,3,4,
       lesson("空型まで関数をつなぐ",[f,nb],neg(A),["lambda","apply"],"f : A → B と m : B → 0 を使って、A → 0 の関数を作ろう。","A を受け取る関数の中で f を使い、得た B に m を適用します。"),
       lesson("和の両側に対を作る",[h("p",prod(A,sum(B,C)))],sum(prod(A,B),prod(A,C)),["fst","snd","cases","lambda","pair","inl","inr"],"対の第1成分を、和の左右どちらの枝でも使おう。","p の第2成分で場合分けします。各枝で第1成分と引数を対にし、元の側の印をつけます。"),
       lesson("和から空型への関数",[na,nb],neg(plus),["lambda","cases"],"どちらの印を受け取っても 0 を返す関数を作ろう。","A + B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも 0 を返します。")
+    ]},
+    {name:"型の形を組み替える",summary:"同じ値を別の型の形で受け渡す。",meaning:"積と和の分配や、含意が連言・選言とどう結びつくかを、式の変換として示します。",lessons:[
+      lesson("引数を対で受け取る",[h("f",arr(A,arr(B,C)))],arr(both,C),["lambda","apply","fst","snd"],"二つの値を順に受け取る f を、対を受け取る関数に変えよう。","対の第1成分を f に渡すと B → C が返ります。その関数に第2成分を渡します。"),
+      lesson("共通の成分をくくり出す",[h("s",sum(both,prod(A,C)))],prod(A,sum(B,C)),["cases","lambda","pair","fst","snd","inl","inr"],"二種類の対から、共通の A と印付きの残りの成分を取り出そう。","s で場合分けします。各枝で対の第1成分をそのまま使い、第2成分に元の枝の印をつけます。"),
+      lesson("和を受け取る関数を分ける",[h("f",arr(plus,C))],prod(arr(A,C),arr(B,C)),["pair","lambda","apply","inl","inr"],"f を使い、A を受け取る関数と B を受け取る関数を対にしよう。","対に二つの関数を置きます。それぞれの引数に左か右の印をつければ、どちらも f に渡せます。"),
+      lesson("二つの関数で対を返す",[h("p",prod(arr(A,B),arr(A,C)))],arr(A,prod(B,C)),["lambda","pair","apply","fst","snd"],"対 p に入った二つの関数に、同じ引数を渡そう。","本体に B × C の対を置きます。左右の適用では p から取り出す関数だけが違います。")
     ]}
-  ];
+  ]},{name:"入れ子の証明",chapters:[
+    {name:"枝とスコープ",summary:"枝の内側にもう一つの場合分けや関数を置き、必要な値を受け渡す。",meaning:"選言の除去は枝ごとに別の証明を許します。枝の途中で新しい仮定を導入しても、外側の仮定を引き続き使えます。",lessons:[
+      lesson("三つの行き先を組み替える",[h("s",sum(plus,C))],sum(A,sum(B,C)),["cases","lambda","inl","inr"],"二重の印が表す A、B、C の行き先を保ったまま、和の括り方を変えよう。","外側が左なら、中身はまだ A + B です。もう一度場合分けし、B と C はどちらも結果の右側に入れます。"),
+      lesson("枝から関数を返す",[s],arr(C,sum(prod(A,C),prod(B,C))),["cases","lambda","pair","inl","inr"],"どちらの枝でも、あとから受け取る C と枝の中の値を対にしよう。","場合分けの各枝から C を受け取る関数を返せます。その本体では枝の引数と自分の引数を両方使えます。"),
+      lesson("二つの印を別々に読む",[h("f",arr(A,C)),h("g",arr(B,C))],arr(prod(plus,plus),prod(C,C)),["lambda","pair","fst","snd","cases"],"対の二つの成分は別々の印を持ちます。それぞれを C に変えよう。","結果の各成分に場合分けを置きます。調べる値を第1射影と第2射影に分け、枝には共通の f と g を使います。"),
+      lesson("空型に至る枝を閉じる",[s,h("p",prod(neg(A),arr(B,C)))],C,["cases","lambda","fst","snd","apply","absurd"],"対 p の中の関数は片方が 0、もう片方が C を返します。両方の枝を C に揃えよう。","右の枝は p の第2成分で処理できます。左の枝で第1成分を適用したら、型 0 の式を空型の除去に入れます。")
+    ]},
+    {name:"空型を返す高階関数",summary:"関数を作って別の関数に渡し、最終的に型 0 の式を組み立てる。",meaning:"否定を空型への関数と読むと、三重否定の除去や排中律の二重否定を、直観主義論理でも証明できます。",lessons:[
+      lesson("和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"和から 0 を返す一つの関数を、左右それぞれから 0 を返す二つの関数に変えよう。","各関数の引数に印をつけると n が使えます。二つの関数を対にします。"),
+      lesson("三重の関数をほどく",[h("t",neg(neg(neg(A))))],neg(A),["lambda","apply"],"A を受け取ったら、t に渡す関数をその場で組み立てよう。","t が求めるのは (A → 0) → 0 です。その関数の引数に、外側で受け取った A を渡します。"),
+      lesson("二重の関数越しに写す",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"f を使って、(A → 0) → 0 から (B → 0) → 0 を作ろう。","外側で B → 0 を受け取ります。これと f をつないで A → 0 を作れば、u に渡せます。"),
+      lesson("二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A + (A → 0) を受け取ると 0 を返す関数から、型 0 の式を作ろう。","引数の関数に右の印を渡します。その中の A → 0 を作るには、同じ関数に今度は左の印を渡します。")
+    ]}
+  ]}];
+  const chapters=parts.flatMap(part=>part.chapters);
   const lessonOrder=chapters.flatMap(ch=>ch.lessons);
   function sequent(p,logical=false){
     const left=p.assumptions.map(h=>logical?show(h.type,0,true):h.label+" : "+show(h.type)).join(", ");
@@ -221,7 +242,7 @@
     result.viewTerm=viewTerm;
     return result;
   }
-  host.Kata={puzzles,chapters,lessonOrder,sequent,ops,show,inspect};
+  host.Kata={puzzles,parts,chapters,lessonOrder,sequent,ops,show,inspect};
 })(typeof globalThis==="object"?globalThis:window);
 
 

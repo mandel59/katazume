@@ -278,7 +278,19 @@ const addedProofs=[
   ["lambda","x",["apply","x","a"]],
   ["lambda","x",["apply","m",["apply","f","x"]]],
   ["cases",["snd","p"],["lambda","x",["inl",["pair",["fst","p"],"x"]]],["lambda","y",["inr",["pair",["fst","p"],"y"]]]],
-  ["lambda","x",["cases","x","n","m"]]
+  ["lambda","x",["cases","x","n","m"]],
+  ["lambda","x",["apply",["apply","f",["fst","x"]],["snd","x"]]],
+  ["cases","s",["lambda","x",["pair",["fst","x"],["inl",["snd","x"]]]],["lambda","y",["pair",["fst","y"],["inr",["snd","y"]]]]],
+  ["pair",["lambda","x",["apply","f",["inl","x"]]],["lambda","y",["apply","f",["inr","y"]]]],
+  ["lambda","x",["pair",["apply",["fst","p"],"x"],["apply",["snd","p"],"x"]]],
+  ["cases","s",["lambda","x",["cases","x",["lambda","a",["inl","a"]],["lambda","b",["inr",["inl","b"]]]]],["lambda","c",["inr",["inr","c"]]]],
+  ["cases","s",["lambda","x",["lambda","c",["inl",["pair","x","c"]]]],["lambda","y",["lambda","c",["inr",["pair","y","c"]]]]],
+  ["lambda","p",["pair",["cases",["fst","p"],"f","g"],["cases",["snd","p"],"f","g"]]],
+  ["cases","s",["lambda","a",["absurd",["apply",["fst","p"],"a"]]],["snd","p"]],
+  ["pair",["lambda","a",["apply","n",["inl","a"]]],["lambda","b",["apply","n",["inr","b"]]]],
+  ["lambda","a",["apply","t",["lambda","n",["apply","n","a"]]]],
+  ["lambda","n",["apply","u",["lambda","a",["apply","n",["apply","f","a"]]]]],
+  ["lambda","k",["apply","k",["inr",["lambda","a",["apply","k",["inl","a"]]]]]]
 ];
 addedProofs.forEach((term,k)=>test("chapter proof · "+puzzles[k+10].name,()=>{
   const lesson=puzzles[k+10],g=proofTree(term,lesson.assumptions);
@@ -301,7 +313,8 @@ test("sum sides, truth and falsehood retain distinct types",()=>{
   assert.equal(inspect(proofTree(["inl",["unit"]],[]),"⊤").ok,false);
 });
 test("chapter membership and logic reading cover the curriculum",()=>{
-  assert.deepEqual(Kata.chapters.map(c=>c.lessons.length),[6,5,5,6,6]);
+  assert.deepEqual(Kata.chapters.map(c=>c.lessons.length),[6,5,5,6,6,4,4,4]);
+  assert.deepEqual(Kata.parts.map(part=>part.chapters.length),[4,2,2]);
   assert.equal(Kata.lessonOrder.length,puzzles.length);
   assert.deepEqual([...Kata.lessonOrder].sort((a,b)=>a-b),puzzles.map((_,i)=>i));
   assert.equal(Kata.sequent(puzzles[22]),"a : A, n : A → 0 ⊢ 0");
