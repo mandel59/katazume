@@ -536,6 +536,13 @@ test("dependent application checks the individual, including computed arguments"
   assert.equal(Kata.show({tag:"arr",a:dep,b:dep}),"((x : D) → P(x)) → (x : D) → P(x)");
   assert.equal(Kata.show(puzzles[52].type),"∀X. X → X");
 });
+test("dependent pairs show the witness on the board and the quantifier in logic",()=>{
+  const p=puzzles[58];
+  assert.equal(Kata.show(p.type),"(x : D) × P(x)");
+  assert.equal(Kata.show(p.type,0,true),"∃x : D. P(x)");
+  assert.equal(Kata.sequent(puzzles[60]),"s : (y : D) × ((x : D) → R(x, y)) ⊢ (x : D) → (y : D) × R(x, y)");
+  assert.equal(Kata.sequent(puzzles[60],true),"∃y : D. ∀x : D. R(x, y) ⊢ ∀x : D. ∃y : D. R(x, y)");
+});
 test("witnesses and equality must refer to the right individuals",()=>{
   const check=(id,t)=>{const p=puzzles[id];return inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);};
   assert.equal(check(58,["witness","a","q"]).ok,false);

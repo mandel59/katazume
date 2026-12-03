@@ -146,8 +146,8 @@
       lesson(56,"同じ個体で証拠をつなぐ",[da,h("p",P(ca)),h("h",implication())],Q(ca),["apply"],"手元の証拠 p を使えるように、h の個体を選ぼう。","h に a を渡すと P(a) → Q(a) が得られます。その関数に p を渡します。"),
       lesson(57,"任意の個体で対を作る",[h("h",every("x",D,P)),h("g",every("x",D,Q))],every("x",D,x=>prod(P(x),Q(x))),["lambda","pair","apply"],"どの個体が届いても、その個体についての二つの証拠を返そう。","関数の中で h と g に同じ引数を渡し、結果を対にします。")
     ]},
-    {name:"証人と等号",summary:"個体とその証拠を一緒に扱い、等しい個体の間で証拠を移す。",meaning:"∃x : D. P(x) の証拠には個体と、その個体についての証拠が入ります。等号は個体についての証拠を書き換える根拠になります。",lessons:[
-      lesson(58,"証拠に合う証人を選ぶ",[da,db,h("q",P(cb))],some("x",D,P),["witness"],"q が示している個体を選び、その個体と q を一緒に渡そう。","「証人を組にする」の証人に b、証拠に q を入れます。"),
+    {name:"証人と等号",summary:"個体とその証拠を一緒に扱い、等しい個体の間で証拠を移す。",meaning:"「ある x : D について P(x)」の証拠は、盤面では (x : D) × P(x) という型の組です。最初の成分に b を選ぶと、次の成分には P(b) の証拠が入ります。等号は個体についての証拠を書き換える根拠になります。",lessons:[
+      lesson(58,"証拠に合う証人を選ぶ",[da,db,h("q",P(cb))],some("x",D,P),["witness"],"(x : D) × P(x) の左に個体を選び、右にその個体についての証拠 q を置こう。","「証人を組にする」の証人に b、証拠に q を入れます。"),
       lesson(59,"証人を保って証拠を変える",[h("s",some("x",D,P)),h("h",implication())],some("x",D,Q),["openWitness","lambda","witness","apply"],"s から証人と P の証拠を受け取り、同じ証人で Q の証拠を組もう。","証人を開く枠に s を入れます。処理は個体とその証拠を順に受け取る関数です。"),
       lesson(60,"一つの証人を使い回す",[h("s",some("y",D,y=>every("x",D,x=>relation(x,y))))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","openWitness","witness","apply"],"どの x に対しても使える証人を、届いた x に使おう。","外の関数で x を受け取ります。s を開いて得た関数に x を渡し、取り出した証人と結果を組みます。"),
       lesson(61,"等号で証拠を運ぶ",[da,db,h("e",eq(ca,cb)),h("p",P(ca))],P(cb),["rewrite"],"a = b を使って a についての証拠を b についての証拠にしよう。","「等号で書き換え」に e と p を入れます。等号を左から右へ使います。")
@@ -167,8 +167,8 @@
     return (left?left+" ":"")+"⊢ "+show(p.type,0,logical);
   }
   const ops = {
-    witness:{name:"証人を組にする",glyph:"∃+",ins:["証人","証拠"]},
-    openWitness:{name:"証人を開く",glyph:"∃−",ins:["存在の証拠","証人と証拠を使う関数"]},
+    witness:{name:"証人を組にする",glyph:"×+",ins:["証人","証拠"]},
+    openWitness:{name:"証人を開く",glyph:"×−",ins:["証人と証拠の組","証人と証拠を使う関数"]},
     rewrite:{name:"等号で書き換え",glyph:"=E",ins:["等号","元の証拠"]},
     zero:{name:"自然数の零",glyph:"0",ins:[]},
     succ:{name:"後者",glyph:"S",ins:["自然数"]},
@@ -203,7 +203,11 @@
     }
     if(indexedBinder(t)){
       const binder=t.param.name+" : "+show(t.domain,0,logical);
-      if(t.tag==="pi"&&!logical){
+      if(!logical){
+        if(t.tag==="sigma"){
+          const text="("+binder+") × "+show(t.body,4);
+          return ctx>3?"("+text+")":text;
+        }
         const text="("+binder+") → "+show(t.body);
         return ctx>1?"("+text+")":text;
       }
@@ -455,13 +459,13 @@
         case "witness":
           wants=[a,b];
           rule=()=>{
-            const type=requireShape(result,"sigma","証人の組には個体の存在型が必要です。");if(!type)return false;
+            const type=requireShape(result,"sigma","証人の組には、個体とその証拠を組にした型が必要です。");if(!type)return false;
             unify(a,type.domain);unify(b,instantiate(type.body,type.param,indexOf(n.inputs[0])));return true;
           };break;
         case "openWitness":
           wants=[a,b];
           rule=()=>{
-            const type=requireShape(a,"sigma","個体の存在型の証拠を開いてください。");if(!type)return false;
+            const type=requireShape(a,"sigma","個体とその証拠が入った組を開いてください。");if(!type)return false;
             unify(b,{...type,tag:"pi",body:arr(type.body,result)});return true;
           };break;
         case "rewrite":
