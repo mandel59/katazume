@@ -16,8 +16,20 @@ const icons={
  code:'<path d="m7 7-5 5 5 5m10-10 5 5-5 5m-5-13-3 16"/>'
 };
 document.querySelectorAll("[data-icon]").forEach(i=>i.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[i.dataset.icon]+'</svg>');
+function mathText(text){
+ if(!/\p{Script=Greek}/u.test(text))return text;
+ const run=document.createElement("span");
+ for(const part of text.split(/(\p{Script=Greek}+)/u)){
+   if(!part)continue;
+   if(/\p{Script=Greek}/u.test(part)){
+     const letter=document.createElement("i");
+     letter.className="greek";letter.textContent=part;run.append(letter);
+   }else run.append(part);
+ }
+ return run;
+}
 function make(tag,cls,txt){
- const e=document.createElement(tag); if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;
+ const e=document.createElement(tag); if(cls)e.className=cls;if(txt!==undefined)e.append(mathText(txt));return e;
 }
 function button(cls,txt,fn){const e=make("button",cls,txt);e.type="button";e.onclick=fn;return e;}
 const S=Shapes,R=Rooms,KEY="kata-orbit:3";
@@ -271,7 +283,7 @@ function drawShape(id,showBody=false){
    grip.append(make("strong","",name),make("span","","仮の入力"));
  }else{
    const icon=make("strong","");
-   icon.append(n.op==="lambda"?lambdaIcon(n):glyphs[n.op]);
+   icon.append(n.op==="lambda"?lambdaIcon(n):mathText(glyphs[n.op]));
    grip.append(icon,make("span","",labels[n.op]));
  }
  grip.title=name+" を移動またはコピー";head.append(grip);
@@ -316,7 +328,7 @@ function palette(){
  for(const n of chain){
    const outer=n.id!==room(),b=sourceButton(button("value-source"+(outer?" outer":""),"",()=>{}),{op:"variable",bind:n.id});
    drawReference(b,{op:"variable",bind:n.id,scope:room()});
-   b.title="λ"+n.label+" の引数を置く";$("values").append(b);
+   b.title="引数 "+n.label+" を置く";$("values").append(b);
  }
  $("palette").replaceChildren();$("moreTools").replaceChildren();
  $("toolbox").hidden=lesson.tools?.length===0;
@@ -350,7 +362,7 @@ function render(){
  const parts=S.tray(graph,room()).map(n=>drawShape(n.id));
  const tray={kind:"tray",room:room()};
  $("parts").replaceChildren(...parts,placementHole(tray,"作業台に図形を追加"),copyHole,trashHole);
- $("term").textContent=assessment.viewTerm;$("undo").disabled=!history.length;$("redo").disabled=!future.length;
+ $("term").replaceChildren(mathText(assessment.viewTerm));$("undo").disabled=!history.length;$("redo").disabled=!future.length;
  syncPick();verdict();
 }
 function benchAction(id,getDestination){
