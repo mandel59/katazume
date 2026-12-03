@@ -293,6 +293,11 @@ function drawShape(id){
  }
  grip.title=name+" を移動またはコピー";head.append(grip);
  if(!reference)head.append(make("span","type",labelType(assessment.labels.get(id))));
+ const typeArg=assessment.typeArguments.get(id);
+ if(typeArg){
+   const caption={unpack:"開いた型",pack:"包む型",inst:"具体化する型",poly:"任意の型"}[n.op];
+   head.append(make("small","type-argument",caption+" "+labelType(typeArg)));
+ }
  box.append(head);
  markTypeProblem(head,id);
  if(n.op==="lambda"){
@@ -341,7 +346,10 @@ function palette(){
  $("toolbox").hidden=lesson.tools?.length===0;
  const basic=["lambda","apply","pair","fst","snd"],offered=lesson.tools||basic;
  const tools=[...basic,"inl","inr","cases","unit","absurd"];
- if(offered.includes("unpack"))tools.push("unpack");
+ const introduced=lessonOrder.slice(0,lessonOrder.indexOf(level)+1);
+ for(const op of ["unpack","pack","inst","poly"]){
+   if(introduced.some(id=>puzzles[id].tools?.includes(op)))tools.push(op);
+ }
  for(const op of tools){
    const b=sourceButton(button("palette-row "+op,"",()=>{}),{op});
    b.append(make("span","glyph"+(op==="lambda"||op==="unit"?"":" glyph-frame"),glyphs[op]),make("span","",labels[op]));

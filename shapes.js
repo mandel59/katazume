@@ -30,6 +30,9 @@
    if(type==="⊤")return ["u"];
    if(type==="⊥")return ["z"];
    if(typeof type==="string")return [type.toLowerCase()];
+   if(type?.tag==="hidden")return [type.name.toLowerCase()];
+   if(type?.tag==="forall")return argumentNames(type.body)||["u"];
+   if(type?.tag==="exists")return ["p","q"];
    if(type?.tag==="sum")return ["s","t"];
    if(type?.tag==="prod")return ["p","q"];
    if(type?.tag==="arr")return resolved(type.b)==="⊥"?["n","m"]:["f","g","h"];

@@ -351,7 +351,15 @@ const addedProofs=[
   ["lambda","a",["apply",["apply","f","a"],["apply","g","a"]]],
   ["lambda","k",["apply","u",["lambda","v",["apply","v","k"]]]],
   ["lambda","k",["apply","u",["lambda","a",["apply","v",["lambda","b",["apply","k",["pair","a","b"]]]]]]],
-  ["unpack","p",["lambda","q",["apply",["snd","q"],["fst","q"]]]]
+  ["unpack","p",["lambda","q",["apply",["snd","q"],["fst","q"]]]],
+  ["pack",["pair","a","f"]],
+  ["unpack","p",["lambda","q",["pack",["pair",["fst","q"],["lambda","x",["apply","f",["apply",["snd","q"],"x"]]]]]]],
+  ["apply",["inst","run"],"f"],
+  ["pair",["apply",["inst","run"],"f"],["apply",["inst","run"],"g"]],
+  ["apply",["apply",["inst","s"],["lambda","a",["inl","a"]]],["lambda","b",["inr","b"]]],
+  ["poly",["lambda","x","x"]],
+  ["poly",["poly",["lambda","p",["pair",["snd","p"],["fst","p"]]]]],
+  ["poly",["lambda","k",["unpack","p",["lambda","q",["apply",["inst","k"],"q"]]]]]
 ];
 addedProofs.forEach((term,k)=>test("chapter proof · "+puzzles[k+10].name,()=>{
   const lesson=puzzles[k+10],g=proofTree(term,lesson.assumptions);
@@ -427,6 +435,35 @@ test("unpacking requires a package and a result independent of its hidden type",
   assert.equal(Kata.show(partial.ports.get("t0")[1]),"X × (X → A) → A");
   assert.equal(Kata.sequent(puzzles[46],true),"∃X. X ∧ (X → A) ⊢ A");
 });
+test("packing and specialization infer independent witnesses and print them",()=>{
+  const check=(id,tree)=>{const p=puzzles[id];return inspect(proofTree(tree,p.assumptions),p.type,null,p.assumptions);};
+  assert.equal(check(47,["pack",["pair","a","f"]]).term,"pack[A](⟨a, f⟩)");
+  const pair=["pair",["apply",["inst","run"],"f"],["apply",["inst","run"],"g"]];
+  assert.equal(check(50,pair).term,"⟨inst[B](run) f, inst[C](run) g⟩");
+  assert.equal(check(47,["pack",["pair","f","f"]]).ok,false);
+  assert.match(check(49,["inst","f"]).error,/全称型/);
+  const any={tag:"exists",param:puzzles[47].type.param,body:puzzles[47].type.param};
+  const packed=inspect(proofTree(["pack",["lambda","x","x"]],[]),any);
+  assert.equal(packed.ok,true);assert.equal(packed.term,"pack[1 → 1](λx. x)");
+});
+test("universal introduction keeps its type arbitrary and scoped",()=>{
+  const goal=puzzles[52].type,assumptions=[{label:"a",type:"A"}];
+  const check=tree=>inspect(proofTree(tree,assumptions),goal,null,assumptions);
+  assert.equal(check(["poly",["lambda","x","x"]]).term,"ΛX. λx. x");
+  assert.equal(check(["poly",["lambda","x","a"]]).ok,false);
+  assert.equal(check(["lambda","x","x"]).ok,false);
+  const arbitrary={...goal,body:goal.param};
+  const bad=["lambda","outer",["poly","outer"]];
+  assert.match(inspect(proofTree(bad,[]),{tag:"arr",a:{tag:"var",link:null},b:arbitrary}).error,/外に出て/);
+  assert.equal(Kata.sequent(puzzles[49],true),"∀X. (A → X) → X, A → B ⊢ B");
+});
+test("independent type binders can share their printed name",()=>{
+  const identity=puzzles[52].type,tree=["poly",["lambda","v","v"]];
+  const g=proofTree(["pair",tree,tree],[]);
+  const proof=inspect(g,{tag:"prod",a:identity,b:identity});
+  assert.equal(proof.term,"⟨ΛX. λv. v, ΛX. λv. v⟩");
+  assert.equal(proof.ok,true);
+});
 test("case analysis requires a sum and two handlers with the same conclusion",()=>{
   const lesson=puzzles[16],check=term=>inspect(proofTree(term,lesson.assumptions),lesson.type,null,lesson.assumptions);
   assert.equal(check(["cases","s","g","f"]).ok,false);
@@ -443,8 +480,8 @@ test("sum sides, truth and falsehood retain distinct types",()=>{
   assert.equal(inspect(proofTree(["inl",["unit"]],[]),"⊤").ok,false);
 });
 test("chapter membership and logic reading cover the curriculum",()=>{
-  assert.deepEqual(Kata.chapters.map(c=>c.lessons.length),[6,5,5,6,6,4,4,4,3,3,1]);
-  assert.deepEqual(Kata.parts.map(part=>part.chapters.length),[4,2,2,2,1]);
+  assert.deepEqual(Kata.chapters.map(c=>c.lessons.length),[6,5,5,6,6,4,4,4,3,3,1,2,3,3]);
+  assert.deepEqual(Kata.parts.map(part=>part.chapters.length),[4,2,2,2,2,2]);
   assert.equal(Kata.lessonOrder.length,puzzles.length);
   assert.deepEqual([...Kata.lessonOrder].sort((a,b)=>a-b),puzzles.map((_,i)=>i));
   assert.equal(Kata.sequent(puzzles[22]),"a : A, n : A → 0 ⊢ 0");
