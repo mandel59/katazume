@@ -1,0 +1,222 @@
+"use strict";
+// Simply typed lambda calculus with binary products. Child IDs identify subterms.
+(function (host) {
+  const arr = (a,b) => ({tag:"arr",a,b});
+  const prod = (a,b) => ({tag:"prod",a,b});
+  const A="A", B="B", C="C";
+  const puzzles = [
+    ["対の交換",arr(prod(A,B),prod(B,A)),"対から左右の値を取り出し、逆の順番に組み直そう。","作業台の π₂(x) を対の第1成分に、π₁(x) を第2成分に入れます。",["x"]],
+    ["恒等関数",arr(A,A),"受け取った値を、そのまま返す関数をつくろう。","λx の中の編集領域に、引数 x の図形を一つ置きます。",["x"]],
+    ["値の複製",arr(A,prod(A,A)),"ひとつの値から、同じ値を二つ持つ対をつくろう。","対の枠に x を置き、その x をコピーして、もう一つの成分にも置きます。",["x"]],
+    ["関数の合成",arr(arr(B,C),arr(arr(A,B),arr(A,C))),"二つの関数を順に使い、A から C への関数をつくろう。","f、g、x の関数を順に開きます。適用の枠を二重にして、内側で g(x)、外側で f(g(x)) を作ります。",["f","g","x"]],
+    ["カリー化",arr(arr(prod(A,B),C),arr(A,arr(B,C))),"対を取る関数を、引数をひとつずつ取る関数に変えよう。","適用の枠の見出しに f を、引数の場所に x と y を収めた対を置きます。",["f","x","y"]],
+    ["対に入った関数",arr(prod(arr(A,B),A),B),"ひとつの対から関数と引数を取り出し、適用しよう。","適用の枠に、第1射影で取り出した関数と、第2射影で取り出した引数を置きます。",["x"]],
+    ["最初の引数を覚える",arr(A,arr(B,A)),"二つの引数を順に受け取り、最初の値を返そう。","内側の関数を開き、その編集領域に外側の引数 x を置きます。",["x","y"]]
+  ].map(([name,type,brief,hint,names])=>({name,type,brief,hint,names,assumptions:[]}));
+  const a={label:"a",type:A},b={label:"b",type:B};
+  const introductions=[
+    {name:"仮定を使う",assumptions:[a],type:A,tools:[],
+     brief:"⊢ の左は使える仮定、右は作る型です。A の図形を編集領域に置こう。",
+     hint:"「使える仮定」の a を選んで、編集領域を押します。"},
+    {name:"仮定を選ぶ",assumptions:[a,b],type:A,tools:[],
+     brief:"A と B が使えます。目標の型に合う図形を一つ選ぼう。",
+     hint:"右辺は A です。A の仮定だけで証明できます。"},
+    {name:"対をつくる",assumptions:[a,b],type:prod(A,B),tools:["pair"],
+     brief:"A と B の図形を、ひとつの対にまとめよう。",
+     hint:"対の枠を置き、第1成分に A、第2成分に B の図形を入れます。"}
+  ];
+  // Saved progress uses permanent puzzle indices. Display order is independent.
+  const introIds=introductions.map(p=>puzzles.push({...p,names:["x","y"]})-1);
+  const sum=(a,b)=>({tag:"sum",a,b});
+  const top="⊤",bottom="⊥",neg=t=>arr(t,bottom);
+  const h=(label,type)=>({label,type});
+  const plus=sum(A,B),both=prod(A,B),s=h("s",plus),p=h("p",both);
+  const f=h("f",arr(A,B)),na=h("n",neg(A)),nb=h("m",neg(B));
+  function lesson(name,assumptions,type,tools,brief,hint){
+    return puzzles.push({name,assumptions,type,tools,brief,hint,names:["x","y","z"]})-1;
+  }
+  const chapters=[
+    {name:"仮定と連言",meaning:"A ∧ B の証拠は、A の証拠と B の証拠を収めた対。",lessons:[
+      ...introIds,
+      lesson("対から一つ目を取り出す",[p],A,["fst"],"対の証拠から A を取り出そう。","第1射影の枠に、仮定 p を入れます。"),
+      lesson("対から二つ目を取り出す",[p],B,["fst","snd"],"同じ対を使って、今度は B を取り出そう。","第2射影は、対の第2成分を返します。"),
+      lesson("一つの仮定を二度使う",[a],prod(A,A),["pair"],"同じ証拠を二度使い、対を作ろう。","a を対に入れてコピーするか、仮定からもう一度 a を置きます。")
+    ]},
+    {name:"含意と関数",meaning:"A → B の証拠は、A の証拠を受け取って B の証拠を返す関数。",lessons:[
+      1,
+      lesson("含意を使う",[f,a],B,["apply"],"A から B を導く方法を、手元の A に使おう。","適用の関数に f、引数に a を置きます。"),
+      2,5,6
+    ]},
+    {name:"選言と場合分け",meaning:"A ∨ B の証拠は、どちらの証拠を持つかを印で区別した和型 A + B の値。",lessons:[
+      lesson("左の印をつける",[a],plus,["inl"],"A の証拠を、A または B の証拠にしよう。","左の印の中に a を入れます。右側の証拠は不要です。"),
+      lesson("右の印をつける",[b],plus,["inr"],"今度は B の証拠から同じ選言を作ろう。","右の印の中に b を入れます。"),
+      lesson("どちらでも同じ結論",[s,h("f",arr(A,C)),h("g",arr(B,C))],C,["cases"],"届いた印に応じて、それぞれの方法で C を作ろう。","場合分けに s を置きます。「左なら」に f、「右なら」に g を置くと、どちらも C を返します。"),
+      lesson("同じ型の二つの入口",[h("s",sum(A,A))],A,["cases","lambda"],"どちらの印の中にも A があります。印を外して取り出そう。","各場合を扱う関数を置き、その中で受け取った引数を返します。片方の関数をコピーしても解けます。"),
+      lesson("選言の交換",[s],sum(B,A),["cases","lambda","inl","inr"],"証拠を保ったまま、左右の印を入れ替えよう。","左の場合は A に右の印、右の場合は B に左の印をつけます。")
+    ]},
+    {name:"真・偽と否定",meaning:"真 ⊤ には証拠 ⋆ が一つある。偽 ⊥ は空型。¬A は A → ⊥ を表す。",lessons:[
+      lesson("真の証拠",[],top,["unit"],"仮定を使わず、真の証拠を一つ置こう。","単位値 ⋆ を編集領域に置きます。"),
+      lesson("真を添える",[a],prod(A,top),["pair","unit"],"与えられた A に、真の証拠を添えよう。","対の第1成分に a、第2成分に ⋆ を置きます。"),
+      lesson("空の型を使う",[h("z",bottom)],A,["absurd"],"⊥ を仮定した場合に、A を結論として導こう。","空型の除去に z を置きます。⊥ には受け取る値がなく、場合分けの枝はゼロ個です。"),
+      lesson("否定を使う",[a,na],bottom,["apply"],"A と ¬A の証拠を使って矛盾を示そう。","¬A は A → ⊥ です。n を a に適用します。"),
+      lesson("矛盾から結論へ",[a,na],B,["apply","absurd"],"まず矛盾を導き、そこから B を得よう。","n(a) を空型の除去の中に置きます。"),
+      lesson("二重否定を作る",[a],neg(neg(A)),["lambda","apply"],"A の証拠があれば、その否定を仮定すると矛盾することを示そう。","関数を置くと、受け取る引数の型は ¬A です。その引数を a に適用します。")
+    ]},
+    {name:"証明を組み合わせる",meaning:"目標の形から作り方を、仮定の形から使い方を選んで組み合わせる。",lessons:[
+      0,3,4,
+      lesson("対偶を作る",[f,nb],neg(A),["lambda","apply"],"B を否定できるとき、A も否定できることを示そう。","A を受け取る関数の中で f を使い、得た B に m を適用します。"),
+      lesson("選言に対を分配する",[h("p",prod(A,sum(B,C)))],sum(prod(A,B),prod(A,C)),["fst","snd","cases","lambda","pair","inl","inr"],"共通の A と、B または C の証拠を組み替えよう。","p の第2成分で場合分けします。各枝で第1成分と引数を対にし、元の側の印をつけます。"),
+      lesson("選言の否定",[na,nb],neg(plus),["lambda","cases"],"両方の候補を否定できるなら、その選言も否定できることを示そう。","A + B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも ⊥ を返します。")
+    ]}
+  ];
+  const lessonOrder=chapters.flatMap(ch=>ch.lessons);
+  function sequent(p,logical=false){
+    const left=p.assumptions.map(h=>show(h.type,0,logical)).join(", ");
+    return (left?left+" ":"")+"⊢ "+show(p.type,0,logical);
+  }
+  const ops = {
+    inl:{name:"左の印",glyph:"ι₁",ins:["左の証拠"]},
+    inr:{name:"右の印",glyph:"ι₂",ins:["右の証拠"]},
+    cases:{name:"場合分け",glyph:"⋔",ins:["調べる値","左なら","右なら"]},
+    unit:{name:"単位値",glyph:"⋆",ins:[]},
+    absurd:{name:"空型の除去",glyph:"⊥",ins:["矛盾の証拠"]},
+    given:{name:"仮定",glyph:"◇",ins:[],tone:"mint",desc:"この課題で使える仮定"},
+    variable:{name:"変数",glyph:"x",ins:[],tone:"mint",desc:"自由変数を置いてから、後で関数の引数にする"},
+    lambda:{name:"関数モジュール",glyph:"λ",ins:["本体"],tone:"lilac",desc:"引数を取る関数をつくる"},
+    apply:{name:"関数適用",glyph:"ƒ",ins:["関数","引数"],tone:"peach",desc:"関数に引数を渡す"},
+    pair:{name:"対の構成",glyph:"⟨,⟩",ins:["左","右"],tone:"pink",desc:"二つの値を対にする"},
+    fst:{name:"左射影",glyph:"π₁",ins:["対"],tone:"blue",desc:"対の左の値を取り出す"},
+    snd:{name:"右射影",glyph:"π₂",ins:["対"],tone:"blue",desc:"対の右の値を取り出す"}
+  };
+  function show(t,ctx=0,logical=false){
+    if(typeof t==="string")return t;
+    if(t.tag==="var")return t.link?show(t.link,ctx,logical):"？";
+    let tail=t.b;while(tail?.tag==="var"&&tail.link)tail=tail.link;
+    if(t.tag==="arr"&&tail===bottom)return "¬"+show(t.a,4,logical);
+    const p=t.tag==="arr"?1:t.tag==="sum"?2:3;
+    const symbol=t.tag==="arr"?" → ":t.tag==="sum"?(logical?" ∨ ":" + "):(logical?" ∧ ":" × ");
+    const s=show(t.a,p+1,logical)+symbol+show(t.b,p===1?p:p+1,logical);
+    return p<ctx?"("+s+")":s;
+  }
+  function inspect(graph,goal,previewScope=undefined,assumptions=[]){
+    const context=new Map(assumptions.map(h=>[h.label,h.type]));
+    const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
+    const labels=new Map(),ports=new Map(),params=new Map(),returns=new Map();
+    const fresh=()=>({tag:"var",link:null});
+    const prune=t=>t?.tag==="var"&&t.link?(t.link=prune(t.link)):t;
+    function occurs(v,t){
+      t=prune(t);
+      return v===t||((t?.tag==="arr"||t?.tag==="prod"||t?.tag==="sum")&&(occurs(v,t.a)||occurs(v,t.b)));
+    }
+    function unify(a,b){
+      a=prune(a);b=prune(b);
+      if(a===b)return;
+      if(a?.tag==="var"){
+        if(occurs(a,b))throw Error("同じ型が自分自身を含んでいます。");
+        a.link=b;return;
+      }
+      if(b?.tag==="var")return unify(b,a);
+      if(typeof a==="object"&&typeof b==="object"&&a.tag===b.tag){
+        unify(a.a,b.a);unify(a.b,b.b);return;
+      }
+      throw Error("型 "+show(a)+" と "+show(b)+" が一致しません。");
+    }
+    // A socket receives the expected type before its source is visited. Unfinished
+    // terms can therefore show both the available value and the remaining goal.
+    const holes=new Set(),problems=[],path=new Set();
+    const freeTypes=new Map();
+    let count=0;
+    function visit(id,env,expected,edge){
+      if(++count>16000)throw Error("式が大きすぎます。図形の構成を見直してください。");
+      if(path.has(id))throw Error("循環する接続があります。");
+      const n=nodes.get(id);
+      if(!n)throw Error("編集領域に図形を置いてください。");
+      path.add(id);
+      let a=fresh(),b=fresh(),result=fresh(),wants=[],term;
+      switch(n.op){
+        case "given":
+          if(context.has(n.given))result=context.get(n.given);
+          else problems.push({node:id,message:"この仮定はこの課題に含まれていません。"});
+          break;
+        case "lambda":result=arr(a,b);wants=[b];params.set(id,a);returns.set(id,b);break;
+        case "unit":result=top;break;
+        case "absurd":wants=[bottom];break;
+        case "inl":case "inr":result=sum(a,b);wants=[n.op==="inl"?a:b];break;
+        case "cases":wants=[sum(a,b),arr(a,result),arr(b,result)];break;
+        case "pair":result=prod(a,b);wants=[a,b];break;
+        case "apply":wants=[arr(a,result),a];break;
+        case "fst":case "snd":result=n.op==="fst"?a:b;wants=[prod(a,b)];break;
+        case "variable":
+          if(n.bind&&env.has(n.bind))result=env.get(n.bind);
+          else if(n.bind)problems.push({node:id,message:"変数が λ のスコープの外にあります。"});
+          else{
+            const key=n.freeId||id;
+            if(!freeTypes.has(key))freeTypes.set(key,result);
+            result=freeTypes.get(key);
+            problems.push({node:id,draft:true,message:"仮の入力 "+n.label+" を使った式です。関数にまとめると、この値が引数になります。"});
+          }
+          break;
+        default:throw Error("未知のブロックです。");
+      }
+      function checkExpected(){
+        if(!expected)return;
+        try{unify(result,expected);}
+        catch(e){problems.push({node:id,edge,message:e.message});}
+      }
+      const inferFirst=["fst","snd","apply"].includes(n.op);
+      if(!inferFirst)checkExpected();
+      labels.set(id,result);ports.set(id,wants);
+      if(n.op==="lambda"){env=new Map(env);env.set(id,a);}
+      const args=wants.map((type,i)=>{
+        const source=n.inputs[i];
+        if(!source){holes.add(id+":"+i);return "□";}
+        return visit(source,env,type,{dest:id,i});
+      });
+      if(inferFirst)checkExpected();
+      switch(n.op){
+        case "unit":term="⋆";break;
+        case "absurd":term="absurd("+args[0]+")";break;
+        case "inl":case "inr":term=n.op+"("+args[0]+")";break;
+        case "cases":term="case("+args.join(", ")+")";break;
+        case "given":term=n.given;break;
+        case "variable":term=nodes.get(n.bind)?.label||n.label||"?";break;
+        case "lambda":term="λ"+n.label+". "+args[0];break;
+        case "pair":term="⟨"+args.join(", ")+"⟩";break;
+        case "apply":term="("+args[0]+") "+(args[1].length>1?"("+args[1]+")":args[1]);break;
+        default:term=ops[n.op].glyph+"("+args[0]+")";
+      }
+      path.delete(id);return term;
+    }
+    let term="□";
+    try{term=visit(graph.root,new Map(),goal,null);}
+    catch(e){problems.push({message:e.message});}
+    const proofErrors=problems.slice(),proofHoles=new Set(holes);
+    const proofType=labels.get(graph.root);
+    const result={ok:!proofHoles.size&&!proofErrors.length,holes:proofHoles.size,missing:proofHoles,
+      problems:proofErrors,error:proofErrors[0]?.message,term,type:proofType?show(proofType):null,
+      labels,ports,params,returns};
+    if(previewScope!==undefined){
+      // Disconnected experiments may use the visible arguments. Give each
+      // experiment its own inference context and keep the proof verdict intact.
+      const proved=[labels,ports,params,returns].map(map=>new Map(map));
+      // Each scratch expression gets independent copies of free input types.
+      const proofFree=new Map(freeTypes);
+      for(const n of graph.nodes.filter(n=>n.scope===previewScope&&!labels.has(n.id))){
+        freeTypes.clear();
+        for(const [key,type] of proofFree)freeTypes.set(key,structuredClone(type));
+        const env=new Map();
+        for(let owner=n.scope;owner;owner=nodes.get(owner)?.scope){
+          env.set(owner,structuredClone(params.get(owner)||fresh()));
+        }
+        path.clear();
+        try{visit(n.id,env,null,null);}catch{break;}
+      }
+      result.scratchProblems=problems.slice(proofErrors.length);
+      [labels,ports,params,returns].forEach((map,i)=>proved[i].forEach((v,k)=>map.set(k,v)));
+    }
+    return result;
+  }
+  host.Kata={puzzles,chapters,lessonOrder,sequent,ops,show,inspect};
+})(typeof globalThis==="object"?globalThis:window);
+
+

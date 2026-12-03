@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17162b"><title>Kata Orbit — 型の証明パズル</title>
+<link rel="stylesheet" href="style.css">
+<script src="logic.js" defer></script><script src="rooms.js" defer></script><script src="shapes.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+<header class="sitehead"><div class="shell nav">
+<div class="brand"><svg viewBox="0 0 45 44" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="2.7" stroke-linejoin="round"><path d="M22 3 41 33 23 42 4 12Z"/><path d="M22 3 24 23 41 33M4 12 24 23 23 42M4 12 19 29 41 33"/><path d="m22 3-3 26 4 13"/></g></svg><span>Kata Orbit</span></div><span class="brand-sub">型の証明パズル</span>
+<nav><button id="levels"><i data-icon="grid"></i><span>課題一覧</span></button><button id="help"><i data-icon="help"></i><span>使い方</span></button></nav>
+</div></header>
+<main class="shell">
+<section class="mission"><canvas id="sculpture" aria-hidden="true"></canvas><div class="mission-copy"><div class="mission-label"><span class="tiny-orbit"></span><span id="chapterName"></span><span class="sep"></span><span id="levelNo"></span><span class="sep"></span><span id="levelName"></span></div><h1 id="theorem"></h1><p id="brief"></p><details id="reading"><summary>論理で読む</summary><div id="logicalGoal"></div><p id="correspondence"></p></details></div></section>
+<div class="editor">
+<aside class="library">
+<section id="hypotheses" hidden><h2>使える仮定</h2><div id="givens"></div></section>
+<section id="arguments"><h2>使える引数</h2><div id="values"></div></section>
+<section id="toolbox"><div class="section-heading"><i data-icon="blocks"></i><h2>図形と枠</h2></div><div id="palette"></div></section>
+<details id="draftTools" class="draft-tools"><summary>式を先に組む</summary><div id="moreTools"></div><p>仮の入力を式に置き、あとから関数の引数にできます。</p><button id="addDraft">◇ 仮の入力</button></details>
+<button class="hint" id="hint"><i data-icon="light"></i>ヒントを見る</button></aside>
+<section class="work"><div class="workbar"><nav id="crumbs" aria-label="編集している関数"></nav><div class="toolbar"><button id="undo" title="元に戻す" aria-label="元に戻す"><i data-icon="undo"></i></button><button id="redo" title="やり直す" aria-label="やり直す"><i data-icon="redo"></i></button><button id="boardOptions" title="盤面の操作" aria-label="盤面の操作">⋯</button></div></div>
+<div class="surface"><div class="surface-head"><h2>編集領域</h2><span id="localGoal"></span><button id="wrap" hidden>引数にして関数にまとめる</button></div><div id="field"></div></div>
+<section class="bench"><h2>作業台</h2><div id="parts"></div></section>
+<div id="actions" hidden><span id="picked"></span><button id="copy">作業台にコピー</button><button id="delete">削除</button><button id="cancel">選択解除</button></div>
+<div class="termbar"><span><i data-icon="code"></i>証明項</span><code id="term"></code></div></section></div>
+<div class="checkbar"><div id="status" role="status" aria-live="polite"></div><button id="nextLesson" hidden>次の課題へ</button></div>
+</main>
+<dialog id="modal"><div class="dialog-head"><h2 id="modalTitle"></h2><button id="close" aria-label="閉じる">×</button></div><div id="dialogBody"></div></dialog>
+</body></html>
+
+
+
+

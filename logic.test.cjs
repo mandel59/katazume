@@ -1,0 +1,302 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+require("./logic.js");
+const { puzzles, inspect } = globalThis.Kata;
+
+// Helpers build the same directed graph as the editor, including shared subterms.
+function board(build) {
+  const nodes = [];
+  function add(op, inputs, props = {}) {
+    const id = "n" + nodes.length;
+    nodes.push({ id, op, inputs, ...props });
+    return id;
+  }
+  function lambda(label, body) {
+    const id = add("lambda", [], { label });
+    const input = add("variable", [], { bind: id });
+    nodes.find(n => n.id === id).inputs = [body(input)];
+    return id;
+  }
+  const ops = Object.fromEntries(["fst", "snd", "pair", "apply"].map(op => [op, (...inputs) => add(op, inputs)]));
+  const root = build(lambda, ops);
+  return { root, nodes };
+}
+
+const solutions = [
+  (lam, op) => lam("x", x => op.pair(op.snd(x), op.fst(x))),
+  lam => lam("x", x => x),
+  (lam, op) => lam("x", x => op.pair(x, x)),
+  (lam, op) => lam("f", f => lam("g", g => lam("x", x => op.apply(f, op.apply(g, x))))),
+  (lam, op) => lam("f", f => lam("x", x => lam("y", y => op.apply(f, op.pair(x, y))))),
+  (lam, op) => lam("x", x => op.apply(op.fst(x), op.snd(x)))
+];
+solutions.forEach((solution, i) => test("constructs " + puzzles[i].name, () => {
+  const graph = board(solution);
+  graph.nodes.reverse();
+  assert.equal(inspect(graph, puzzles[i].type).ok, true);
+}));
+
+test("accepts a different proof of identity with an unused scratch block", () => {
+  const graph = board((lam, op) => lam("x", x => op.fst(op.pair(x, x))));
+  graph.nodes.push({ id:"extra", op:"variable", bind:"unused", inputs:[] });
+  assert.equal(inspect(graph, puzzles[1].type).ok, true);
+});
+test("rejects mismatched goals, scope errors, cycles and self-application", () => {
+  const identity = board(solutions[1]);
+  assert.match(inspect(identity, puzzles[0].type).error, /一致/);
+  identity.root = identity.nodes.find(n => n.op === "variable").id;
+  assert.match(inspect(identity, puzzles[1].type).error, /スコープ/);
+  const cycle = board(solutions[1]);
+  cycle.nodes[0].inputs = [cycle.root];
+  assert.match(inspect(cycle, puzzles[1].type).error, /循環/);
+  const omega = board((lam, op) => lam("x", x => op.apply(x, x)));
+  assert.equal(inspect(omega, puzzles[1].type).ok, false);
+  assert.match(inspect(omega, {tag:"var",link:null}).error, /自分自身/);
+});
+test("identifies unfinished holes", () => {
+  const partial = board((lam, op) => lam("x", () => op.pair(null, null)));
+  const result = inspect(partial, puzzles[0].type);
+  assert.equal(result.ok, false);
+  assert.equal(result.holes, 2);
+});
+
+require("./rooms.js");
+const R=globalThis.Rooms;
+test("distinguishes the local argument from the captured outer argument",()=>{
+  const g=R.starter(6);
+  const local=R.localNodes(g,"inner");
+  assert.deepEqual(local.map(n=>n.bind),["inner","l"]);
+  const inner=g.nodes.find(n=>n.id==="inner");
+  const selected=local[1];
+  g.nodes.push(selected);inner.inputs[0]=selected.id;
+  const proof=inspect(g,puzzles[6].type,"inner");
+  assert.equal(proof.term,"λx. λy. x");
+  assert.equal(proof.ok,true);
+  assert.equal(Kata.show(proof.returns.get("inner")),"A");
+  selected.bind="inner";
+  assert.equal(inspect(g,puzzles[6].type).ok,false);
+});
+test("a partially wired room shows types for disconnected projections and open sockets",()=>{
+  const g=R.starter(0),a=inspect(g,puzzles[0].type,"l");
+  assert.equal(Kata.show(a.labels.get("p")),"A");
+  assert.equal(Kata.show(a.labels.get("q")),"B");
+  assert.deepEqual(a.ports.get("c").map(t=>Kata.show(t)),["B","A"]);
+  g.nodes.find(n=>n.id==="c").inputs[0]="p";
+  const wrong=inspect(g,puzzles[0].type,"l");
+  assert.deepEqual(wrong.problems[0].edge,{dest:"c",i:0});
+});
+test("forward construction can abstract one free input after another",()=>{
+  const x=R.node("x","variable",0,0,null,[],{label:"x"});
+  const y=R.node("y","variable",0,90,null,[],{label:"y"});
+  const pair=R.node("p","pair",200,0,null,["x","y"]);
+  const g={version:2,root:"p",view:null,nodes:[x,y,pair]};
+  const inner=R.wrap(g,null,y);
+  assert.equal(R.freeInputs(g,g.root)[0].id,"x");
+  const outer=R.wrap(g,null,x);
+  assert.equal(x.bind,outer);assert.equal(y.bind,inner);
+  assert.equal(g.nodes.find(n=>n.id===inner).scope,outer);
+  const goal={tag:"arr",a:"A",b:{tag:"arr",a:"B",b:{tag:"prod",a:"A",b:"B"}}};
+  assert.equal(inspect(g,goal).term,"λx. λy. ⟨x, y⟩");
+  assert.equal(inspect(g,goal).ok,true);
+});
+test("migration preserves a shared variable across nested legacy scopes and loose work",()=>{
+  const legacy=board((lam,op)=>lam("x",x=>op.pair(x,lam("y",()=>x))));
+  const x=legacy.nodes.find(n=>n.op==="variable");
+  legacy.nodes.push({id:"loose",op:"fst",inputs:[x.id],x:240,y:40});
+  const migrated=R.migrate(legacy);
+  const goal={tag:"arr",a:"A",b:{tag:"prod",a:"A",b:{tag:"arr",a:"B",b:"A"}}};
+  assert.equal(inspect(migrated,goal).ok,true);
+  assert.deepEqual(inspect(legacy,goal).term,inspect(migrated,goal).term);
+  assert.equal(migrated.nodes.find(n=>n.id==="loose").scope,legacy.root);
+  assert.equal(R.migrate(migrated),migrated);
+});
+
+
+test("a provisional input is a single value, even before its binder exists",()=>{
+  const x=R.node("x","variable",0,0,null,[],{label:"x"});
+  const self=R.node("a","apply",180,0,null,["x","x"]);
+  const graph={version:2,root:"a",view:null,nodes:[x,self]};
+  const analysis=inspect(graph,null,null);
+  assert.equal(analysis.ok,false);
+  assert.ok(analysis.problems.some(p=>p.draft));
+  assert.ok(analysis.problems.some(p=>/自分自身/.test(p.message)));
+  graph.root="x";
+  const validDraft=inspect(graph,null,null);
+  assert.ok(validDraft.problems.every(p=>p.draft));
+  assert.equal(Kata.show(validDraft.labels.get("x")),"？");
+});
+
+require("./shapes.js");
+const E=globalThis.Shapes;
+const bodySlot=room=>({kind:"body",room});
+const cell=(owner,i)=>({kind:"slot",owner,i});
+const bench=room=>({kind:"tray",room});
+
+test("legacy wire sharing becomes independent shapes with the same binder",()=>{
+  const old=R.starter(0);
+  old.nodes.find(n=>n.id==="c").inputs=["q","p"];
+  old.nodes.push(R.node("extra","pair",0,0,"l",["v","v"]));
+  const g=E.migrate(old),fn=E.get(g,g.root),pair=E.get(g,fn.inputs[0]);
+  const [right,left]=pair.inputs.map(id=>E.get(g,id));
+  assert.notEqual(right.inputs[0],left.inputs[0]);
+  assert.equal(E.get(g,right.inputs[0]).bind,fn.id);
+  assert.equal(E.get(g,left.inputs[0]).bind,fn.id);
+  assert.equal(E.tray(g,fn.id).length,1);
+  assert.equal(inspect(g,puzzles[0].type).term,inspect(old,puzzles[0].type).term);
+  const original=JSON.stringify(old);
+  E.remove(g,right.inputs[0]);
+  assert.ok(E.get(g,left.inputs[0]));assert.equal(JSON.stringify(old),original);
+});
+test("copying a function copies its body and rebinds its argument",()=>{
+  const g=E.blank(),pair=E.place(g,{op:"pair"},bodySlot(null),1);
+  const fn=E.place(g,{op:"lambda"},cell(pair,0),1);
+  const x=E.place(g,{op:"variable",bind:fn},bodySlot(fn),1);
+  const clone=E.place(g,{id:fn,copy:true},cell(pair,1),1);
+  const y=E.get(g,clone).inputs[0];
+  assert.notEqual(fn,clone);assert.notEqual(x,y);
+  assert.equal(E.get(g,y).bind,clone);
+  E.remove(g,y);assert.equal(E.get(g,fn).inputs[0],x);
+  assert.equal(g.nodes.filter(n=>n.op==="apply").length,0);
+});
+test("moving a value out of its scope or a frame into itself is atomic",()=>{
+  const g=E.starter(2),fn=g.root;
+  const p=E.place(g,{op:"pair"},bodySlot(fn),2);
+  const x=E.place(g,{op:"variable",bind:fn},cell(p,0),2);
+  const before=JSON.stringify(g);
+  assert.throws(()=>E.place(g,{id:x},bench(null),2),/束縛/);
+  assert.throws(()=>E.place(g,{id:p},cell(p,1),2),/自分自身/);
+  assert.equal(JSON.stringify(g),before);
+  E.place(g,{id:x,copy:true},cell(p,1),2);
+  assert.equal(inspect(g,puzzles[2].type).ok,true);
+  E.place(g,{id:p},bench(fn),2);assert.equal(E.root(g,fn),null);
+  assert.equal(E.tray(g,fn)[0].id,p);
+});
+test("a copied free input is bound in the term while scratch work stays independent",()=>{
+  const g=E.blank(),p=E.place(g,{op:"pair"},bodySlot(null),2);
+  const free=E.place(g,{op:"variable"},cell(p,0),2);
+  const copy=E.place(g,{id:free,copy:true},cell(p,1),2);
+  const loose=E.place(g,{id:free,copy:true},bench(null),2);
+  const fn=E.wrap(g,null,free);
+  assert.equal(E.get(g,copy).bind,fn);assert.equal(E.get(g,loose).bind,undefined);
+  assert.equal(inspect(g,puzzles[2].type).ok,true);assert.equal(g.view,null);
+});
+test("removing an enclosing function leaves an existing room open",()=>{
+  const g=E.starter(6),inner=E.get(g,g.root).inputs[0];
+  g.view=inner;E.remove(g,inner);assert.equal(g.view,g.root);
+});
+
+test("each initial board opens at the proof overview",()=>{
+  puzzles.forEach((_,i)=>{
+    const g=E.openBoard(null,i);
+    assert.equal(g.view,null);
+    if(puzzles[i].assumptions.length||puzzles[i].type.tag!=="arr")assert.equal(g.root,null);
+    else assert.equal(E.get(g,g.root).op,"lambda");
+  });
+});
+test("corrects an old automatic first visit and keeps explicit or edited rooms",()=>{
+  const initial=E.starter(0);
+  initial.view=initial.root;
+  assert.equal(E.openBoard(structuredClone(initial),0).view,null);
+  const visited={...initial,viewExplicit:true};
+  assert.equal(E.openBoard(visited,0).view,initial.root);
+  E.place(initial,{op:"pair"},bench(initial.root),0);
+  assert.equal(E.openBoard(initial,0).view,initial.root);
+});
+
+test("introductory sequents use their declared assumptions directly",()=>{
+  const [one,choose,pair]=Kata.lessonOrder;
+  assert.deepEqual([one,choose,pair].map(i=>Kata.sequent(puzzles[i])),["A ⊢ A","A, B ⊢ A","A, B ⊢ A × B"]);
+  assert.equal(new Set(Kata.lessonOrder).size,puzzles.length);
+  for(const i of [one,choose,pair]){
+    const p=puzzles[i],g=E.starter(i);
+    if(i===pair){
+      const tuple=E.place(g,{op:"pair"},bodySlot(null),i);
+      E.place(g,{op:"given",given:"a"},cell(tuple,0),i);
+      E.place(g,{op:"given",given:"b"},cell(tuple,1),i);
+    }else E.place(g,{op:"given",given:"a"},bodySlot(null),i);
+    assert.equal(inspect(g,p.type,null,p.assumptions).ok,true);
+    assert.equal(inspect(g,p.type).ok,false);
+    assert.equal(g.nodes.some(n=>n.op==="lambda"),false);
+  }
+});
+test("assumption types come from the sequent and survive copying and nesting",()=>{
+  const i=Kata.lessonOrder[1],p=puzzles[i],g=E.starter(i);
+  const bad=E.place(g,{op:"given",given:"b"},bodySlot(null),i);
+  E.get(g,bad).type="A";
+  assert.equal(inspect(g,p.type,null,p.assumptions).ok,false);
+  assert.throws(()=>E.place(g,{op:"given",given:"c"},bench(null),i),/仮定/);
+  E.place(g,{id:bad},bench(null),i);
+  const fn=E.place(g,{op:"lambda"},bodySlot(null),i);
+  E.place(g,{id:bad,copy:true},bodySlot(fn),i);
+  assert.equal(inspect(g,{tag:"arr",a:"A",b:"B"},fn,p.assumptions).ok,true);
+  assert.equal(Rooms.freeInputs(g,fn).length,0);
+});
+
+// Check the new rules independently of the editor. Variables in a fixture
+// resolve through its enclosing lambdas first, then the lesson's hypotheses.
+function proofTree(term,assumptions){
+  const nodes=[];
+  function build(t,scope,env){
+    const id="t"+nodes.length;
+    if(typeof t==="string"){
+      const bind=env.get(t);
+      assert.ok(bind||assumptions.some(h=>h.label===t),"unknown fixture variable "+t);
+      nodes.push(bind?{id,op:"variable",scope,bind,inputs:[]}:{id,op:"given",scope,given:t,inputs:[]});
+      return id;
+    }
+    const [op,...children]=t,n={id,op,scope,inputs:[]};nodes.push(n);
+    if(op==="lambda"){
+      n.label=children[0];n.inputs=[build(children[1],id,new Map(env).set(n.label,id))];
+    }else n.inputs=children.map(child=>child===null?null:build(child,scope,env));
+    return id;
+  }
+  return {root:build(term,null,new Map()),nodes};
+}
+const addedProofs=[
+  ["fst","p"],
+  ["snd","p"],
+  ["pair","a","a"],
+  ["apply","f","a"],
+  ["inl","a"],
+  ["inr","b"],
+  ["cases","s","f","g"],
+  ["cases","s",["lambda","x","x"],["lambda","y","y"]],
+  ["cases","s",["lambda","x",["inr","x"]],["lambda","y",["inl","y"]]],
+  ["unit"],
+  ["pair","a",["unit"]],
+  ["absurd","z"],
+  ["apply","n","a"],
+  ["absurd",["apply","n","a"]],
+  ["lambda","x",["apply","x","a"]],
+  ["lambda","x",["apply","m",["apply","f","x"]]],
+  ["cases",["snd","p"],["lambda","x",["inl",["pair",["fst","p"],"x"]]],["lambda","y",["inr",["pair",["fst","p"],"y"]]]],
+  ["lambda","x",["cases","x","n","m"]]
+];
+addedProofs.forEach((term,k)=>test("chapter proof · "+puzzles[k+10].name,()=>{
+  const lesson=puzzles[k+10],g=proofTree(term,lesson.assumptions);
+  const proof=inspect(g,lesson.type,null,lesson.assumptions);
+  assert.equal(proof.ok,true,proof.error);
+}));
+test("case analysis requires a sum and two handlers with the same conclusion",()=>{
+  const lesson=puzzles[16],check=term=>inspect(proofTree(term,lesson.assumptions),lesson.type,null,lesson.assumptions);
+  assert.equal(check(["cases","s","g","f"]).ok,false);
+  assert.equal(check(["cases","f","f","g"]).ok,false);
+  assert.equal(check(["cases","s","f",["lambda","x","x"]]).ok,false);
+  const partial=check(["cases","s","f",null]);
+  assert.equal(partial.ok,false);assert.equal(partial.holes,1);
+});
+test("sum sides, truth and falsehood retain distinct types",()=>{
+  const lesson=puzzles[14];
+  assert.equal(inspect(proofTree(["inr","a"],lesson.assumptions),lesson.type,null,lesson.assumptions).ok,false);
+  assert.equal(inspect(proofTree(["unit"],[]),"⊥").ok,false);
+  assert.equal(inspect(proofTree(["absurd",["unit"]],[]),"A").ok,false);
+  assert.equal(inspect(proofTree(["inl",["unit"]],[]),"⊤").ok,false);
+});
+test("chapter membership and logic reading cover the curriculum",()=>{
+  assert.deepEqual(Kata.chapters.map(c=>c.lessons.length),[6,5,5,6,6]);
+  assert.equal(Kata.lessonOrder.length,puzzles.length);
+  assert.deepEqual([...Kata.lessonOrder].sort((a,b)=>a-b),puzzles.map((_,i)=>i));
+  assert.equal(Kata.sequent(puzzles[27],true),"¬A, ¬B ⊢ ¬(A ∨ B)");
+  assert.equal(Kata.sequent(puzzles[26],true),"A ∧ (B ∨ C) ⊢ A ∧ B ∨ A ∧ C");
+});
