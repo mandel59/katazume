@@ -351,9 +351,7 @@ function referenceInfo(n){
  const type=given?puzzles[level].assumptions.find(h=>h.label===name)?.type:assessment.params.get(n.bind)??assessment.labels.get(n.id);
  const kind=referenceKind(type);
  const origin=given?"given":n.bind===n.scope?"local":"outer";
- const valueKind=valueKinds[kind]||(kind.startsWith("predicate")?"証拠":"値");
- const from=origin==="local"?"引数":"外側の引数";
- const role=given?valueKind:kind==="unknown"?from:from+"（"+valueKind+"）";
+ const role=valueKinds[kind]||(kind.startsWith("predicate")?"証拠":"値");
  return {name,type,kind,origin,role};
 }
 function drawReference(el,n,surface=el){
