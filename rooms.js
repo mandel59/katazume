@@ -39,10 +39,7 @@
       if(used.has(next)){do{next="m"+(++seq);}while(reserved.has(next)||used.has(next));}
       used.add(next);instances.set(key,next);
       const n={...original,id:next,scope,inputs:[]};nodes.push(n);
-      if(n.op==="variable"){
-        if(n.bind)n.bind=bindings.get(n.bind)||n.bind;
-        else n.freeId=id;
-      }
+      if(n.op==="variable"&&n.bind)n.bind=bindings.get(n.bind)||n.bind;
       const inner=n.op==="lambda";
       const env=inner?new Map(bindings).set(id,next):bindings;
       n.inputs=original.inputs.map(child=>child?copy(child,inner?next:scope,env):null);
@@ -83,37 +80,6 @@
     });
     return locals;
   }
-  function unique(graph){
-    let i=1;while(graph.nodes.some(n=>n.id==="n"+i))i++;return "n"+i;
-  }
-  function freeInputs(graph,root){
-    const byId=new Map(graph.nodes.map(n=>[n.id,n])),seen=new Set(),free=new Map(),todo=[root];
-    while(todo.length){
-      const id=todo.pop(),n=byId.get(id);if(!n||seen.has(id))continue;seen.add(id);
-      if(n.op==="variable"&&!n.bind)free.set(n.freeId||id,n);
-      todo.push(...n.inputs);
-    }
-    return [...free.values()];
-  }
-  function wrap(graph,scope,variable){
-    const label=variable.label;
-    const root=resultOf(graph,scope)||variable.id,id=unique(graph);
-    const children=graph.nodes.filter(n=>n.scope===scope);
-    const contained=new Set([scope]);
-    for(const n of graph.nodes){
-      if(ancestors(graph,n.scope).some(b=>b.scope===scope))contained.add(n.scope);
-    }
-    const key=variable.freeId||variable.id;
-    for(const n of graph.nodes){
-      if(contained.has(n.scope)&&n.op==="variable"&&!n.bind&&(n.freeId||n.id)===key){
-        n.bind=id;delete n.label;delete n.freeId;
-      }
-    }
-    for(const n of children)n.scope=id;
-    const body=children.find(n=>n.id===root);
-    graph.nodes.push(node(id,"lambda",body?.x??180,body?.y??70,scope,[root],{label}));
-    setResult(graph,scope,id);return id;
-  }
-  host.Rooms={node,starter,migrate,ancestors,resultOf,setResult,localNodes,unique,freeInputs,wrap};
+  host.Rooms={node,starter,migrate,ancestors,resultOf,setResult,localNodes};
 })(globalThis);
 

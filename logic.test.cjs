@@ -93,20 +93,6 @@ test("a partially wired room shows types for disconnected projections and open s
   const wrong=inspect(g,puzzles[0].type,"l");
   assert.deepEqual(wrong.problems[0].edge,{dest:"c",i:0});
 });
-test("forward construction can abstract one free input after another",()=>{
-  const x=R.node("x","variable",0,0,null,[],{label:"x"});
-  const y=R.node("y","variable",0,90,null,[],{label:"y"});
-  const pair=R.node("p","pair",200,0,null,["x","y"]);
-  const g={version:2,root:"p",view:null,nodes:[x,y,pair]};
-  const inner=R.wrap(g,null,y);
-  assert.equal(R.freeInputs(g,g.root)[0].id,"x");
-  const outer=R.wrap(g,null,x);
-  assert.equal(x.bind,outer);assert.equal(y.bind,inner);
-  assert.equal(g.nodes.find(n=>n.id===inner).scope,outer);
-  const goal={tag:"arr",a:"A",b:{tag:"arr",a:"B",b:{tag:"prod",a:"A",b:"B"}}};
-  assert.equal(inspect(g,goal).term,"λx. λy. ⟨x, y⟩");
-  assert.equal(inspect(g,goal).ok,true);
-});
 test("migration preserves a shared variable across nested legacy scopes and loose work",()=>{
   const legacy=board((lam,op)=>lam("x",x=>op.pair(x,lam("y",()=>x))));
   const x=legacy.nodes.find(n=>n.op==="variable");
@@ -120,19 +106,6 @@ test("migration preserves a shared variable across nested legacy scopes and loos
 });
 
 
-test("a provisional input is a single value, even before its binder exists",()=>{
-  const x=R.node("x","variable",0,0,null,[],{label:"x"});
-  const self=R.node("a","apply",180,0,null,["x","x"]);
-  const graph={version:2,root:"a",view:null,nodes:[x,self]};
-  const analysis=inspect(graph,null,null);
-  assert.equal(analysis.ok,false);
-  assert.ok(analysis.problems.some(p=>p.draft));
-  assert.ok(analysis.problems.some(p=>/自分自身/.test(p.message)));
-  graph.root="x";
-  const validDraft=inspect(graph,null,null);
-  assert.ok(validDraft.problems.every(p=>p.draft));
-  assert.equal(Kata.show(validDraft.labels.get("x")),"？");
-});
 
 require("./shapes.js");
 const E=globalThis.Shapes;
@@ -198,14 +171,33 @@ test("moving a value out of its scope or a frame into itself is atomic",()=>{
   E.place(g,{id:p},bench(fn),2);assert.equal(E.root(g,fn),null);
   assert.equal(E.tray(g,fn)[0].id,p);
 });
-test("a copied free input is bound in the term while scratch work stays independent",()=>{
-  const g=E.blank(),p=E.place(g,{op:"pair"},bodySlot(null),2);
-  const free=E.place(g,{op:"variable"},cell(p,0),2);
-  const copy=E.place(g,{id:free,copy:true},cell(p,1),2);
-  const loose=E.place(g,{id:free,copy:true},bench(null),2);
-  const fn=E.wrap(g,null,free);
-  assert.equal(E.get(g,copy).bind,fn);assert.equal(E.get(g,loose).bind,undefined);
-  assert.equal(inspect(g,puzzles[2].type).ok,true);assert.equal(g.view,null);
+test("retired inputs reopen as holes and bound arguments keep their identity",()=>{
+  for(const version of [1,2,3]){
+    const saved={version,serial:5,root:"fn",view:"fn",viewExplicit:true,nodes:[
+      {id:"fn",op:"lambda",scope:null,label:"x",inputs:["pair"]},
+      {id:"pair",op:"pair",scope:"fn",inputs:["draft","arg"]},
+      {id:"arg",op:"variable",scope:"fn",bind:"fn",inputs:[]},
+      {id:"draft",op:"variable",scope:"fn",label:"x",freeId:"old",inputs:[]},
+      {id:"loose",op:"variable",scope:null,label:"x",freeId:"old",inputs:[]}
+    ]};
+    const g=E.openBoard(saved,2),fn=E.get(g,g.root),pair=E.get(g,fn.inputs[0]);
+    assert.equal(pair.inputs[0],null);
+    assert.equal(E.get(g,pair.inputs[1]).bind,fn.id);
+    assert.equal(g.view,fn.id);
+    assert.equal(g.nodes.length,3);
+    assert.equal(inspect(g,puzzles[2].type).holes,1);
+    E.place(g,{op:"variable",bind:fn.id},cell(pair.id,0),2);
+    assert.equal(inspect(g,puzzles[2].type).ok,true);
+    assert.deepEqual(E.openBoard(g,2),g);
+  }
+});
+test("a retired root reopens empty and new references require a visible argument",()=>{
+  const g=E.openBoard({version:3,root:"x",view:null,serial:1,nodes:[
+    {id:"x",op:"variable",scope:null,label:"x",inputs:[]}
+  ]},1);
+  assert.equal(g.root,null);assert.deepEqual(g.nodes,[]);
+  assert.throws(()=>E.place(g,{op:"variable"},bodySlot(null),1),/引数/);
+  assert.equal(g.nodes.length,0);
 });
 test("removing an enclosing function leaves an existing room open",()=>{
   const g=E.starter(6),inner=E.get(g,g.root).inputs[0];
@@ -256,7 +248,6 @@ test("assumption types come from the sequent and survive copying and nesting",()
   const fn=E.place(g,{op:"lambda"},bodySlot(null),i);
   E.place(g,{id:bad,copy:true},bodySlot(fn),i);
   assert.equal(inspect(g,{tag:"arr",a:"A",b:"B"},fn,p.assumptions).ok,true);
-  assert.equal(Rooms.freeInputs(g,fn).length,0);
 });
 
 // Check the new rules independently of the editor. Variables in a fixture
@@ -367,15 +358,11 @@ test("disjoint binders can both use a; nested binders keep distinct names",()=>{
   const g=proofTree(["pair",["lambda","lhs","lhs"],["lambda","rhs",["lambda","inner","rhs"]]],[]);
   const [l,r,inner]=g.nodes.filter(n=>n.op==="lambda");
   const params=new Map([l,r,inner].map(n=>[n.id,"A"]));
-  g.nodes.push({id:"unused",op:"variable",scope:null,label:"a",inputs:[]});
   E.nameArguments(g,params,[]);
   assert.deepEqual([l.label,r.label,inner.label],["a","a","a′"]);
   assert.equal(inspect(g,null).term,"⟨λa. a, λa. λa′. a⟩");
   E.nameArguments(g,params,[{label:"a",type:"A"}]);
   assert.deepEqual([l.label,r.label,inner.label],["a′","a′","a′′"]);
-  g.nodes.at(-1).scope=l.id;
-  E.nameArguments(g,params,[]);
-  assert.deepEqual([l.label,r.label,inner.label],["a′","a","a′"]);
 });
 
 test("a workbench function keeps the B inferred from its body while editing it",()=>{

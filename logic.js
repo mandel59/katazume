@@ -119,7 +119,7 @@
     unit:{name:"単位値",glyph:"⋆",ins:[]},
     absurd:{name:"空型の除去",glyph:"0E",ins:["型 0 の式"]},
     given:{name:"変数",glyph:"◇",ins:[],tone:"mint",desc:"この課題で使える変数"},
-    variable:{name:"変数",glyph:"x",ins:[],tone:"mint",desc:"自由変数を置いてから、後で関数の引数にする"},
+    variable:{name:"引数",glyph:"x",ins:[],tone:"mint",desc:"関数の引数を参照する"},
     lambda:{name:"関数モジュール",glyph:"λ",ins:["本体"],tone:"lilac",desc:"引数を取る関数をつくる"},
     apply:{name:"関数適用",glyph:"ƒ",ins:["関数","引数"],tone:"peach",desc:"関数に引数を渡す"},
     pair:{name:"対の構成",glyph:"⟨,⟩",ins:["左","右"],tone:"pink",desc:"二つの値を対にする"},
@@ -206,7 +206,6 @@
     // A socket receives the expected type before its source is visited. Unfinished
     // terms can therefore show both the available value and the remaining goal.
     const holes=new Set(),problems=[],path=new Set();
-    const freeTypes=new Map();
     const viewRoot=previewScope?nodes.get(previewScope)?.inputs[0]:graph.root;
     let viewTerm="□";
     let count=0,openingNumber=0;
@@ -262,14 +261,8 @@
         case "apply":wants=[arr(a,result),a];break;
         case "fst":case "snd":result=n.op==="fst"?a:b;wants=[prod(a,b)];break;
         case "variable":
-          if(n.bind&&env.has(n.bind))result=env.get(n.bind);
-          else if(n.bind)problems.push({node:id,message:"変数が λ のスコープの外にあります。"});
-          else{
-            const key=n.freeId||id;
-            if(!freeTypes.has(key))freeTypes.set(key,result);
-            result=freeTypes.get(key);
-            problems.push({node:id,draft:true,message:"仮の入力 "+n.label+" を使った式です。関数にまとめると、この値が引数になります。"});
-          }
+          if(env.has(n.bind))result=env.get(n.bind);
+          else problems.push({node:id,message:"引数が λ のスコープの外にあります。"});
           break;
         default:throw Error("未知のブロックです。");
       }
@@ -305,8 +298,6 @@
       // Disconnected experiments may use the visible arguments. Give each
       // experiment its own inference context and keep the proof verdict intact.
       const proved=[labels,ports,params,returns].map(map=>new Map(map));
-      // Each scratch expression gets independent copies of free input types.
-      const proofFree=new Map(freeTypes);
       // Inspect each detached tree from its root. Visiting a body on its own
       // loses constraints between the binder and occurrences of its argument.
       const attached=new Set(graph.nodes.flatMap(n=>n.inputs));
@@ -319,8 +310,6 @@
       const experiments=scopes.reverse().flatMap(scope=>graph.nodes.filter(n=>
         n.scope===scope&&!attached.has(n.id)&&!labels.has(n.id)));
       for(const n of experiments){
-        freeTypes.clear();
-        for(const [key,type] of proofFree)freeTypes.set(key,structuredClone(type));
         const env=new Map();
         for(let owner=n.scope;owner;owner=nodes.get(owner)?.scope){
           env.set(owner,structuredClone(params.get(owner)||fresh()));

@@ -48,8 +48,8 @@ const room=()=>graph.view||null;
 const lookup=id=>S.get(graph,id);
 const body=()=>S.root(graph,room());
 const labelType=t=>t?show(t):"？";
-const labels={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.name])),pair:"対",apply:"適用",lambda:"関数",variable:"仮の入力"};
-const glyphs={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.glyph])),pair:"⟨,⟩",fst:"π₁",snd:"π₂",apply:"@",lambda:"λ",variable:"◇"};
+const labels={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.name])),pair:"対",apply:"適用",lambda:"関数",variable:"引数"};
+const glyphs={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.glyph])),pair:"⟨,⟩",fst:"π₁",snd:"π₂",apply:"@",lambda:"λ"};
 function save(){memory.current=level;memory.boards[level]=graph;try{localStorage.setItem(KEY,JSON.stringify(memory));}catch{}}
 function record(before){history.push(before);if(history.length>100)history.shift();future=[];}
 function edit(work,message){
@@ -72,10 +72,7 @@ function status(message,kind=""){
 function verdict(){
  if(!graph.root)return status("編集領域に置いた図形が証明になります。");
  if(assessment.ok)return status("証明が完成しました。","success");
- if(assessment.error){
-   const problem=assessment.problems.find(p=>!p.draft)||assessment.problems[0];
-   return status(problem.message,problem.draft?"draft":"error");
- }
+ if(assessment.error)return status(assessment.error,"error");
  status("空欄 "+assessment.holes+" 個 · 図形を選んで、入れたい枠の空欄を押します。");
 }
 function modal(title){const d=$("modal");$("modalTitle").textContent=title;$("dialogBody").replaceChildren();if(!d.open)d.showModal();return $("dialogBody");}
@@ -121,8 +118,7 @@ $("help").onclick=()=>{
   ["削除する","配置した図形を選ぶと、作業台に「削除」が現れます。押すとその図形を削除します。選んだ図形や枠をもう一度押すと選択を解除できます。削除は「元に戻す」で取り消せます。"],
   ["コピーする","配置した図形を選び、作業台に現れる「ここにコピー」を押すと複製が一つ増えます。図形を直接ドラッグしてもコピーできます。中身も複製され、コピーした変数は同じ引数を指します。引数の一覧からも繰り返し置けます。"],
   ["外の項を持ち込む","関数の中で「外の作業台からコピー」を押し、持ち込みたい式を選びます。コピーが今の作業台に現れます。外の編集領域にある式は、先にその場所の作業台へコピーしておけます。"],
-  ["関数の中で組む","関数の「中を編集」で本体に入ります。この関数の引数は実線、外側の引数は二重線で表示します。階層名を押すと外に戻れます。"],
-  ["式から関数を作る","「ほかの道具」から破線の仮の入力を置けます。編集領域の式に使ってから「引数にして関数にまとめる」を選ぶと、同じ値を指すコピーもまとめて束縛されます。"]
+  ["関数の中で組む","関数の「中を編集」で本体に入ります。この関数の引数は実線、外側の引数は二重線で表示します。階層名を押すと外に戻れます。"]
  ])b.append(make("h3","",title),make("p","",description));
 };
 $("hint").onclick=()=>modalText("ヒント · "+puzzles[level].name,puzzles[level].hint);
@@ -134,7 +130,7 @@ $("nextLesson").onclick=()=>{
 };
 function nameOf(n){
  if(n.op==="given")return labels.given+" "+n.given;
- if(n.op==="variable")return n.bind?(lookup(n.bind)?.label||"?"):(n.label||"仮の入力");
+ if(n.op==="variable")return lookup(n.bind)?.label||"?";
  return n.op==="lambda"?"λ"+n.label:labels[n.op];
 }
 function sourceName(s){
@@ -267,7 +263,7 @@ function outline(id,ancestors=new Set()){
  if(ancestors.has(id))return make("span","outline-hole","循環");
  const piece=make("span","outline-piece "+n.op,nameOf(n));
  if(n.op==="lambda")piece.replaceChildren(lambdaIcon(n));
- if(n.op==="given"||n.op==="variable"&&n.bind){
+ if(n.op==="given"||n.op==="variable"){
    const {name,role,type}=referenceParts(n);
    piece.textContent=role+" "+name+" : "+type;
  }
@@ -282,16 +278,14 @@ function outline(id,ancestors=new Set()){
 function drawShape(id){
  const n=lookup(id),atom=n.op==="given"||n.op==="variable"||n.op==="lambda"||n.op==="unit";
  let appearance=atom?"atom":"frame";
- if(n.op==="variable")appearance+=!n.bind?" draft":n.bind===room()?" local":" outer";
+ if(n.op==="variable")appearance+=n.bind===room()?" local":" outer";
  const box=make("div","expr "+n.op+" "+appearance);box.dataset.id=id;
  const head=make("div","shape-head"),grip=sourceButton(button("grip","",()=>{}),{id});
  const name=nameOf(n);
- const reference=n.op==="given"||n.op==="variable"&&n.bind;
+ const reference=n.op==="given"||n.op==="variable";
  if(reference){
    drawReference(grip,n);
    box.dataset.type=grip.dataset.type;
- }else if(n.op==="variable"){
-   grip.append(make("strong","",name),make("span","","仮の入力"));
  }else{
    const icon=make("strong","");
    icon.append(n.op==="lambda"?lambdaIcon(n):mathText(glyphs[n.op]));
@@ -353,17 +347,15 @@ function palette(){
    b.append(make("span","glyph"+(op==="lambda"||op==="unit"?"":" glyph-frame"),glyphs[op]),make("span","",labels[op]));
    b.title=labels[op]+(op==="lambda"||op==="unit"?"を置く":"の枠を置く");$(offered.includes(op)?"palette":"moreTools").append(b);
  }
- sourceButton($("addDraft"),{op:"variable"});
 }
 function render(){
- const open=R.freeInputs(graph,graph.root).length>0;
  const lesson=puzzles[level];
- const analyze=()=>inspect(graph,open?null:lesson.type,room(),lesson.assumptions);
+ const analyze=()=>inspect(graph,lesson.type,room(),lesson.assumptions);
  assessment=analyze();
  if(S.nameArguments(graph,assessment.params,lesson.assumptions))assessment=analyze();
  nodeProblems.clear();
  for(const problem of [...assessment.problems,...assessment.scratchProblems]){
-   if(problem.node&&!problem.draft&&!nodeProblems.has(problem.node))nodeProblems.set(problem.node,problem);
+   if(problem.node&&!nodeProblems.has(problem.node))nodeProblems.set(problem.node,problem);
  }
  $("nextLesson").hidden=!assessment.ok;
  if(assessment.ok&&!memory.solved.includes(level))memory.solved.push(level);
@@ -374,7 +366,7 @@ function render(){
    const b=button("crumb",item.label,()=>go(item.id));if(item.id===room())b.setAttribute("aria-current","location");crumbs.append(b);
  }
  $("localGoal").textContent="作る型　"+labelType(room()?assessment.returns.get(room()):puzzles[level].type);
- $("wrap").hidden=!R.freeInputs(graph,body()).length;palette();
+ palette();
  const field=$("field");field.replaceChildren();field.ondragover=null;field.ondrop=null;
  if(body())field.append(drawShape(body()));
  else{
@@ -412,10 +404,6 @@ function benchAction(id,getDestination){
 const copyHole=benchAction("benchCopy",()=>({kind:"tray",room:room(),copy:true}));
 const trashHole=benchAction("trash",()=>({kind:"trash"}));
 dropEvents(document.querySelector(".bench"),()=>({kind:"tray",room:room()}));
-$("wrap").onclick=()=>{
- const b=modal("どの値を引数にしますか");
- R.freeInputs(graph,body()).forEach(v=>row(b,v.label+" を引数にする","λ"+v.label+" で編集領域の式を包む",()=>{close();edit(()=>S.wrap(graph,room(),v.id));}));
-};
 $("undo").onclick=()=>restore(history,future);$("redo").onclick=()=>restore(future,history);
 $("boardOptions").onclick=()=>{
  const b=modal("盤面の操作");
@@ -436,7 +424,7 @@ function enter(){
  $("levelNo").textContent="課題 "+(chapter.lessons.indexOf(level)+1)+" / "+chapter.lessons.length;
  $("logicalGoal").textContent=sequent(puzzles[level],true);$("correspondence").textContent=chapter.meaning;$("reading").open=false;
  $("levelName").textContent=puzzles[level].name;$("theorem").textContent=sequent(puzzles[level]);$("brief").textContent=puzzles[level].brief;
- $("draftTools").open=false;render();save();
+ $("extraTools").open=false;render();save();
 }
 function sculpture(){
  const c=$("sculpture"),w=c.clientWidth,h=c.clientHeight,ratio=Math.min(devicePixelRatio||1,2);if(!w||!h)return;
