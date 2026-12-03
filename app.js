@@ -129,14 +129,15 @@ $("nextLesson").onclick=()=>{
  if(next===undefined)chooseLevel();else selectLevel(next);
 };
 function nameOf(n){
- if(n.op==="given")return labels.given+" "+n.given;
- if(n.op==="variable")return lookup(n.bind)?.label||"?";
+ if(n.op==="given"||n.op==="variable"){
+   const {name,role}=referenceInfo(n);
+   return role+" "+name;
+ }
  return n.op==="lambda"?"λ"+n.label:labels[n.op];
 }
 function sourceName(s){
  if(s.id)return nameOf(lookup(s.id));
- if(s.given)return labels.given+" "+s.given;
- if(s.bind)return lookup(s.bind).label;
+ if(s.given||s.bind)return nameOf({...s,scope:room()});
  return labels[s.op];
 }
 function targetName(d){
@@ -250,12 +251,23 @@ function referenceKind(type){
  if(type.tag==="bound"||type.tag==="hidden")return "parameter";
  return type.tag;
 }
-function drawReference(el,n,surface=el){
- const given=n.op==="given",name=given?n.given:nameOf(n);
+const valueKinds={
+ arr:"関数",pi:"依存関数",prod:"対",sigma:"依存対",sum:"和型の値",
+ forall:"多相の値",exists:"包み",individual:"個体",natural:"自然数",
+ unit:"単位値",empty:"空型の項",equality:"等号の証拠"
+};
+function referenceInfo(n){
+ const given=n.op==="given",name=given?n.given:lookup(n.bind)?.label||"?";
  const type=given?puzzles[level].assumptions.find(h=>h.label===name)?.type:assessment.params.get(n.bind)??assessment.labels.get(n.id);
  const kind=referenceKind(type);
  const origin=given?"given":n.bind===n.scope?"local":"outer";
- const role=given?(kind==="individual"?"個体":kind==="natural"?"自然数":labels.given):origin==="local"?"引数":"外側の引数";
+ const valueKind=valueKinds[kind]||(kind.startsWith("predicate")?"証拠":"値");
+ const from=origin==="local"?"引数":"外側の引数";
+ const role=given?valueKind:kind==="unknown"?from:from+"（"+valueKind+"）";
+ return {name,type,kind,origin,role};
+}
+function drawReference(el,n,surface=el){
+ const {name,type,kind,origin,role}=referenceInfo(n);
  surface.dataset.kind=kind;
  surface.dataset.origin=origin;
  const badge=make("var","reference-badge",name);
@@ -346,14 +358,14 @@ function palette(){
  for(const h of lesson.assumptions){
    const b=sourceButton(button("value-source given","",()=>{}),{op:"given",given:h.label});
    drawReference(b,{op:"given",given:h.label});
-   b.title="型 "+show(h.type)+" の変数 "+h.label+" を置く";$("givens").append(b);
+   b.title=nameOf({op:"given",given:h.label})+" : "+show(h.type)+" を置く";$("givens").append(b);
  }
  const chain=R.ancestors(graph,room());
  $("arguments").hidden=!chain.length;$("values").replaceChildren();
  for(const n of chain){
    const b=sourceButton(button("value-source","",()=>{}),{op:"variable",bind:n.id});
    drawReference(b,{op:"variable",bind:n.id,scope:room()});
-   b.title="引数 "+n.label+" を置く";$("values").append(b);
+   b.title=nameOf({op:"variable",bind:n.id,scope:room()})+" を置く";$("values").append(b);
  }
  $("palette").replaceChildren();$("moreTools").replaceChildren();
  $("toolbox").hidden=lesson.tools?.length===0;
