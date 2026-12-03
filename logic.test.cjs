@@ -480,8 +480,12 @@ test("sum sides, truth and falsehood retain distinct types",()=>{
   assert.equal(inspect(proofTree(["inl",["unit"]],[]),"⊤").ok,false);
 });
 test("chapter membership and logic reading cover the curriculum",()=>{
-  assert.deepEqual(Kata.chapters.map(c=>c.lessons.length),[6,5,5,6,6,4,4,4,3,3,1,2,3,3]);
-  assert.deepEqual(Kata.parts.map(part=>part.chapters.length),[4,2,2,2,2,2]);
+  assert.deepEqual(Kata.chapters.map(c=>c.lessons.length),[6,5,5,6,6,5,5,6,5,6]);
+  assert.equal(Kata.parts.length,5);
+  for(const part of Kata.parts){
+    assert.equal(part.chapters.length,2);
+    assert.equal(part.chapters.flatMap(ch=>ch.lessons).length,11);
+  }
   assert.equal(Kata.lessonOrder.length,puzzles.length);
   assert.deepEqual([...Kata.lessonOrder].sort((a,b)=>a-b),puzzles.map((_,i)=>i));
   assert.equal(Kata.sequent(puzzles[22]),"a : A, n : A → 0 ⊢ 0");
