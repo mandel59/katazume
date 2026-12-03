@@ -167,8 +167,8 @@
     return (left?left+" ":"")+"⊢ "+show(p.type,0,logical);
   }
   const ops = {
-    witness:{name:"証人を組にする",glyph:"×+",ins:["証人","証拠"]},
-    openWitness:{name:"証人を開く",glyph:"×−",ins:["証人と証拠の組","証人と証拠を使う関数"]},
+    witness:{name:"証人を組にする",glyph:"×I",ins:["証人","証拠"]},
+    openWitness:{name:"証人を開く",glyph:"×E",ins:["証人と証拠の組","証人と証拠を使う関数"]},
     rewrite:{name:"等号で書き換え",glyph:"=E",ins:["等号","元の証拠"]},
     zero:{name:"自然数の零",glyph:"0",ins:[]},
     succ:{name:"後者",glyph:"S",ins:["自然数"]},
