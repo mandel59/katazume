@@ -99,7 +99,7 @@ $("help").onclick=()=>{
   ["真と偽","単位値 ⋆ は真 ⊤ の証拠です。空型の除去は、仮定や式から ⊥ が得られた場所で使えます。否定 ¬A は A から ⊥ を返す関数です。"],
   ["コピーする","置いた図形を選んで「作業台にコピー」を押すと、今開いている作業台に複製が一つ増えます。中身も複製され、コピーした変数は同じ引数を指します。引数の一覧からも繰り返し置けます。"],
   ["関数の中で組む","関数の「中を編集」で本体に入ります。この関数の引数は実線、外側の引数は二重線で表示します。階層名を押すと外に戻れます。"],
-  ["式から関数を作る","「式を先に組む」から破線の仮の入力を置けます。編集領域の式に使ってから「引数にして関数にまとめる」を選ぶと、同じ値を指すコピーもまとめて束縛されます。"]
+  ["式から関数を作る","「ほかの道具」から破線の仮の入力を置けます。編集領域の式に使ってから「引数にして関数にまとめる」を選ぶと、同じ値を指すコピーもまとめて束縛されます。"]
  ])b.append(make("h3","",title),make("p","",description));
 };
 $("hint").onclick=()=>modalText("ヒント · "+puzzles[level].name,puzzles[level].hint);
@@ -295,7 +295,6 @@ function palette(){
  }
  $("palette").replaceChildren();$("moreTools").replaceChildren();
  $("toolbox").hidden=lesson.tools?.length===0;
- $("draftTools").querySelector("summary").textContent=lesson.tools?"ほかの道具":"式を先に組む";
  const basic=["lambda","apply","pair","fst","snd"],offered=lesson.tools||basic;
  for(const op of [...basic,"inl","inr","cases","unit","absurd"]){
    const b=sourceButton(button("palette-row "+op,"",()=>{}),{op});
