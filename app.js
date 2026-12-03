@@ -235,11 +235,17 @@ function drawReference(el,n){
  icon.setAttribute("aria-hidden","true");
  el.append(icon,make("span","",role+" "+name),make("span","type",type));
 }
+function lambdaIcon(n){
+ const icon=make("span","","λ");
+ icon.append(make("var","",n.label));
+ return icon;
+}
 // This miniature has no drop targets or controls. Editing requires entering the room.
 function outline(id,depth=0){
  if(!id){const hole=make("span","outline-hole","□");hole.setAttribute("aria-label","空欄");return hole;}
  const n=lookup(id);
  const piece=make("span","outline-piece "+n.op,nameOf(n));
+ if(n.op==="lambda")piece.replaceChildren(lambdaIcon(n));
  if(n.op==="given"||n.op==="variable"&&n.bind){
    const {name,role,type}=referenceParts(n);
    piece.textContent=role+" "+name+" : "+type;
@@ -264,7 +270,9 @@ function drawShape(id,showBody=false){
  }else if(n.op==="variable"){
    grip.append(make("strong","",name),make("span","","仮の入力"));
  }else{
-   grip.append(make("strong","",n.op==="lambda"?name:glyphs[n.op]),make("span","",labels[n.op]));
+   const icon=make("strong","");
+   icon.append(n.op==="lambda"?lambdaIcon(n):glyphs[n.op]);
+   grip.append(icon,make("span","",labels[n.op]));
  }
  grip.title=name+" を移動またはコピー";head.append(grip);
  if(!reference)head.append(make("span","type",labelType(assessment.labels.get(id))));
