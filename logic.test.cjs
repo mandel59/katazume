@@ -435,6 +435,30 @@ test("unpacking requires a package and a result independent of its hidden type",
   assert.equal(Kata.show(partial.ports.get("t0")[1]),"X × (X → A) → A");
   assert.equal(Kata.sequent(puzzles[46],true),"∃X. X ∧ (X → A) ⊢ A");
 });
+test("an unfinished expression defers unresolved quantifiers but reports known mismatches",()=>{
+  const {type,assumptions}=puzzles[50];
+  const check=left=>inspect(proofTree(["pair",left,null],assumptions),type,null,assumptions);
+  const partial=check(["apply",["inst",null],"f"]);
+  assert.equal(partial.ok,false);assert.equal(partial.holes,2);
+  assert.deepEqual(partial.problems,[]);
+  assert.match(check(["inst","f"]).error,/全称型が必要/);
+  assert.deepEqual(check(["apply",["inst","run"],"f"]).problems,[]);
+
+  const graph=proofTree(["lambda","x",["inst","x"]],[]);
+  assert.match(inspect(graph,null).error,/全称型がまだ決まっていません/);
+});
+test("workbench holes defer errors only for their own expression",()=>{
+  const g=E.blank();
+  E.place(g,{op:"pair"},bodySlot(null),50);
+  E.place(g,{op:"inst"},bench(null),50);
+  const fn=E.place(g,{op:"lambda"},bench(null),50);
+  const inst=E.place(g,{op:"inst"},bodySlot(fn),50);
+  E.place(g,{op:"variable",bind:fn},cell(inst,0),50);
+  const {type,assumptions}=puzzles[50],proof=inspect(g,type,null,assumptions);
+  assert.equal(proof.holes,2);
+  assert.deepEqual(proof.problems,[]);
+  assert.deepEqual(proof.scratchProblems.map(p=>p.node),[inst]);
+});
 test("packing and specialization infer independent witnesses and print them",()=>{
   const check=(id,tree)=>{const p=puzzles[id];return inspect(proofTree(tree,p.assumptions),p.type,null,p.assumptions);};
   assert.equal(check(47,["pack",["pair","a","f"]]).term,"pack[A](⟨a, f⟩)");

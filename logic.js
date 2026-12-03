@@ -274,6 +274,8 @@
           catch(e){problems.push({node:id,message:e.message});}
         }
         if(unknown.length===pending.length){
+          // An empty slot elsewhere in this expression may still determine the type.
+          if(holes.size)break;
           for(const {id,op,kind} of unknown)problems.push({node:id,message:"「"+ops[op].name+"」の"+(kind==="exists"?"存在型":"全称型")+"がまだ決まっていません。"});
           break;
         }
@@ -380,7 +382,7 @@
         for(let owner=n.scope;owner;owner=nodes.get(owner)?.scope){
           env.set(owner,structuredClone(params.get(owner)||fresh()));
         }
-        path.clear();
+        path.clear();holes.clear();
         try{visit(n.id,env,null,null,typeScopes.get(n.scope));checkQuantifiers();}catch{break;}
       }
       result.scratchProblems=problems.slice(proofErrors.length);
