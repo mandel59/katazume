@@ -48,6 +48,21 @@
   const packageOf=t=>exists(x=>packageBody(x,t));
   const runner=all("X",x=>arr(arr(A,x),x));
   const choice=all("X",x=>arr(arr(A,x),arr(arr(B,x),x)));
+  const D="D",Nat="ℕ";
+  const individual=(id,name)=>({tag:"object",id,name});
+  const constant=name=>individual("given/"+name,name);
+  const indexed=(name,...args)=>({tag:"indexed",name,args});
+  const P=x=>indexed("P",x),Q=x=>indexed("Q",x),relation=(x,y)=>indexed("R",x,y);
+  const eq=(x,y)=>indexed("=",x,y),zero=individual("nat/zero","0"),succ=x=>indexed("S",x);
+  function dependent(tag,name,domain,build){
+    return {...quantify(tag,name,build),domain};
+  }
+  const every=(name,domain,build)=>dependent("pi",name,domain,build);
+  const some=(name,domain,build)=>dependent("sigma",name,domain,build);
+  const da=h("a",D),db=h("b",D),ca=constant("a"),cb=constant("b");
+  const implication=()=>every("x",D,x=>arr(P(x),Q(x)));
+  const stepFor=predicate=>every("n",Nat,n=>arr(predicate(n),predicate(succ(n))));
+  const inductionData=()=>[h("base",P(zero)),h("step",stepFor(P))];
   const parts=[{name:"命題論理",summary:"A や B を固定し、対・和・関数を使って証拠を組み立てます。",chapters:[
     {name:"変数と対",summary:"値を対にまとめ、射影で成分を取り出す。",meaning:"A ∧ B の証拠は、A の証拠と B の証拠を収めた対。",lessons:[
       ...introIds,
@@ -125,14 +140,39 @@
       lesson(53,"二つの型を選べる対の交換",[],all("X",x=>all("Y",y=>arr(prod(x,y),prod(y,x)))),["poly","lambda","pair","fst","snd"],"対の成分の型をそれぞれ任意に選べる交換関数を作ろう。","二つの ∀ に合わせて「型を抽象化」を二重に置きます。内側の関数は対を受け取って成分を交換します。"),
       lesson(54,"包みの中で処理の型を選ぶ",[h("p",packageOf(A))],all("R",t=>arr(all("X",x=>arr(packageBody(x,A),t)),t)),["poly","lambda","unpack","inst","apply"],"隠れた型の値を扱える処理を受け取り、p の中身を渡そう。結果の型は呼び手が選びます。","型を抽象化し、処理を引数として受け取ります。p を開いた中でその処理を具体化し、中身の対を渡します。")
     ]}
+  ]},{name:"述語論理",summary:"個体を選ぶと、その個体についての証拠が必要になります。D は個体の型、P(a) は a についての命題です。",chapters:[
+    {name:"個体を選んで適用する",summary:"個体を渡したとき、返り値の型がどう変わるかを確かめる。",meaning:"∀x : D. P(x) に個体 b を与えると P(b) の証拠が得られます。",lessons:[
+      lesson(55,"どの個体について示すか",[da,db,h("h",every("x",D,P))],P(cb),["apply"],"a と b はどちらも型 D です。h に個体を渡して P(b) を作ろう。","適用の関数に h を置きます。a を渡すと P(a)、b を渡すと P(b) になります。"),
+      lesson(56,"同じ個体で証拠をつなぐ",[da,h("p",P(ca)),h("h",implication())],Q(ca),["apply"],"手元の証拠 p を使えるように、h の個体を選ぼう。","h に a を渡すと P(a) → Q(a) が得られます。その関数に p を渡します。"),
+      lesson(57,"任意の個体で対を作る",[h("h",every("x",D,P)),h("g",every("x",D,Q))],every("x",D,x=>prod(P(x),Q(x))),["lambda","pair","apply"],"どの個体が届いても、その個体についての二つの証拠を返そう。","関数の中で h と g に同じ引数を渡し、結果を対にします。")
+    ]},
+    {name:"証人と等号",summary:"個体とその証拠を一緒に扱い、等しい個体の間で証拠を移す。",meaning:"∃x : D. P(x) の証拠には個体と、その個体についての証拠が入ります。等号は個体についての証拠を書き換える根拠になります。",lessons:[
+      lesson(58,"証拠に合う証人を選ぶ",[da,db,h("q",P(cb))],some("x",D,P),["witness"],"q が示している個体を選び、その個体と q を一緒に渡そう。","「証人を組にする」の証人に b、証拠に q を入れます。"),
+      lesson(59,"証人を保って証拠を変える",[h("s",some("x",D,P)),h("h",implication())],some("x",D,Q),["openWitness","lambda","witness","apply"],"s から証人と P の証拠を受け取り、同じ証人で Q の証拠を組もう。","証人を開く枠に s を入れます。処理は個体とその証拠を順に受け取る関数です。"),
+      lesson(60,"一つの証人を使い回す",[h("s",some("y",D,y=>every("x",D,x=>relation(x,y))))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","openWitness","witness","apply"],"どの x に対しても使える証人を、届いた x に使おう。","外の関数で x を受け取ります。s を開いて得た関数に x を渡し、取り出した証人と結果を組みます。"),
+      lesson(61,"等号で証拠を運ぶ",[da,db,h("e",eq(ca,cb)),h("p",P(ca))],P(cb),["rewrite"],"a = b を使って a についての証拠を b についての証拠にしよう。","「等号で書き換え」に e と p を入れます。等号を左から右へ使います。")
+    ]}
+  ]},{name:"自然数論",summary:"自然数 0 と後者 S(n) を使い、有限回の適用からすべての自然数についての証明へ進みます。",chapters:[
+    {name:"後者と数学的帰納法",summary:"一歩ずつ進む関数を作り、その一歩を任意の自然数まで繰り返す。",meaning:"P(0) と、任意の n で P(n) から P(S(n)) を作る方法があれば、帰納法で ∀n : ℕ. P(n) が得られます。",lessons:[
+      lesson(62,"零の次の数を選ぶ",[h("h",every("n",Nat,P))],P(succ(zero)),["zero","succ","apply"],"自然数 0 の後者 S(0) を作り、その数についての証拠を取り出そう。","後者の枠に自然数の零を置き、できた S(0) を h に渡します。"),
+      lesson(63,"二歩進める",inductionData(),P(succ(succ(zero))),["zero","succ","apply"],"P(0) から始めて、二度ステップを使おう。","step に 0 と base を順に渡します。次は S(0) と、今作った証拠を渡します。"),
+      lesson(64,"すべての自然数で示す",inductionData(),every("n",Nat,P),["induction"],"前問と同じ材料から、今度は任意の自然数について P を示そう。","「帰納法」の基底に base、帰納段階に step を置きます。"),
+      lesson(65,"二つの性質を一緒に引き継ぐ",[h("p",P(zero)),h("q",Q(zero)),h("f",stepFor(P)),h("g",stepFor(Q))],every("n",Nat,n=>prod(P(n),Q(n))),["induction","lambda","apply","pair","fst","snd"],"帰納法の仮定として対を受け取り、次の自然数でも両方の性質を示そう。","基底は p と q の対です。帰納段階では n と仮定の対を順に受け取り、それぞれの成分を f と g で進めます。")
+    ]}
   ]}];
   const chapters=parts.flatMap(part=>part.chapters);
   const lessonOrder=chapters.flatMap(ch=>ch.lessons);
   function sequent(p,logical=false){
-    const left=p.assumptions.map(h=>logical?show(h.type,0,true):h.label+" : "+show(h.type)).join(", ");
+    const left=p.assumptions.map(h=>logical&&h.type!==D&&h.type!==Nat?show(h.type,0,true):h.label+" : "+show(h.type,0,logical)).join(", ");
     return (left?left+" ":"")+"⊢ "+show(p.type,0,logical);
   }
   const ops = {
+    witness:{name:"証人を組にする",glyph:"∃+",ins:["証人","証拠"]},
+    openWitness:{name:"証人を開く",glyph:"∃−",ins:["存在の証拠","証人と証拠を使う関数"]},
+    rewrite:{name:"等号で書き換え",glyph:"=E",ins:["等号","元の証拠"]},
+    zero:{name:"自然数の零",glyph:"0",ins:[]},
+    succ:{name:"後者",glyph:"S",ins:["自然数"]},
+    induction:{name:"帰納法",glyph:"ind",ins:["基底","帰納段階"]},
     pack:{name:"包みを作る",glyph:"∃I",ins:["包む値"]},
     inst:{name:"型を具体化",glyph:"∀E",ins:["多相の値"]},
     poly:{name:"型を抽象化",glyph:"∀I",ins:["任意の型での式"]},
@@ -150,12 +190,21 @@
     fst:{name:"第1射影",glyph:"π₁",ins:["対"],tone:"blue",desc:"対の左の値を取り出す"},
     snd:{name:"第2射影",glyph:"π₂",ins:["対"],tone:"blue",desc:"対の右の値を取り出す"}
   };
+  const indexedBinder=t=>t?.tag==="pi"||t?.tag==="sigma";
   const quantified=t=>t?.tag==="exists"||t?.tag==="forall";
   function show(t,ctx=0,logical=false){
     if(!logical&&t===top)return "1";
     if(!logical&&t===bottom)return "0";
     if(typeof t==="string")return t;
-    if(t.tag==="hidden"||t.tag==="bound")return t.name;
+    if(t.tag==="hidden"||t.tag==="bound"||t.tag==="object")return t.name;
+    if(t.tag==="indexed"){
+      const args=t.args.map(x=>show(x,0,logical));
+      return t.name==="="?args.join(" = "):t.name+"("+args.join(", ")+")";
+    }
+    if(indexedBinder(t)){
+      const text=(t.tag==="pi"?"∀":"∃")+t.param.name+" : "+show(t.domain)+". "+show(t.body,0,logical);
+      return ctx>0?"("+text+")":text;
+    }
     if(quantified(t)){
       const text=(t.tag==="exists"?"∃":"∀")+t.param.name+". "+show(t.body,0,logical);
       return ctx>0?"("+text+")":text;
@@ -171,6 +220,10 @@
   // Keep child terms as separate pieces until the full expression is printed.
   function formatTerm(n,args,nodes,typeArg){
     switch(n.op){
+      case "zero":return ["0"];
+      case "succ":return ["S(",args[0],")"];
+      case "witness":case "openWitness":case "rewrite":case "induction":
+        return [({witness:"witness",openWitness:"open",rewrite:"subst",induction:"ind"})[n.op]+"(",args[0],", ",args[1],")"];
       case "unit":return ["⋆"];
       case "given":return [n.given];
       case "variable":return [nodes.get(n.bind)?.label||n.label||"?"];
@@ -216,17 +269,30 @@
     const typeArguments=new Map();
     function instantiate(t,param,value){
       t=prune(t);
+      if(sameIndex(t,param))return value;
       if(typeof t==="string")return t;
-      if(t.tag==="bound")return t.id===param.id?value:t;
+      if(t.tag==="bound"||t.tag==="object")return t;
+      if(t.tag==="indexed")return {...t,args:t.args.map(i=>instantiate(i,param,value))};
+      if(indexedBinder(t))return t.param.id===param.id?t:{...t,domain:instantiate(t.domain,param,value),body:instantiate(t.body,param,value)};
       if(quantified(t))return t.param.id===param.id?t:{...t,body:instantiate(t.body,param,value)};
       if(t.tag==="var"||t.tag==="hidden")return t;
       return {...t,a:instantiate(t.a,param,value),b:instantiate(t.b,param,value)};
     }
     function occurs(v,t){
       t=prune(t);
+      if(t?.tag==="indexed")return t.args.some(i=>occurs(v,i));
+      if(indexedBinder(t))return occurs(v,t.domain)||occurs(v,t.body);
       if(quantified(t))return occurs(v,t.body);
+      if(t?.tag==="object"||t?.tag==="bound")return v.tag===t.tag&&v.id===t.id;
       if(t?.tag==="hidden")return v.tag==="hidden"&&v.id===t.id;
       return v===t||((t?.tag==="arr"||t?.tag==="prod"||t?.tag==="sum")&&(occurs(v,t.a)||occurs(v,t.b)));
+    }
+    function sameIndex(a,b){
+      a=prune(a);b=prune(b);
+      if(a===b)return true;
+      if(!a||!b||a.tag!==b.tag)return false;
+      if(a.tag==="indexed")return a.name===b.name&&a.args.length===b.args.length&&a.args.every((x,i)=>sameIndex(x,b.args[i]));
+      return a.id!==undefined&&a.id===b.id;
     }
     function unify(a,b){
       a=prune(a);b=prune(b);
@@ -236,15 +302,25 @@
         a.link=b;return;
       }
       if(b?.tag==="var")return unify(b,a);
+      if(a?.tag==="arr"&&b?.tag==="pi")return unify(b,a);
+      if(a?.tag==="pi"&&b?.tag==="arr"&&!occurs(a.param,a.body)){
+        unify(a.domain,b.a);unify(a.body,b.b);return;
+      }
       if(typeof a==="object"&&typeof b==="object"&&a.tag===b.tag){
-        if(quantified(a)){
+        if(a.tag==="indexed"){
+          if(a.name===b.name&&a.args.length===b.args.length){
+            try{a.args.forEach((arg,i)=>unify(arg,b.args[i]));return;}
+            catch{throw Error("型 "+show(a)+" と "+show(b)+" が一致しません。");}
+          }
+        }else if(indexedBinder(a)||quantified(a)){
+          if(indexedBinder(a))unify(a.domain,b.domain);
           const witness=rigid(a.param.name);
           unify(instantiate(a.body,a.param,witness),instantiate(b.body,b.param,witness));
           if(occurs(witness,a)||occurs(witness,b))throw Error("束縛された型を外で使うことはできません。");
           return;
         }
-        if(a.tag!=="hidden"&&a.tag!=="bound"){unify(a.a,b.a);unify(a.b,b.b);return;}
-        if(a.id===b.id)return;
+        else if(a.tag==="object"||a.tag==="hidden"||a.tag==="bound"){if(a.id===b.id)return;}
+        else{unify(a.a,b.a);unify(a.b,b.b);return;}
       }
       throw Error("型 "+show(a)+" と "+show(b)+" が一致しません。");
     }
@@ -255,15 +331,16 @@
     let count=0;
     const constraints=[],typeScopes=new Map();
     // Either a goal or a later use (such as application) can determine the quantified type.
-    function checkQuantifiers(){
-      let pending=constraints.slice();
-      while(pending.length){
-        const unknown=[];
-        for(const entry of pending){
+    const delayed=[],applications=[],scopeChecks=[];
+    function finishInference(){
+      let pending=constraints.slice(),rules=delayed.splice(0),calls=applications.splice(0);
+      while(pending.length||rules.length||calls.length){
+        const before=pending.length+rules.length+calls.length;
+        pending=pending.filter(entry=>{
           const {id,op,kind,witness,body}=entry,type=prune(entry.type);
-          if(type.tag==="var"){unknown.push(entry);continue;}
+          if(type.tag==="var")return true;
           if(type.tag!==kind){
-            problems.push({node:id,message:"「"+ops[op].name+"」には"+(kind==="exists"?"存在型":"全称型")+"が必要です。"});continue;
+            problems.push({node:id,message:"「"+ops[op].name+"」には"+(kind==="exists"?"存在型":"全称型")+"が必要です。"});return false;
           }
           if(witness.tag==="hidden"){
             let name=type.param.name;
@@ -272,27 +349,69 @@
           }
           try{unify(body,instantiate(type.body,type.param,witness));}
           catch(e){problems.push({node:id,message:e.message});}
+          return false;
+        });
+        rules=rules.filter(rule=>!rule());
+        calls=calls.filter(call=>!call(false));
+        if(pending.length+rules.length+calls.length<before)continue;
+        // Without a known dependent signature, infer an ordinary arrow.
+        if(calls.length){calls.shift()(true);continue;}
+        if(!holes.size){
+          for(const {id,op,kind} of pending)problems.push({node:id,message:"「"+ops[op].name+"」の"+(kind==="exists"?"存在型":"全称型")+"がまだ決まっていません。"});
+          for(const rule of rules)problems.push({node:rule.node,message:"枠の型を決めるための情報が足りません。"});
         }
-        if(unknown.length===pending.length){
-          // An empty slot elsewhere in this expression may still determine the type.
-          if(holes.size)break;
-          for(const {id,op,kind} of unknown)problems.push({node:id,message:"「"+ops[op].name+"」の"+(kind==="exists"?"存在型":"全称型")+"がまだ決まっていません。"});
-          break;
-        }
-        pending=unknown;
+        break;
       }
       for(const {id,op,witness,outside} of constraints){
         if(outside?.some(t=>occurs(witness,t)))problems.push({node:id,message:(op==="unpack"?"包みの中":"抽象化の中")+"だけで使える型 "+witness.name+" が外に出ています。"});
       }
       constraints.length=0;
+      for(const {id,local,outside} of scopeChecks.splice(0)){
+        if(outside.some(t=>t&&occurs(local,t)))problems.push({node:id,message:"関数の中で受け取った個体が外に出ています。"});
+      }
     }
     // A fully checked term may leave a witness unconstrained (e.g. the input
     // of a packaged identity). Choose unit for those remaining type variables.
     function completeWitness(t){
       t=prune(t);
       if(t?.tag==="var")t.link=top;
-      else if(quantified(t))completeWitness(t.body);
+      else if(quantified(t)||indexedBinder(t))completeWitness(t.body);
+      else if(t?.tag==="indexed")t.args.forEach(completeWitness);
       else if(t?.a){completeWitness(t.a);completeWitness(t.b);}
+    }
+    const localIndex=n=>individual("lambda/"+n.id,n.label);
+    // An index is determined by the value, regardless of which occurrence was copied.
+    // Reduce ordinary application and projections before comparing index expressions.
+    function indexOf(id){
+      let budget=16000;
+      function quote(v,depth=0){
+        if(v.call){
+          const x=individual("index/"+depth,"x"+depth);
+          return indexed("λ",quote(v.call(x),depth+1));
+        }
+        return v.tag==="indexed"?indexed(v.name,...v.args.map(child=>quote(child,depth))):v;
+      }
+      function evaluate(id,env){
+        if(--budget<0)throw Error("個体の式が大きすぎます。");
+        if(!id)return fresh();
+        const n=nodes.get(id);
+        if(n.op==="variable")return env.get(n.bind)||individual("lambda/"+n.bind,nodes.get(n.bind)?.label||"?");
+        if(n.op==="given")return constant(n.given);
+        if(n.op==="zero")return zero;
+        if(n.op==="lambda")return {call:x=>evaluate(n.inputs[0],new Map(env).set(id,x))};
+        const args=n.inputs.map(i=>evaluate(i,env));
+        if(n.op==="apply"&&args[0].call)return args[0].call(args[1]);
+        if(args[0]?.tag==="indexed"){
+          const value=args[0];
+          if((n.op==="fst"||n.op==="snd")&&value.name==="pair")return value.args[n.op==="fst"?0:1];
+          if(n.op==="cases"&&(value.name==="inl"||value.name==="inr")){
+            const branch=args[value.name==="inl"?1:2];
+            return branch.call?branch.call(value.args[0]):indexed("apply",branch,value.args[0]);
+          }
+        }
+        return indexed(n.op==="succ"?"S":n.op,...args);
+      }
+      return quote(evaluate(id,new Map()));
     }
     function visit(id,env,expected,edge,scope=[]){
       if(++count>16000)throw Error("式が大きすぎます。図形の構成を見直してください。");
@@ -300,13 +419,68 @@
       const n=nodes.get(id);
       if(!n)throw Error("編集領域に図形を置いてください。");
       path.add(id);
-      let a=fresh(),b=fresh(),result=fresh(),wants=[];
+      let a=fresh(),b=fresh(),result=fresh(),wants=[],rule=null,local=null;
+      const expectedType=prune(expected);
+      function requireShape(t,tag,message){
+        const type=prune(t);
+        if(type.tag==="var")return null;
+        if(type.tag!==tag)throw Error(message);
+        return type;
+      }
+      function refine(){
+        if(!rule)return true;
+        try{if(!rule())return false;}
+        catch(e){problems.push({node:id,message:e.message});}
+        rule=null;return true;
+      }
       switch(n.op){
         case "given":
           if(context.has(n.given))result=context.get(n.given);
           else problems.push({node:id,message:"この変数はこの課題では使えません。"});
           break;
-        case "lambda":result=arr(a,b);wants=[b];params.set(id,a);returns.set(id,b);break;
+        case "lambda":
+          local=localIndex(n);
+          if(expectedType?.tag==="pi"){
+            a=expectedType.domain;b=instantiate(expectedType.body,expectedType.param,local);result=expectedType;
+          }else result=arr(a,b);
+          wants=[b];params.set(id,a);returns.set(id,b);
+          scopeChecks.push({id,local,outside:[expected,...env.values()]});break;
+        case "zero":result=Nat;break;
+        case "succ":result=Nat;wants=[Nat];break;
+        case "witness":
+          wants=[a,b];
+          rule=()=>{
+            const type=requireShape(result,"sigma","証人の組には個体の存在型が必要です。");if(!type)return false;
+            unify(a,type.domain);unify(b,instantiate(type.body,type.param,indexOf(n.inputs[0])));return true;
+          };break;
+        case "openWitness":
+          wants=[a,b];
+          rule=()=>{
+            const type=requireShape(a,"sigma","個体の存在型の証拠を開いてください。");if(!type)return false;
+            unify(b,{...type,tag:"pi",body:arr(type.body,result)});return true;
+          };break;
+        case "rewrite":
+          wants=[a,b];
+          rule=()=>{
+            const e=requireShape(a,"indexed","書き換えには等号の証拠が必要です。");if(!e)return false;
+            if(e.name!=="=")throw Error("書き換えには等号の証拠が必要です。");
+            if(prune(b).tag==="var")return false;
+            unify(result,instantiate(b,e.args[0],e.args[1]));return true;
+          };break;
+        case "induction":
+          wants=[a,b];
+          rule=()=>{
+            let goal=prune(result);
+            if(goal.tag==="var"){
+              const step=prune(b);
+              if(step.tag!=="pi"||prune(step.body).tag!=="arr")return false;
+              goal={...step,body:prune(step.body).a};unify(result,goal);
+            }
+            if(goal.tag!=="pi"||goal.domain!==Nat)throw Error("帰納法の目標には ∀n : ℕ の型が必要です。");
+            unify(a,instantiate(goal.body,goal.param,zero));
+            unify(b,{...goal,body:arr(goal.body,instantiate(goal.body,goal.param,succ(goal.param)))});
+            return true;
+          };break;
         case "unit":result=top;break;
         case "absurd":wants=[bottom];break;
         case "inl":case "inr":result=sum(a,b);wants=[n.op==="inl"?a:b];break;
@@ -323,7 +497,7 @@
         }
         case "cases":wants=[sum(a,b),arr(a,result),arr(b,result)];break;
         case "pair":result=prod(a,b);wants=[a,b];break;
-        case "apply":wants=[arr(a,result),a];break;
+        case "apply":wants=[a,b];break;
         case "fst":case "snd":result=n.op==="fst"?a:b;wants=[prod(a,b)];break;
         case "variable":
           if(env.has(n.bind))result=env.get(n.bind);
@@ -336,16 +510,41 @@
         try{unify(result,expected);}
         catch(e){problems.push({node:id,edge,message:e.message});}
       }
-      const inferFirst=["fst","snd","apply"].includes(n.op);
+      const inferFirst=["fst","snd","apply"].includes(n.op)||(n.op==="lambda"&&(!expectedType||expectedType.tag==="var"));
       if(!inferFirst)checkExpected();
-      labels.set(id,result);ports.set(id,wants);
+      labels.set(id,result);ports.set(id,wants);refine();
       if(n.op==="lambda"){env=new Map(env);env.set(id,a);typeScopes.set(id,scope);}
       const args=wants.map((type,i)=>{
         const source=n.inputs[i];
-        if(!source){holes.add(id+":"+i);return ["□"];}
+        if(!source){
+          holes.add(id+":"+i);
+          if(n.op==="apply"&&i===0)unify(a,arr(b,result));
+          return ["□"];
+        }
         const bindsType=n.op==="poly"||(n.op==="unpack"&&i===1);
-        return visit(source,env,type,{dest:id,i},bindsType?[...scope,typeArguments.get(id)]:scope);
+        const term=visit(source,env,type,{dest:id,i},bindsType?[...scope,typeArguments.get(id)]:scope);
+        if(n.op==="apply"&&i===0){
+          const applyType=useArrow=>{
+            const fn=prune(a);
+            if(fn.tag==="var"&&!useArrow)return false;
+            try{
+              if(fn.tag==="pi"){
+                unify(b,fn.domain);unify(result,instantiate(fn.body,fn.param,indexOf(n.inputs[1])));
+              }else unify(a,arr(b,result));
+            }catch(e){problems.push({node:source,edge:{dest:id,i},message:e.message});}
+            return true;
+          };
+          if(!applyType(false))applications.push(applyType);
+        }
+        refine();
+        return term;
       });
+      if(rule){refine.node=id;delayed.push(refine);}
+      if(local&&result.tag==="arr"){
+        if(inferFirst&&occurs(local,b)){
+          result=dependent("pi",n.label,a,param=>instantiate(b,local,param));labels.set(id,result);
+        }else scopeChecks.push({id,local,outside:[b]});
+      }
       if(inferFirst)checkExpected();
       const term=formatTerm(n,args,nodes,typeArguments.get(id));
       if(id===previewScope&&n.op==="lambda")activeBody=args[0];
@@ -354,7 +553,7 @@
     let proof=["□"];
     try{proof=visit(graph.root,new Map(),goal,null);}
     catch(e){problems.push({message:e.message});}
-    checkQuantifiers();
+    finishInference();
     if(!holes.size&&!problems.length)typeArguments.forEach(completeWitness);
     const {term,bodyRange}=printTerm(proof,activeBody);
     const proofErrors=problems.slice(),proofHoles=new Set(holes);
@@ -383,7 +582,7 @@
           env.set(owner,structuredClone(params.get(owner)||fresh()));
         }
         path.clear();holes.clear();
-        try{visit(n.id,env,null,null,typeScopes.get(n.scope));checkQuantifiers();}catch{break;}
+        try{visit(n.id,env,null,null,typeScopes.get(n.scope));finishInference();}catch{break;}
       }
       result.scratchProblems=problems.slice(proofErrors.length);
       [labels,ports,params,returns].forEach((map,i)=>proved[i].forEach((v,k)=>map.set(k,v)));

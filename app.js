@@ -234,8 +234,9 @@ function drawSlot(n,i){
 }
 function referenceParts(n){
  const given=n.op==="given",name=given?n.given:nameOf(n);
- const role=given?labels.given:n.bind===n.scope?"引数":"外側の引数";
  const type=given?puzzles[level].assumptions.find(h=>h.label===name)?.type:assessment.params.get(n.bind)??assessment.labels.get(n.id);
+ const kind=type==="D"?"個体":type==="ℕ"?"自然数":labels.given;
+ const role=given?kind:n.bind===n.scope?"引数":"外側の引数";
  return {name,role,type:labelType(type)};
 }
 function drawReference(el,n){
@@ -276,7 +277,7 @@ function outline(id,ancestors=new Set()){
  return piece;
 }
 function drawShape(id){
- const n=lookup(id),atom=n.op==="given"||n.op==="variable"||n.op==="lambda"||n.op==="unit";
+ const n=lookup(id),atom=n.op==="given"||n.op==="variable"||n.op==="lambda"||n.op==="unit"||n.op==="zero";
  let appearance=atom?"atom":"frame";
  if(n.op==="variable")appearance+=n.bind===room()?" local":" outer";
  const box=make("div","expr "+n.op+" "+appearance);box.dataset.id=id;
@@ -347,13 +348,13 @@ function palette(){
  const basic=["lambda","apply","pair","fst","snd"],offered=lesson.tools||basic;
  const tools=[...basic,"inl","inr","cases","unit","absurd"];
  const introduced=lessonOrder.slice(0,lessonOrder.indexOf(level)+1);
- for(const op of ["unpack","pack","inst","poly"]){
+ for(const op of ["unpack","pack","inst","poly","witness","openWitness","rewrite","zero","succ","induction"]){
    if(introduced.some(id=>puzzles[id].tools?.includes(op)))tools.push(op);
  }
  for(const op of tools){
    const b=sourceButton(button("palette-row "+op,"",()=>{}),{op});
-   b.append(make("span","glyph"+(op==="lambda"||op==="unit"?"":" glyph-frame"),glyphs[op]),make("span","",labels[op]));
-   b.title=labels[op]+(op==="lambda"||op==="unit"?"を置く":"の枠を置く");$(offered.includes(op)?"palette":"moreTools").append(b);
+   b.append(make("span","glyph"+(op==="lambda"||op==="unit"||op==="zero"?"":" glyph-frame"),glyphs[op]),make("span","",labels[op]));
+   b.title=labels[op]+(op==="lambda"||op==="unit"||op==="zero"?"を置く":"の枠を置く");$(offered.includes(op)?"palette":"moreTools").append(b);
  }
 }
 function renderProofTerm(){

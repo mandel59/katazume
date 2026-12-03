@@ -359,7 +359,18 @@ const addedProofs=[
   ["apply",["apply",["inst","s"],["lambda","a",["inl","a"]]],["lambda","b",["inr","b"]]],
   ["poly",["lambda","x","x"]],
   ["poly",["poly",["lambda","p",["pair",["snd","p"],["fst","p"]]]]],
-  ["poly",["lambda","k",["unpack","p",["lambda","q",["apply",["inst","k"],"q"]]]]]
+  ["poly",["lambda","k",["unpack","p",["lambda","q",["apply",["inst","k"],"q"]]]]],
+  ["apply","h","b"],
+  ["apply",["apply","h","a"],"p"],
+  ["lambda","x",["pair",["apply","h","x"],["apply","g","x"]]],
+  ["witness","b","q"],
+  ["openWitness","s",["lambda","y",["lambda","p",["witness","y",["apply",["apply","h","y"],"p"]]]]],
+  ["lambda","x",["openWitness","s",["lambda","y",["lambda","h",["witness","y",["apply","h","x"]]]]]],
+  ["rewrite","e","p"],
+  ["apply","h",["succ",["zero"]]],
+  ["apply",["apply","step",["succ",["zero"]]],["apply",["apply","step",["zero"]],"base"]],
+  ["induction","base","step"],
+  ["induction",["pair","p","q"],["lambda","n",["lambda","ih",["pair",["apply",["apply","f","n"],["fst","ih"]],["apply",["apply","g","n"],["snd","ih"]]]]]]
 ];
 addedProofs.forEach((term,k)=>test("chapter proof · "+puzzles[k+10].name,()=>{
   const lesson=puzzles[k+10],g=proofTree(term,lesson.assumptions);
@@ -503,8 +514,46 @@ test("sum sides, truth and falsehood retain distinct types",()=>{
   assert.equal(inspect(proofTree(["absurd",["unit"]],[]),"A").ok,false);
   assert.equal(inspect(proofTree(["inl",["unit"]],[]),"⊤").ok,false);
 });
+test("dependent application checks the individual, including computed arguments",()=>{
+  const p=puzzles[55],check=t=>inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);
+  assert.match(check(["apply","h","a"]).error,/P\(a\).*P\(b\)/);
+  assert.equal(check(["apply","h",["apply",["lambda","x","x"],"b"]]).ok,true);
+  assert.equal(check(["apply","h",["snd",["pair","a","b"]]]).ok,true);
+  const projected=["fst",["pair",["lambda","x","x"],"a"]];
+  assert.equal(check(["apply","h",["apply",projected,"b"]]).ok,true);
+  const chosen=["cases",["inl","b"],["lambda","x","x"],["lambda","y","a"]];
+  assert.equal(check(["apply","h",chosen]).ok,true);
+  assert.equal(check(["apply",["lambda","x",["apply","h","x"]],"b"]).ok,true);
+  const generic={...puzzles[52].type,body:p.assumptions[2].type};
+  const mixed=[...p.assumptions,{label:"k",type:generic}];
+  const specialized=proofTree(["apply",["inst","k"],"b"],mixed);
+  assert.equal(inspect(specialized,p.type,null,mixed).ok,true);
+  const partial=check(["apply","h",null]);
+  assert.equal(partial.holes,1);assert.equal(partial.error,undefined);
+  assert.equal(Kata.sequent(p,true),"a : D, b : D, ∀x : D. P(x) ⊢ P(b)");
+});
+test("witnesses and equality must refer to the right individuals",()=>{
+  const check=(id,t)=>{const p=puzzles[id];return inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);};
+  assert.equal(check(58,["witness","a","q"]).ok,false);
+  assert.equal(check(61,"p").ok,false);
+  assert.equal(check(61,["rewrite","p","p"]).ok,false);
+  const p=puzzles[59],tree=["openWitness","s",["lambda","y",["lambda","q","q"]]];
+  // A witness selected inside elimination cannot become a fixed external individual.
+  assert.equal(inspect(proofTree(tree,p.assumptions),puzzles[55].type,null,p.assumptions).ok,false);
+});
+test("induction checks zero and the successor of the same individual",()=>{
+  const p=puzzles[64],check=t=>inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);
+  assert.equal(check(["induction","base",["lambda","n",["lambda","ih","ih"]]]).ok,false);
+  assert.equal(check(["induction",["apply",["apply","step",["zero"]],"base"],"step"]).ok,false);
+  const part=check(["induction",null,"step"]);
+  assert.equal(part.holes,1);assert.equal(part.error,undefined);
+  assert.equal(Kata.show(part.ports.get("t0")[0]),"P(0)");
+  assert.equal(Kata.show(part.ports.get("t0")[1]),"∀n : ℕ. P(n) → P(S(n))");
+});
 test("chapter membership and logic reading cover the curriculum",()=>{
-  const [propositional,secondOrder]=Kata.parts;
+  const [propositional,secondOrder,predicate,arithmetic]=Kata.parts;
+  assert.equal(predicate.name,"述語論理");
+  assert.equal(arithmetic.name,"自然数論");
   assert.equal(propositional.name,"命題論理");
   assert.equal(secondOrder.name,"二階命題論理");
   function usesQuantifier(t){

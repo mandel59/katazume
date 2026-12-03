@@ -29,6 +29,10 @@
    type=resolved(type);
    if(type==="⊤")return ["u"];
    if(type==="⊥")return ["z"];
+   if(type==="D")return ["x","y","z"];
+   if(type==="ℕ")return ["n","m"];
+   if(type?.tag==="pi")return ["f","g"];
+   if(type?.tag==="indexed")return ["p","q"];
    if(typeof type==="string")return [type.toLowerCase()];
    if(type?.tag==="hidden")return [type.name.toLowerCase()];
    if(type?.tag==="forall")return argumentNames(type.body)||["u"];
