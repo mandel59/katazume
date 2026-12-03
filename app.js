@@ -3,6 +3,7 @@ const {puzzles,chapters,lessonOrder,sequent,ops,show,inspect}=Kata;
 const chapterOf=id=>chapters.find(chapter=>chapter.lessons.includes(id));
 const $=id=>document.getElementById(id);
 const icons={
+ trash:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 2-2.5 2-2.5 4m0 2.5v.3"/>',
  blocks:'<path d="m12 2 8 4.5-8 4.5-8-4.5L12 2Zm-8 9 8 4.5 8-4.5M4 16l8 4.5 8-4.5"/>',
@@ -97,6 +98,7 @@ $("help").onclick=()=>{
   ["関数を使う","関数はそのまま持ち運べます。適用の枠を置き、見出しに関数、内側に引数を入れると、その関数を呼ぶ式になります。二つの空欄は好きな順に埋められます。"],
   ["和と場合分け","左の印と右の印で、どちらの証拠を持つか記録します。場合分けには和の値と二つの関数を置きます。左の関数は左側の証拠を、右の関数は右側の証拠を受け取り、同じ型の結論を返します。"],
   ["真と偽","単位値 ⋆ は真 ⊤ の証拠です。空型の除去は、仮定や式から ⊥ が得られた場所で使えます。否定 ¬A は A から ⊥ を返す関数です。"],
+  ["削除する","図形を作業台のゴミ箱にドラッグするか、図形とゴミ箱を順に押します。選んだ図形や枠をもう一度押すと選択を解除できます。削除は「元に戻す」で取り消せます。"],
   ["コピーする","作業台の「ここにコピー」枠に図形をドラッグすると、複製が一つ増えます。図形と枠を順に押してもコピーできます。中身も複製され、コピーした変数は同じ引数を指します。引数の一覧からも繰り返し置けます。"],
   ["関数の中で組む","関数の「中を編集」で本体に入ります。この関数の引数は実線、外側の引数は二重線で表示します。階層名を押すと外に戻れます。"],
   ["式から関数を作る","「ほかの道具」から破線の仮の入力を置けます。編集領域の式に使ってから「引数にして関数にまとめる」を選ぶと、同じ値を指すコピーもまとめて束縛されます。"]
@@ -120,40 +122,45 @@ function sourceName(s){
  if(s.bind)return lookup(s.bind).label;
  return labels[s.op];
 }
+function targetPrompt(d){
+ if(d.kind==="trash")return "削除する図形を編集領域か作業台から選んでください。";
+ if(d.copy)return "コピーする図形を編集領域か作業台から選んでください。";
+ return targetName(d)+" に置く図形を選んでください。";
+}
 function targetName(d){
  if(d.kind==="body")return "編集領域";
- if(d.kind==="tray")return d.copy?"作業台のコピー枠":"作業台";
+ if(d.kind==="tray")return "作業台";
  const n=lookup(d.owner);
  return labels[n.op]+"の"+slotName(n,d.i);
 }
 function clearPick(){source=null;destination=null;syncPick();verdict();}
 function put(s,d){
- if(d.copy&&!s.id){status("コピーする図形を編集領域か作業台から選んでください。");return;}
+ if((d.copy||d.kind==="trash")&&!s.id){status(targetPrompt(d));return;}
+ if(d.kind==="trash"){edit(()=>S.remove(graph,s.id));return;}
  edit(()=>S.place(graph,d.copy?{...s,copy:true}:s,d,level));
 }
 function pickSource(s){
  if(destination){put(s,destination);return;}
+ if(JSON.stringify(s)===JSON.stringify(source)){clearPick();return;}
  source=s;syncPick();status(sourceName(s)+" の置き場所を選んでください。");
 }
 function pickTarget(d){
  if(source){put(source,d);return;}
- destination=d;syncPick();status(d.copy?"コピーする図形を編集領域か作業台から選んでください。":targetName(d)+" に置く図形を選んでください。");
+ if(JSON.stringify(d)===JSON.stringify(destination)){clearPick();return;}
+ destination=d;syncPick();status(targetPrompt(d));
 }
 function syncPick(){
- const on=!!(source||destination);
- $("actions").hidden=!on;
- $("picked").textContent=source?"選択中　"+sourceName(source):destination?"置き場所　"+targetName(destination):"";
- $("delete").hidden=!source?.id;
  document.body.classList.toggle("ready",!!source);
  for(const el of document.querySelectorAll("[data-source]")){
    const item=JSON.parse(el.dataset.source);
    const selected=!!source&&item.id===source.id&&item.bind===source.bind&&item.given===source.given&&item.op===source.op;
    el.classList.toggle("picked",selected);el.setAttribute("aria-pressed",String(selected));
  }
- for(const el of document.querySelectorAll("[data-target]"))el.classList.toggle("destination",!!destination&&el.dataset.target===JSON.stringify(destination));
+ for(const el of document.querySelectorAll("[data-target]")){
+   const selected=el.dataset.target===JSON.stringify(destination);
+   el.classList.toggle("destination",selected);el.setAttribute("aria-pressed",String(selected));
+ }
 }
-$("cancel").onclick=clearPick;
-$("delete").onclick=()=>{if(source?.id)edit(()=>S.remove(graph,source.id));};
 function startDrag(e,s){
  e.stopPropagation();dragging={...s};if(s.id&&(e.ctrlKey||e.altKey))dragging.copy=true;
  e.dataTransfer.effectAllowed=dragging.copy||!s.id?"copy":"copyMove";
@@ -170,15 +177,17 @@ function sourceButton(el,s){
 function dropEvents(el,getDestination){
  el.ondragover=e=>{
    if(!dragging)return;e.preventDefault();e.stopPropagation();
-   const copy=getDestination().copy;
-   if(copy&&!dragging.id){e.dataTransfer.dropEffect="none";return;}
-   e.dataTransfer.dropEffect=copy||dragging.copy||!dragging.id?"copy":"move";el.classList.add("over");
+   const d=getDestination(),trash=d.kind==="trash";
+   if((trash&&dragging.copy)||((trash||d.copy)&&!dragging.id)){e.dataTransfer.dropEffect="none";return;}
+   e.dataTransfer.dropEffect=d.copy||dragging.copy||!dragging.id?"copy":"move";el.classList.add("over");
  };
  el.ondragleave=e=>{if(!el.contains(e.relatedTarget))el.classList.remove("over");};
  el.ondrop=e=>{
    e.preventDefault();e.stopPropagation();el.classList.remove("over");
    if(!dragging)return;
-   const s=dragging;dragging=null;put(s,getDestination());
+   const s=dragging,d=getDestination();dragging=null;
+   if(d.kind==="trash"&&s.copy)return;
+   put(s,d);
  };
 }
 function targetButton(el,d){
@@ -330,10 +339,11 @@ function render(){
  const tray={kind:"tray",room:room()};
  const copyHole=targetButton(make("button","hole copy-hole","ここにコピー"),{...tray,copy:true});
  copyHole.type="button";
- $("parts").replaceChildren(...parts,placementHole(tray,"作業台に図形を追加"),copyHole);
+ $("parts").replaceChildren(...parts,placementHole(tray,"作業台に図形を追加"),copyHole,trashHole);
  $("term").textContent=assessment.term;$("undo").disabled=!history.length;$("redo").disabled=!future.length;
  syncPick();verdict();
 }
+const trashHole=targetButton($("trash"),{kind:"trash"});
 dropEvents(document.querySelector(".bench"),()=>({kind:"tray",room:room()}));
 $("wrap").onclick=()=>{
  const b=modal("どの値を引数にしますか");
