@@ -37,6 +37,10 @@ solutions.forEach((solution, i) => test("constructs " + puzzles[i].name, () => {
   assert.equal(inspect(graph, puzzles[i].type).ok, true);
 }));
 
+test("prints both projections using their term names", () => {
+  assert.equal(inspect(board(solutions[0]), puzzles[0].type).term, "λx. ⟨snd(x), fst(x)⟩");
+});
+
 test("accepts a different proof of identity with an unused scratch block", () => {
   const graph = board((lam, op) => lam("x", x => op.fst(op.pair(x, x))));
   graph.nodes.push({ id:"extra", op:"variable", bind:"unused", inputs:[] });

@@ -5,7 +5,7 @@
   const prod = (a,b) => ({tag:"prod",a,b});
   const A="A", B="B", C="C";
   const puzzles = [
-    ["対の交換",arr(prod(A,B),prod(B,A)),"対から左右の値を取り出し、逆の順番に組み直そう。","作業台の π₂(x) を対の第1成分に、π₁(x) を第2成分に入れます。",["x"]],
+    ["対の交換",arr(prod(A,B),prod(B,A)),"対から左右の値を取り出し、逆の順番に組み直そう。","作業台の「第2射影」を対の第1成分に、「第1射影」を第2成分に入れます。",["x"]],
     ["恒等関数",arr(A,A),"受け取った値を、そのまま返す関数をつくろう。","λx の中の編集領域に、引数 x の図形を一つ置きます。",["x"]],
     ["値の複製",arr(A,prod(A,A)),"ひとつの値から、同じ値を二つ持つ対をつくろう。","対の枠に x を置き、その x をコピーして、もう一つの成分にも置きます。",["x"]],
     ["関数の合成",arr(arr(B,C),arr(arr(A,B),arr(A,C))),"二つの関数を順に使い、A から C への関数をつくろう。","f、g、x の関数を順に開きます。適用の枠を二重にして、内側で g(x)、外側で f(g(x)) を作ります。",["f","g","x"]],
@@ -175,7 +175,7 @@
       if(inferFirst)checkExpected();
       switch(n.op){
         case "unit":term="⋆";break;
-        case "absurd":term="absurd("+args[0]+")";break;
+        case "absurd":case "fst":case "snd":
         case "inl":case "inr":term=n.op+"("+args[0]+")";break;
         case "cases":term="case("+args.join(", ")+")";break;
         case "given":term=n.given;break;
@@ -183,7 +183,6 @@
         case "lambda":term="λ"+n.label+". "+args[0];break;
         case "pair":term="⟨"+args.join(", ")+"⟩";break;
         case "apply":term="("+args[0]+") "+(args[1].length>1?"("+args[1]+")":args[1]);break;
-        default:term=ops[n.op].glyph+"("+args[0]+")";
       }
       path.delete(id);return term;
     }
