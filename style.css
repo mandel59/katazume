@@ -45,6 +45,11 @@ i.greek{display:inline;font-style:italic}.glyph{display:inline-grid;place-items:
 .atom.function-overview{display:grid;gap:9px;min-width:min(290px,100%);padding:10px 13px;border-radius:12px;background:#efe6f8}
 .function-overview>.open-room{justify-self:end}.body-outline{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;background:#fffc;border-radius:8px}
 .outline-label{font-size:12px;color:#635871}.outline-piece,.outline-hole{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;max-width:100%;border:1px solid var(--edge,#9e8cac);border-radius:6px;padding:4px 7px;background:var(--pale,#f6effb);font-size:13px}
+.function-overview.body-error{border-color:#a24e3b}
+.body-error>.body-outline>.outline-label,.problem-detail{color:#913c2a;font-weight:650}
+.problem-detail{flex-basis:100%;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.outline-piece.node-error{outline:2px dashed #a24e3b;outline-offset:-2px}
+.outline-piece.lambda:has(.node-error){border-color:#a24e3b}
 .outline-piece.variable{background:#d6efdf;border-color:#85a694}.outline-hole{background:#fff;border:1px dashed #ac9bb9;color:#776683;line-height:1}
 
 #givens,#moreTools:not(:empty){display:grid;gap:7px;margin-top:9px}

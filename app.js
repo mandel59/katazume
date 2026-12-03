@@ -41,6 +41,7 @@ try{
  }}
 }catch{}
 const openBoard=i=>S.openBoard(memory.boards[i],i);
+let nodeProblems=new Map();
 let level=memory.current,graph=openBoard(level),assessment,source=null,destination=null,dragging=null;
 let history=[],future=[];
 const room=()=>graph.view||null;
@@ -224,8 +225,8 @@ function placementHole(destination,label,typeText){
 function drawSlot(n,i){
  const cell=make("div","cell");
  const title=slotName(n,i),caption=make("span","cell-caption",title);
- const mismatch=assessment.problems.find(p=>p.edge?.dest===n.id&&p.edge.i===i);
- if(mismatch){cell.classList.add("mismatch");caption.textContent+=" · 型不一致";cell.title=mismatch.message;}
+ const problem=nodeProblems.get(n.inputs[i]);
+ if(problem?.edge?.dest===n.id&&problem.edge.i===i){cell.classList.add("mismatch");caption.textContent+=" · 型不一致";}
  cell.append(caption);
  if(n.inputs[i])cell.append(drawShape(n.inputs[i]));
  else{
@@ -252,6 +253,12 @@ function lambdaIcon(n){
  icon.append(make("var","",n.label));
  return icon;
 }
+function markTypeProblem(el,id){
+ const problem=nodeProblems.get(id);
+ if(!problem)return;
+ el.classList.add("node-error");
+ el.append(make("small","problem-detail",problem.message));
+}
 // This miniature has no drop targets or controls. Editing requires entering the room.
 function outline(id,ancestors=new Set()){
  if(!id){const hole=make("span","outline-hole","□");hole.setAttribute("aria-label","空欄");return hole;}
@@ -268,6 +275,7 @@ function outline(id,ancestors=new Set()){
    for(const child of n.inputs)piece.append(outline(child,ancestors));
    ancestors.delete(id);
  }
+ markTypeProblem(piece,id);
  return piece;
 }
 function drawShape(id){
@@ -291,10 +299,14 @@ function drawShape(id){
  grip.title=name+" を移動またはコピー";head.append(grip);
  if(!reference)head.append(make("span","type",labelType(assessment.labels.get(id))));
  box.append(head);
+ markTypeProblem(head,id);
  if(n.op==="lambda"){
    box.classList.add("function-overview");
    const summary=make("div","body-outline");
-   summary.append(make("span","outline-label","本体"),outline(n.inputs[0]));
+   const preview=outline(n.inputs[0]);
+   const hasError=preview.matches(".node-error")||preview.querySelector(".node-error");
+   summary.append(make("span","outline-label",hasError?"本体に型エラー":"本体"),preview);
+   if(hasError)box.classList.add("body-error");
    box.append(summary);
    box.append(button("open-room","中を編集",()=>go(id)));
  }
@@ -343,6 +355,10 @@ function palette(){
 function render(){
  const open=R.freeInputs(graph,graph.root).length>0;
  assessment=inspect(graph,open?null:puzzles[level].type,room(),puzzles[level].assumptions);
+ nodeProblems.clear();
+ for(const problem of [...assessment.problems,...assessment.scratchProblems]){
+   if(problem.node&&!problem.draft&&!nodeProblems.has(problem.node))nodeProblems.set(problem.node,problem);
+ }
  $("nextLesson").hidden=!assessment.ok;
  if(assessment.ok&&!memory.solved.includes(level))memory.solved.push(level);
  const locations=[{id:null,label:"証明全体"},...R.ancestors(graph,room()).reverse().map(n=>({id:n.id,label:"λ"+n.label+" の中"}))];
