@@ -48,11 +48,11 @@
       2,5,6
     ]},
     {name:"和型と場合分け",summary:"和の値に印をつけ、場合分けで左右の値を取り出す。",meaning:"A ∨ B の証拠は、どちらの証拠を持つかを印で区別した和型 A + B の値。",lessons:[
-      lesson("左の印をつける",[a],plus,["inl"],"a に左の印をつけて、型 A + B の値を作ろう。","左の印の中に a を入れます。"),
-      lesson("右の印をつける",[b],plus,["inr"],"今度は b に右の印をつけて、同じ型 A + B の値を作ろう。","右の印の中に b を入れます。"),
+      lesson("和の左側に入れる",[a],plus,["inl"],"第1入射で、型 A の値 a から型 A + B の値を作ろう。","第1入射の枠に a を置きます。A は A + B の左側の型です。"),
+      lesson("和の右側に入れる",[b],plus,["inr"],"今度は第2入射で、型 B の値 b から同じ型 A + B の値を作ろう。","第2入射の枠に b を置きます。B は A + B の右側の型です。"),
       lesson("どちらでも同じ型",[s,h("f",arr(A,C)),h("g",arr(B,C))],C,["cases"],"届いた印に応じて、それぞれの方法で C を作ろう。","場合分けに s を置きます。「左なら」に f、「右なら」に g を置くと、どちらも C を返します。"),
       lesson("同じ型の二つの入口",[h("s",sum(A,A))],A,["cases","lambda"],"どちらの印の中にも A があります。印を外して取り出そう。","各場合を扱う関数を置き、その中で受け取った引数を返します。片方の関数をコピーしても解けます。"),
-      lesson("和の左右を交換する",[s],sum(B,A),["cases","lambda","inl","inr"],"中の値を保ったまま、左右の印を入れ替えよう。","左の場合は A に右の印、右の場合は B に左の印をつけます。")
+      lesson("和の左右を交換する",[s],sum(B,A),["cases","lambda","inl","inr"],"中の値を保ったまま、左右の印を入れ替えよう。","左の枝では A の値を第2入射に、右の枝では B の値を第1入射に入れます。")
     ]},
     {name:"単位型と空型",summary:"単位型 1 と空型 0 を使い、空型を返す関数を組み立てる。",meaning:"型 1 は真 ⊤、型 0 は偽 ⊥ に対応します。A → 0 の関数は、否定 ¬A の証拠です。",lessons:[
       lesson("単位値を置く",[],top,["unit"],"型 1 の値は ⋆ だけです。編集領域に置いてみよう。","単位値 ⋆ を編集領域に置きます。"),
@@ -86,7 +86,7 @@
       lesson("和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"和から 0 を返す一つの関数を、左右それぞれから 0 を返す二つの関数に変えよう。","各関数の引数に印をつけると n が使えます。二つの関数を対にします。"),
       lesson("三重の関数をほどく",[h("t",neg(neg(neg(A))))],neg(A),["lambda","apply"],"A を受け取ったら、t に渡す関数をその場で組み立てよう。","t が求めるのは (A → 0) → 0 です。その関数の引数に、外側で受け取った A を渡します。"),
       lesson("二重の関数越しに写す",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"f を使って、(A → 0) → 0 から (B → 0) → 0 を作ろう。","外側で B → 0 を受け取ります。これと f をつないで A → 0 を作れば、u に渡せます。"),
-      lesson("二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A + (A → 0) を受け取ると 0 を返す関数から、型 0 の式を作ろう。","引数の関数に右の印を渡します。その中の A → 0 を作るには、同じ関数に今度は左の印を渡します。")
+      lesson("二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A + (A → 0) を受け取ると 0 を返す関数から、型 0 の式を作ろう。","引数の関数に第2入射で作った値を渡します。その中の A → 0 を作るには、同じ関数に今度は第1入射で作った値を渡します。")
     ]}
   ]}];
   const chapters=parts.flatMap(part=>part.chapters);
@@ -96,8 +96,8 @@
     return (left?left+" ":"")+"⊢ "+show(p.type,0,logical);
   }
   const ops = {
-    inl:{name:"左の印",glyph:"ι₁",ins:["左の値"]},
-    inr:{name:"右の印",glyph:"ι₂",ins:["右の値"]},
+    inl:{name:"第1入射",glyph:"ι₁",ins:["左の値"]},
+    inr:{name:"第2入射",glyph:"ι₂",ins:["右の値"]},
     cases:{name:"場合分け",glyph:"⋔",ins:["調べる値","左なら","右なら"]},
     unit:{name:"単位値",glyph:"⋆",ins:[]},
     absurd:{name:"空型の除去",glyph:"0E",ins:["型 0 の式"]},
@@ -106,8 +106,8 @@
     lambda:{name:"関数モジュール",glyph:"λ",ins:["本体"],tone:"lilac",desc:"引数を取る関数をつくる"},
     apply:{name:"関数適用",glyph:"ƒ",ins:["関数","引数"],tone:"peach",desc:"関数に引数を渡す"},
     pair:{name:"対の構成",glyph:"⟨,⟩",ins:["左","右"],tone:"pink",desc:"二つの値を対にする"},
-    fst:{name:"左射影",glyph:"π₁",ins:["対"],tone:"blue",desc:"対の左の値を取り出す"},
-    snd:{name:"右射影",glyph:"π₂",ins:["対"],tone:"blue",desc:"対の右の値を取り出す"}
+    fst:{name:"第1射影",glyph:"π₁",ins:["対"],tone:"blue",desc:"対の左の値を取り出す"},
+    snd:{name:"第2射影",glyph:"π₂",ins:["対"],tone:"blue",desc:"対の右の値を取り出す"}
   };
   function show(t,ctx=0,logical=false){
     if(!logical&&t===top)return "1";

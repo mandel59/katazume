@@ -47,7 +47,7 @@ const room=()=>graph.view||null;
 const lookup=id=>S.get(graph,id);
 const body=()=>S.root(graph,room());
 const labelType=t=>t?show(t):"？";
-const labels={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.name])),pair:"対",fst:"第1射影",snd:"第2射影",apply:"適用",lambda:"関数",variable:"仮の入力"};
+const labels={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.name])),pair:"対",apply:"適用",lambda:"関数",variable:"仮の入力"};
 const glyphs={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.glyph])),pair:"⟨,⟩",fst:"π₁",snd:"π₂",apply:"@",lambda:"λ",variable:"◇"};
 function save(){memory.current=level;memory.boards[level]=graph;try{localStorage.setItem(KEY,JSON.stringify(memory));}catch{}}
 function record(before){history.push(before);if(history.length>100)history.shift();future=[];}
@@ -115,7 +115,7 @@ $("help").onclick=()=>{
   ["使える変数と目標の型","⊢ の左には、課題が与える変数の名前と型が並びます。右には作る式の型が表示されます。左が空なら、最初に使える変数はありません。関数を開くと、その中で引数が使えます。"],
   ["図形を置く","図形を押してから、空欄を押します。空欄から先に選んでも、ドラッグして入れても構いません。編集領域に置いた一つの式が、その場所の結果です。作りかけの部品は作業台に置けます。"],
   ["関数を使う","関数はそのまま持ち運べます。適用の枠を置き、見出しに関数、内側に引数を入れると、その関数を呼ぶ式になります。二つの空欄は好きな順に埋められます。"],
-  ["和と場合分け","左の印と右の印で、左右どちらの型の値を持つか記録します。場合分けには和の値と二つの関数を置きます。左の関数は左側の値を、右の関数は右側の値を受け取り、同じ型の値を返します。"],
+  ["和と場合分け","和型 A + B の値を作るには、A の値を第1入射（ι₁）に、または B の値を第2入射（ι₂）に入れます。場合分けには和の値と二つの関数を置きます。左の関数は左側の値を、右の関数は右側の値を受け取り、同じ型の値を返します。"],
   ["単位型と空型","単位型 1 の値は ⋆ です。空型 0 の式を空型の除去に入れると、目標の型の式が得られます。"],
   ["削除する","配置した図形を選ぶと、作業台に「削除」が現れます。押すとその図形を削除します。選んだ図形や枠をもう一度押すと選択を解除できます。削除は「元に戻す」で取り消せます。"],
   ["コピーする","配置した図形を選び、作業台に現れる「ここにコピー」を押すと複製が一つ増えます。図形を直接ドラッグしてもコピーできます。中身も複製され、コピーした変数は同じ引数を指します。引数の一覧からも繰り返し置けます。"],
