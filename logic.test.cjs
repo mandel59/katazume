@@ -321,6 +321,21 @@ test("names follow inferred types for ordinary functions and late placement",()=
   assert.equal(E.get(sumPair,sumPair.root).label,"p");
 });
 
+test("disjoint binders can both use a; nested binders keep distinct names",()=>{
+  const g=proofTree(["pair",["lambda","lhs","lhs"],["lambda","rhs",["lambda","inner","rhs"]]],[]);
+  const [l,r,inner]=g.nodes.filter(n=>n.op==="lambda");
+  const params=new Map([l,r,inner].map(n=>[n.id,"A"]));
+  g.nodes.push({id:"unused",op:"variable",scope:null,label:"a",inputs:[]});
+  E.nameArguments(g,params,[]);
+  assert.deepEqual([l.label,r.label,inner.label],["a","a","x"]);
+  assert.equal(inspect(g,null).term,"⟨λa. a, λa. λx. a⟩");
+  E.nameArguments(g,params,[{label:"a",type:"A"}]);
+  assert.deepEqual([l.label,r.label,inner.label],["x","x","y"]);
+  g.nodes.at(-1).scope=l.id;
+  E.nameArguments(g,params,[]);
+  assert.deepEqual([l.label,r.label,inner.label],["x","a","x"]);
+});
+
 test("case analysis requires a sum and two handlers with the same conclusion",()=>{
   const lesson=puzzles[16],check=term=>inspect(proofTree(term,lesson.assumptions),lesson.type,null,lesson.assumptions);
   assert.equal(check(["cases","s","g","f"]).ok,false);
