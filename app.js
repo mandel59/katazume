@@ -111,7 +111,7 @@ $("help").onclick=()=>{
  const b=modal("遊び方");
  for(const [title,description] of [
   ["使える変数と目標の型","⊢ の左には、課題が与える変数の名前と型が並びます。右には作る式の型が表示されます。左が空なら、最初に使える変数はありません。関数を開くと、その中で引数が使えます。"],
-  ["図形を置く","図形を押してから、空欄を押します。空欄から先に選んでも、ドラッグして入れても構いません。編集領域に置いた一つの式が、その場所の結果です。作りかけの部品は作業台に置けます。"],
+  ["図形を置く","図形を押してから、空欄を押します。スマートフォンでは図形から空欄まで指を滑らせ、枠が光ったら離すと配置できます。画面の上下の端で指を止めると盤面がスクロールします。空欄を先に選ぶこともできます。編集領域に置いた一つの式が、その場所の結果です。作りかけの部品は作業台に置けます。"],
   ["関数を使う","関数はそのまま持ち運べます。適用の枠を置き、見出しに関数、内側に引数を入れると、その関数を呼ぶ式になります。二つの空欄は好きな順に埋められます。"],
   ["和と場合分け","和型 A + B の値を作るには、A の値を第1入射（ι₁）に、または B の値を第2入射（ι₂）に入れます。場合分けには和の値と二つの関数を置きます。左の関数は左側の値を、右の関数は右側の値を受け取り、同じ型の値を返します。"],
   ["単位型と空型","単位型 1 の値は ⋆ です。空型 0 の式を空型の除去に入れると、目標の型の式が得られます。"],
@@ -177,6 +177,7 @@ function syncPick(){
  }
 }
 function startDrag(e,s){
+ if(swipe){e.preventDefault();return;}
  e.stopPropagation();dragging={...s};if(s.id&&(e.ctrlKey||e.altKey))dragging.copy=true;
  e.dataTransfer.effectAllowed=dragging.copy||!s.id?"copy":"copyMove";
  e.dataTransfer.setData("text/plain",sourceName(s));syncPick();
@@ -189,7 +190,96 @@ function dragSource(el,s){
 function sourceButton(el,s){
  el.dataset.source=JSON.stringify(s);el.onclick=e=>{e.stopPropagation();pickSource(s);};dragSource(el,s);return el;
 }
+// Keep native taps until the finger travels far enough to start moving a piece.
+const editor=document.querySelector(".editor"),pageScroll=document.querySelector(".page-scroll");
+const dropDestinations=new WeakMap();
+let swipe=null;
+
+function swipeTarget(x,y){
+ for(let el=document.elementFromPoint(x,y);el;el=el.parentElement){
+   const destinationFor=dropDestinations.get(el);
+   if(destinationFor){
+     const d=destinationFor();
+     return (d.copy||d.kind==="trash")&&!swipe.source.id?null:el;
+   }
+   if(el.matches("button,.expr"))break;
+ }
+ return null;
+}
+function updateSwipeTarget(){
+ const target=swipeTarget(swipe.x,swipe.y);
+ if(target!==swipe.target){
+   swipe.target?.classList.remove("over");
+   target?.classList.add("over");
+   swipe.target=target;
+ }
+}
+function followSwipe(now){
+ const bounds=pageScroll.getBoundingClientRect(),edge=Math.min(56,bounds.height/5);
+ const y=swipe.y;
+ const speed=y<bounds.top+edge?-Math.min(1,(bounds.top+edge-y)/edge):
+   y>bounds.bottom-edge?Math.min(1,(y-bounds.bottom+edge)/edge):0;
+ if(speed)pageScroll.scrollTop+=speed*Math.min(32,now-swipe.lastFrame)*0.65;
+ swipe.lastFrame=now;
+ updateSwipeTarget();
+ swipe.frame=requestAnimationFrame(followSwipe);
+}
+function cancelSwipe(){
+ if(!swipe)return;
+ if(swipe.preview){
+   cancelAnimationFrame(swipe.frame);
+   swipe.target?.classList.remove("over");
+   swipe.preview.remove();
+   dragging=null;
+   syncPick();
+ }
+ swipe=null;
+}
+editor.addEventListener("touchstart",e=>{
+ if(e.touches.length!==1||swipe)return;
+ const el=e.target.closest("button,.expr");
+ const item=el?.dataset.source?JSON.parse(el.dataset.source):el?.dataset.id?{id:el.dataset.id}:null;
+ if(!item)return;
+ const finger=e.changedTouches[0];
+ swipe={source:item,id:finger.identifier,startX:finger.clientX,startY:finger.clientY};
+},{passive:true});
+document.addEventListener("touchstart",e=>{if(e.touches.length>1)cancelSwipe();},{passive:true});
+editor.addEventListener("touchmove",e=>{
+ if(!swipe)return;
+ const finger=e.touches[0];
+ if(!e.cancelable||e.touches.length!==1||finger.identifier!==swipe.id){cancelSwipe();return;}
+ e.preventDefault();
+ swipe.x=finger.clientX;swipe.y=finger.clientY;
+ if(!swipe.preview){
+   if(Math.hypot(swipe.x-swipe.startX,swipe.y-swipe.startY)<8)return;
+   dragging=swipe.source;syncPick();
+   swipe.preview=make("div","swipe-preview",sourceName(dragging));
+   swipe.preview.setAttribute("aria-hidden","true");document.body.append(swipe.preview);
+   swipe.lastFrame=performance.now();
+   swipe.frame=requestAnimationFrame(followSwipe);
+ }
+ swipe.preview.style.left=Math.max(4,Math.min(swipe.x-20,innerWidth-swipe.preview.offsetWidth-4))+"px";
+ swipe.preview.style.top=Math.max(4,swipe.y-swipe.preview.offsetHeight-18)+"px";
+ updateSwipeTarget();
+},{passive:false});
+editor.addEventListener("touchend",e=>{
+ if(!swipe)return;
+ const finger=Array.from(e.changedTouches).find(t=>t.identifier===swipe.id);
+ if(!finger)return;
+ const item=swipe.source;
+ let drop;
+ if(swipe.preview){
+   e.preventDefault();
+   const target=swipeTarget(finger.clientX,finger.clientY);
+   if(target)drop=dropDestinations.get(target)();
+ }
+ cancelSwipe();
+ if(drop)put(item,drop);
+},{passive:false});
+editor.addEventListener("touchcancel",cancelSwipe);
+window.addEventListener("blur",cancelSwipe);
 function dropEvents(el,getDestination){
+ dropDestinations.set(el,getDestination);
  el.ondragover=e=>{
    if(!dragging)return;e.preventDefault();e.stopPropagation();
    const d=getDestination(),trash=d.kind==="trash";
@@ -394,6 +484,7 @@ function renderProofTerm(){
  $("scratchTerm").replaceChildren(...(scratch.hidden?[]:[make("mark","",viewTerm)]));
 }
 function render(){
+ cancelSwipe();
  const lesson=puzzles[level];
  const analyze=()=>inspect(graph,lesson.type,room(),lesson.assumptions);
  assessment=analyze();
@@ -412,7 +503,7 @@ function render(){
  }
  $("localGoal").textContent="作る型　"+labelType(room()?assessment.returns.get(room()):puzzles[level].type);
  palette();
- const field=$("field");field.replaceChildren();field.ondragover=null;field.ondrop=null;
+ const field=$("field");field.replaceChildren();dropDestinations.delete(field);field.ondragover=null;field.ondrop=null;
  if(body())field.append(drawShape(body()));
  else{
    const d={kind:"body",room:room()};
