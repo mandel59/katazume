@@ -255,6 +255,7 @@ test("assumption types come from the sequent and survive copying and nesting",()
 function proofTree(term,assumptions){
   const nodes=[];
   function build(t,scope,env){
+    if(t===null)return null;
     const id="t"+nodes.length;
     if(typeof t==="string"){
       const bind=env.get(t);
@@ -265,7 +266,7 @@ function proofTree(term,assumptions){
     const [op,...children]=t,n={id,op,scope,inputs:[]};nodes.push(n);
     if(op==="lambda"){
       n.label=children[0];n.inputs=[build(children[1],id,new Map(env).set(n.label,id))];
-    }else n.inputs=children.map(child=>child===null?null:build(child,scope,env));
+    }else n.inputs=children.map(child=>build(child,scope,env));
     return id;
   }
   return {root:build(term,null,new Map()),nodes};
@@ -285,6 +286,33 @@ test("prints application with left associativity and groups lambdas by position"
   const proof=inspect(g,null,g.root,givens);
   assert.equal(proof.term,"λx. f (g x)");
   assert.equal(proof.viewTerm,"f (g x)");
+});
+test("the focused body range identifies its occurrence, including an empty body",()=>{
+  for(const body of [null,["unit"]]){
+    const g=proofTree(["pair",["lambda","x",body],["lambda","x",body]],[]);
+    const [left,right]=g.nodes.filter(n=>n.op==="lambda");
+    const text=body?"⋆":"□",term="⟨λx. "+text+", λx. "+text+"⟩";
+    for(const [room,start] of [[left.id,term.indexOf(text)],[right.id,term.lastIndexOf(text)]]){
+      const proof=inspect(g,null,room);
+      assert.equal(proof.term,term);
+      assert.deepEqual(proof.bodyRange,{start,end:start+1});
+    }
+    assert.equal(inspect(g,null,null).bodyRange,null);
+    E.place(g,{id:right.id},bench(null),1);
+    const scratch=inspect(g,null,right.id);
+    assert.equal(scratch.term,"⟨λx. "+text+", □⟩");
+    assert.equal(scratch.bodyRange,null);
+    assert.equal(scratch.viewTerm,text);
+  }
+});
+test("focus follows the nested body through application parentheses",()=>{
+  const g=proofTree(["apply",["lambda","x",["lambda","y","x"]],["unit"]],[]);
+  const [outer,inner]=g.nodes.filter(n=>n.op==="lambda");
+  for(const [room,expected] of [[outer.id,"λy. x"],[inner.id,"x"]]){
+    const {term,bodyRange}=inspect(g,null,room);
+    assert.equal(term,"(λx. λy. x) ⋆");
+    assert.equal(term.slice(bodyRange.start,bodyRange.end),expected);
+  }
 });
 const addedProofs=[
   ["fst","p"],

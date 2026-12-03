@@ -143,25 +143,38 @@
     const s=show(t.a,p+1,logical)+symbol+show(t.b,p===1?p:p+1,logical);
     return p<ctx?"("+s+")":s;
   }
+  // Keep child terms as separate pieces until the full expression is printed.
   function formatTerm(n,args,nodes){
     switch(n.op){
-      case "unit":return "⋆";
-      case "given":return n.given;
-      case "variable":return nodes.get(n.bind)?.label||n.label||"?";
-      case "lambda":return "λ"+n.label+". "+args[0];
-      case "pair":return "⟨"+args.join(", ")+"⟩";
+      case "unit":return ["⋆"];
+      case "given":return [n.given];
+      case "variable":return [nodes.get(n.bind)?.label||n.label||"?"];
+      case "lambda":return ["λ"+n.label+". ",args[0]];
+      case "pair":return ["⟨",args[0],", ",args[1],"⟩"];
       case "absurd":case "fst":case "snd":
-      case "inl":case "inr":return n.op+"("+args[0]+")";
-      case "cases":return "case("+args.join(", ")+")";
-      case "unpack":return "unpack("+args.join(", ")+")";
+      case "inl":case "inr":return [n.op+"(",args[0],")"];
+      case "cases":return ["case(",args[0],", ",args[1],", ",args[2],")"];
+      case "unpack":return ["unpack(",args[0],", ",args[1],")"];
       case "apply":{
         const fn=nodes.get(n.inputs[0])?.op,arg=nodes.get(n.inputs[1])?.op;
         // Application associates to the left; a lambda body extends to the right.
-        const left=fn==="lambda"?"("+args[0]+")":args[0];
-        const right=arg==="apply"||arg==="lambda"?"("+args[1]+")":args[1];
-        return left+" "+right;
+        const left=fn==="lambda"?["(",args[0],")"]:args[0];
+        const right=arg==="apply"||arg==="lambda"?["(",args[1],")"]:args[1];
+        return [left," ",right];
       }
     }
+  }
+  function printTerm(parts,activeBody){
+    const chunks=[];
+    let offset=0,bodyRange=null;
+    function write(piece){
+      if(typeof piece==="string"){chunks.push(piece);offset+=piece.length;return;}
+      const start=offset;
+      for(const child of piece)write(child);
+      if(piece===activeBody)bodyRange={start,end:offset};
+    }
+    write(parts);
+    return {term:chunks.join(""),bodyRange};
   }
   function inspect(graph,goal,previewScope=undefined,assumptions=[]){
     const context=new Map(assumptions.map(h=>[h.label,h.type]));
@@ -206,8 +219,7 @@
     // A socket receives the expected type before its source is visited. Unfinished
     // terms can therefore show both the available value and the remaining goal.
     const holes=new Set(),problems=[],path=new Set();
-    const viewRoot=previewScope?nodes.get(previewScope)?.inputs[0]:graph.root;
-    let viewTerm="□";
+    let activeBody=null;
     let count=0,openingNumber=0;
     const openings=[];
     // The package type can be learned later, e.g. when applying a lambda.
@@ -277,22 +289,23 @@
       if(n.op==="lambda"){env=new Map(env);env.set(id,a);}
       const args=wants.map((type,i)=>{
         const source=n.inputs[i];
-        if(!source){holes.add(id+":"+i);return "□";}
+        if(!source){holes.add(id+":"+i);return ["□"];}
         return visit(source,env,type,{dest:id,i});
       });
       if(inferFirst)checkExpected();
       const term=formatTerm(n,args,nodes);
-      if(id===viewRoot)viewTerm=term;
+      if(id===previewScope&&n.op==="lambda")activeBody=args[0];
       path.delete(id);return term;
     }
-    let term="□";
-    try{term=visit(graph.root,new Map(),goal,null);}
+    let proof=["□"];
+    try{proof=visit(graph.root,new Map(),goal,null);}
     catch(e){problems.push({message:e.message});}
     checkOpenings();
+    const {term,bodyRange}=printTerm(proof,activeBody);
     const proofErrors=problems.slice(),proofHoles=new Set(holes);
     const proofType=labels.get(graph.root);
     const result={ok:!proofHoles.size&&!proofErrors.length,holes:proofHoles.size,missing:proofHoles,
-      problems:proofErrors,error:proofErrors[0]?.message,term,type:proofType?show(proofType):null,
+      problems:proofErrors,error:proofErrors[0]?.message,term,bodyRange,type:proofType?show(proofType):null,
       labels,ports,params,returns};
     if(previewScope!==undefined){
       // Disconnected experiments may use the visible arguments. Give each
@@ -320,7 +333,7 @@
       result.scratchProblems=problems.slice(proofErrors.length);
       [labels,ports,params,returns].forEach((map,i)=>proved[i].forEach((v,k)=>map.set(k,v)));
     }
-    result.viewTerm=viewTerm;
+    result.viewTerm=previewScope?(bodyRange?term.slice(bodyRange.start,bodyRange.end):printTerm(activeBody||["□"]).term):term;
     return result;
   }
   host.Kata={puzzles,parts,chapters,lessonOrder,sequent,ops,show,inspect};

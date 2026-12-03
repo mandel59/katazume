@@ -348,6 +348,18 @@ function palette(){
    b.title=labels[op]+(op==="lambda"||op==="unit"?"を置く":"の枠を置く");$(offered.includes(op)?"palette":"moreTools").append(b);
  }
 }
+function renderProofTerm(){
+ const {term,bodyRange,viewTerm}=assessment;
+ const proof=$("term");
+ if(bodyRange){
+   const {start,end}=bodyRange;
+   const mark=make("mark","",term.slice(start,end));mark.title="編集中の本体";
+   proof.replaceChildren(mathText(term.slice(0,start)),mark,mathText(term.slice(end)));
+ }else proof.replaceChildren(mathText(term));
+ const scratch=$("scratchTermRow");
+ scratch.hidden=!room()||!!bodyRange;
+ $("scratchTerm").replaceChildren(...(scratch.hidden?[]:[make("mark","",viewTerm)]));
+}
 function render(){
  const lesson=puzzles[level];
  const analyze=()=>inspect(graph,lesson.type,room(),lesson.assumptions);
@@ -377,7 +389,7 @@ function render(){
  const parts=S.tray(graph,room()).map(n=>drawShape(n.id));
  const tray={kind:"tray",room:room()};
  $("parts").replaceChildren(...parts,placementHole(tray,"作業台に図形を追加"),copyHole,trashHole);
- $("term").replaceChildren(mathText(assessment.viewTerm));$("undo").disabled=!history.length;$("redo").disabled=!future.length;
+ renderProofTerm();$("undo").disabled=!history.length;$("redo").disabled=!future.length;
  syncPick();verdict();
 }
 $("importTerm").onclick=()=>{
