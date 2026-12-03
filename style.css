@@ -86,13 +86,13 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 [data-kind="individual"]{--badge:#405d7b;--round:3px;--inset:inset 0 0 0 3px #ffffff38}
 [data-kind="natural"]{--badge:#506537;--round:11px 3px;--mark:"ℕ"}
 [data-kind="unit"]{--badge:#77621e;--mark:"1"}
-[data-kind="empty"]{--badge:#794f42;--mark:"0"}
-[data-kind="prod"],[data-kind="sigma"]{--badge:#86506d;--mark:"×"}
+[data-kind="empty"]{--badge:#794f42}
+[data-kind="prod"]{--badge:#86506d}
 [data-kind="sigma"]{--badge:#316b68}
-[data-kind="sum"]{--badge:#396a72;--mark:"+"}
-[data-kind="arr"],[data-kind="pi"]{--badge:#70548d;--round:3px 12px 12px 3px;--mark:"→"}
-[data-kind="forall"]{--badge:#635588;--mark:"∀"}
-[data-kind="exists"]{--badge:#316b68;--mark:"∃"}
+[data-kind="sum"]{--badge:#396a72}
+[data-kind="arr"],[data-kind="pi"]{--badge:#70548d;--round:3px 12px 12px 3px}
+[data-kind="forall"]{--badge:#635588}
+[data-kind="exists"]{--badge:#316b68}
 [data-kind="equality"]{--badge:#815a39;--mark:"="}
 [data-kind^="predicate"]{--badge:#435e78;--round:10px 3px;--mark:"·"}
 [data-kind="predicate-P"]{--badge:#376652;--mark:"P"}
