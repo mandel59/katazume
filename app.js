@@ -335,7 +335,7 @@ function render(){
  const parts=S.tray(graph,room()).map(n=>drawShape(n.id));
  const tray={kind:"tray",room:room()};
  $("parts").replaceChildren(...parts,placementHole(tray,"作業台に図形を追加"),copyHole,trashHole);
- $("term").textContent=assessment.term;$("undo").disabled=!history.length;$("redo").disabled=!future.length;
+ $("term").textContent=assessment.viewTerm;$("undo").disabled=!history.length;$("redo").disabled=!future.length;
  syncPick();verdict();
 }
 function benchAction(id,getDestination){

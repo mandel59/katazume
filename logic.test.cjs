@@ -76,6 +76,9 @@ test("distinguishes the local argument from the captured outer argument",()=>{
   g.nodes.push(selected);inner.inputs[0]=selected.id;
   const proof=inspect(g,puzzles[6].type,"inner");
   assert.equal(proof.term,"λx. λy. x");
+  assert.equal(proof.viewTerm,"x");
+  assert.equal(inspect(g,puzzles[6].type,"l").viewTerm,"λy. x");
+  assert.equal(inspect(g,puzzles[6].type,null).viewTerm,proof.term);
   assert.equal(proof.ok,true);
   assert.equal(Kata.show(proof.returns.get("inner")),"A");
   selected.bind="inner";

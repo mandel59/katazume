@@ -125,6 +125,8 @@
     // terms can therefore show both the available value and the remaining goal.
     const holes=new Set(),problems=[],path=new Set();
     const freeTypes=new Map();
+    const viewRoot=previewScope?nodes.get(previewScope)?.inputs[0]:graph.root;
+    let viewTerm="□";
     let count=0;
     function visit(id,env,expected,edge){
       if(++count>16000)throw Error("式が大きすぎます。図形の構成を見直してください。");
@@ -184,6 +186,7 @@
         case "pair":term="⟨"+args.join(", ")+"⟩";break;
         case "apply":term="("+args[0]+") "+(args[1].length>1?"("+args[1]+")":args[1]);break;
       }
+      if(id===viewRoot)viewTerm=term;
       path.delete(id);return term;
     }
     let term="□";
@@ -213,6 +216,7 @@
       result.scratchProblems=problems.slice(proofErrors.length);
       [labels,ports,params,returns].forEach((map,i)=>proved[i].forEach((v,k)=>map.set(k,v)));
     }
+    result.viewTerm=viewTerm;
     return result;
   }
   host.Kata={puzzles,chapters,lessonOrder,sequent,ops,show,inspect};
