@@ -543,6 +543,22 @@ test("dependent pairs show the witness on the board and the quantifier in logic"
   assert.equal(Kata.sequent(puzzles[60]),"s : (y : D) × ((x : D) → R(x, y)) ⊢ (x : D) → (y : D) × R(x, y)");
   assert.equal(Kata.sequent(puzzles[60],true),"∃y : D. ∀x : D. R(x, y) ⊢ ∀x : D. ∃y : D. R(x, y)");
 });
+test("opening a dependent pair prints the local individual free under the next binder",()=>{
+  const p=puzzles[60],g=proofTree(["openWitness","s",["lambda","x",null]],p.assumptions);
+  const fn=g.nodes.find(n=>n.op==="lambda");
+  const proof=inspect(g,p.type,fn.id,p.assumptions),goal=proof.returns.get(fn.id);
+  assert.equal(proof.error,undefined);
+  assert.equal(Kata.show(goal),"((x′ : D) → R(x′, x)) → (x : D) → (y : D) × R(x, y)");
+  assert.equal(Kata.show(goal.a,0,true),"∀x′ : D. R(x′, x)");
+  assert.equal(Kata.show(p.type),"(x : D) → (y : D) × R(x, y)");
+});
+test("printing a binder respects existing primes and genuine repeated indices",()=>{
+  const p=Kata.puzzles[60].assumptions[0].type.body;
+  const local=name=>({tag:"object",id:"local/"+name,name});
+  const withArgs=(...args)=>({...p,body:{...p.body,args}});
+  assert.equal(Kata.show(withArgs(p.param,local("x"),local("x′"))),"(x′′ : D) → R(x′′, x, x′)");
+  assert.equal(Kata.show(withArgs(p.param,p.param)),"(x : D) → R(x, x)");
+});
 test("witnesses and equality must refer to the right individuals",()=>{
   const check=(id,t)=>{const p=puzzles[id];return inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);};
   assert.equal(check(58,["witness","a","q"]).ok,false);

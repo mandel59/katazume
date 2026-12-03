@@ -192,38 +192,56 @@
   };
   const indexedBinder=t=>t?.tag==="pi"||t?.tag==="sigma";
   const quantified=t=>t?.tag==="exists"||t?.tag==="forall";
-  function show(t,ctx=0,logical=false){
+  // Collect names that must keep their meaning when a surrounding binder is printed.
+  function collectFreeNames(t,names,used){
+    if(typeof t==="string"){used.add(t);return;}
+    if(indexedBinder(t)||quantified(t)){
+      if(t.domain)collectFreeNames(t.domain,names,used);
+      collectFreeNames(t.body,new Map(names).set(t.param.id,null),used);
+    }else if(t.tag==="bound"){
+      const name=names.has(t.id)?names.get(t.id):t.name;
+      if(name!==null)used.add(name);
+    }else if(t.tag==="object"||t.tag==="hidden")used.add(t.name);
+    else if(t.tag==="indexed")t.args.forEach(arg=>collectFreeNames(arg,names,used));
+    else if(t.tag==="var"){
+      if(t.link)collectFreeNames(t.link,names,used);
+    }else{
+      collectFreeNames(t.a,names,used);collectFreeNames(t.b,names,used);
+    }
+  }
+  function show(t,ctx=0,logical=false,names=new Map()){
+    const render=(part,precedence=0,scope=names)=>show(part,precedence,logical,scope);
     if(!logical&&t===top)return "1";
     if(!logical&&t===bottom)return "0";
     if(typeof t==="string")return t;
-    if(t.tag==="hidden"||t.tag==="bound"||t.tag==="object")return t.name;
+    if(t.tag==="bound")return names.get(t.id)??t.name;
+    if(t.tag==="hidden"||t.tag==="object")return t.name;
     if(t.tag==="indexed"){
-      const args=t.args.map(x=>show(x,0,logical));
+      const args=t.args.map(arg=>render(arg));
       return t.name==="="?args.join(" = "):t.name+"("+args.join(", ")+")";
     }
-    if(indexedBinder(t)){
-      const binder=t.param.name+" : "+show(t.domain,0,logical);
-      if(!logical){
-        if(t.tag==="sigma"){
-          const text="("+binder+") × "+show(t.body,4);
-          return ctx>3?"("+text+")":text;
-        }
-        const text="("+binder+") → "+show(t.body);
-        return ctx>1?"("+text+")":text;
+    if(indexedBinder(t)||quantified(t)){
+      const scope=new Map(names).set(t.param.id,null),used=new Set();
+      collectFreeNames(t.body,scope,used);
+      let name=t.param.name;
+      while(used.has(name))name+="′";
+      scope.set(t.param.id,name);
+      const binder=t.domain?name+" : "+render(t.domain):name;
+      if(indexedBinder(t)&&!logical){
+        const pair=t.tag==="sigma";
+        const text="("+binder+")"+(pair?" × ":" → ")+render(t.body,pair?4:0,scope);
+        return ctx>(pair?3:1)?"("+text+")":text;
       }
-      const text=(t.tag==="pi"?"∀":"∃")+binder+". "+show(t.body,0,logical);
+      const symbol=t.tag==="forall"||t.tag==="pi"?"∀":"∃";
+      const text=symbol+binder+". "+render(t.body,0,scope);
       return ctx>0?"("+text+")":text;
     }
-    if(quantified(t)){
-      const text=(t.tag==="exists"?"∃":"∀")+t.param.name+". "+show(t.body,0,logical);
-      return ctx>0?"("+text+")":text;
-    }
-    if(t.tag==="var")return t.link?show(t.link,ctx,logical):"？";
+    if(t.tag==="var")return t.link?render(t.link,ctx):"？";
     let tail=t.b;while(tail?.tag==="var"&&tail.link)tail=tail.link;
-    if(logical&&t.tag==="arr"&&tail===bottom)return "¬"+show(t.a,4,logical);
+    if(logical&&t.tag==="arr"&&tail===bottom)return "¬"+render(t.a,4);
     const p=t.tag==="arr"?1:t.tag==="sum"?2:3;
     const symbol=t.tag==="arr"?" → ":t.tag==="sum"?(logical?" ∨ ":" + "):(logical?" ∧ ":" × ");
-    const s=show(t.a,p+1,logical)+symbol+show(t.b,p===1?p:p+1,logical);
+    const s=render(t.a,p+1)+symbol+render(t.b,p===1?p:p+1);
     return p<ctx?"("+s+")":s;
   }
   // Keep child terms as separate pieces until the full expression is printed.
