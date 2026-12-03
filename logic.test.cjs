@@ -232,7 +232,7 @@ test("assumption types come from the sequent and survive copying and nesting",()
   const bad=E.place(g,{op:"given",given:"b"},bodySlot(null),i);
   E.get(g,bad).type="A";
   assert.equal(inspect(g,p.type,null,p.assumptions).ok,false);
-  assert.throws(()=>E.place(g,{op:"given",given:"c"},bench(null),i),/仮定/);
+  assert.throws(()=>E.place(g,{op:"given",given:"c"},bench(null),i),/変数/);
   E.place(g,{id:bad},bench(null),i);
   const fn=E.place(g,{op:"lambda"},bodySlot(null),i);
   E.place(g,{id:bad,copy:true},bodySlot(fn),i);

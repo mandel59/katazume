@@ -34,7 +34,7 @@ const room=()=>graph.view||null;
 const lookup=id=>S.get(graph,id);
 const body=()=>S.root(graph,room());
 const labelType=t=>t?show(t):"？";
-const labels={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.name])),given:"仮定",pair:"対",fst:"第1射影",snd:"第2射影",apply:"適用",lambda:"関数",variable:"仮の入力"};
+const labels={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.name])),pair:"対",fst:"第1射影",snd:"第2射影",apply:"適用",lambda:"関数",variable:"仮の入力"};
 const glyphs={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.glyph])),pair:"⟨,⟩",fst:"π₁",snd:"π₂",apply:"@",lambda:"λ",variable:"◇"};
 function save(){memory.current=level;memory.boards[level]=graph;try{localStorage.setItem(KEY,JSON.stringify(memory));}catch{}}
 function record(before){history.push(before);if(history.length>100)history.shift();future=[];}
@@ -93,7 +93,7 @@ $("levels").onclick=chooseLevel;
 $("help").onclick=()=>{
  const b=modal("遊び方");
  for(const [title,description] of [
-  ["仮定と目標","⊢ の左には使える仮定の名前と型、右には作る型が並びます。仮定の図形は何度でも使えます。左辺が空の課題では、仮定なしで右辺の型の式を作ります。"],
+  ["使える変数と目標の型","⊢ の左には、課題が与える変数の名前と型が並びます。右には作る式の型が表示されます。左が空なら、最初に使える変数はありません。関数を開くと、その中で引数が使えます。"],
   ["図形を置く","図形を押してから、空欄を押します。空欄から先に選んでも、ドラッグして入れても構いません。編集領域に置いた一つの式が、その場所の結果です。作りかけの部品は作業台に置けます。"],
   ["関数を使う","関数はそのまま持ち運べます。適用の枠を置き、見出しに関数、内側に引数を入れると、その関数を呼ぶ式になります。二つの空欄は好きな順に埋められます。"],
   ["和と場合分け","左の印と右の印で、左右どちらの型の値を持つか記録します。場合分けには和の値と二つの関数を置きます。左の関数は左側の値を、右の関数は右側の値を受け取り、同じ型の値を返します。"],
@@ -112,13 +112,13 @@ $("nextLesson").onclick=()=>{
  if(next===undefined)chooseLevel();else selectLevel(next);
 };
 function nameOf(n){
- if(n.op==="given")return "仮定 "+n.given;
+ if(n.op==="given")return labels.given+" "+n.given;
  if(n.op==="variable")return n.bind?(lookup(n.bind)?.label||"?"):(n.label||"仮の入力");
  return n.op==="lambda"?"λ"+n.label:labels[n.op];
 }
 function sourceName(s){
  if(s.id)return nameOf(lookup(s.id));
- if(s.given)return "仮定 "+s.given;
+ if(s.given)return labels.given+" "+s.given;
  if(s.bind)return lookup(s.bind).label;
  return labels[s.op];
 }
@@ -217,7 +217,7 @@ function drawSlot(n,i){
 }
 function referenceParts(n){
  const given=n.op==="given",name=given?n.given:nameOf(n);
- const role=given?"仮定":n.bind===n.scope?"引数":"外側の引数";
+ const role=given?labels.given:n.bind===n.scope?"引数":"外側の引数";
  const type=given?puzzles[level].assumptions.find(h=>h.label===name)?.type:assessment.params.get(n.bind)??assessment.labels.get(n.id);
  return {name,role,type:labelType(type)};
 }
@@ -294,7 +294,7 @@ function palette(){
  for(const h of lesson.assumptions){
    const b=sourceButton(button("value-source given","",()=>{}),{op:"given",given:h.label});
    drawReference(b,{op:"given",given:h.label});
-   b.title="型 "+show(h.type)+" の仮定 "+h.label+" を置く";$("givens").append(b);
+   b.title="型 "+show(h.type)+" の変数 "+h.label+" を置く";$("givens").append(b);
  }
  const chain=R.ancestors(graph,room());
  $("arguments").hidden=!chain.length;$("values").replaceChildren();

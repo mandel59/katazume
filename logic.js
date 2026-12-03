@@ -15,12 +15,12 @@
   ].map(([name,type,brief,hint,names])=>({name,type,brief,hint,names,assumptions:[]}));
   const a={label:"a",type:A},b={label:"b",type:B};
   const introductions=[
-    {name:"仮定を使う",assumptions:[a],type:A,tools:[],
-     brief:"⊢ の左は使える仮定、右は作る型です。a : A は「a の型は A」という意味です。a を編集領域に置こう。",
-     hint:"「使える仮定」の a を選んで、編集領域を押します。"},
-    {name:"仮定を選ぶ",assumptions:[a,b],type:A,tools:[],
-     brief:"A と B が使えます。目標の型に合う図形を一つ選ぼう。",
-     hint:"右辺は A です。A の仮定だけで証明できます。"},
+    {name:"変数を使う",assumptions:[a],type:A,tools:[],
+     brief:"⊢ の左は使える変数とその型、右は作る型です。a : A は「変数 a の型は A」という意味です。a を編集領域に置こう。",
+     hint:"「使える変数」の a を選んで、編集領域を押します。"},
+    {name:"変数を選ぶ",assumptions:[a,b],type:A,tools:[],
+     brief:"a の型は A、b の型は B です。目標の型に合う変数を選ぼう。",
+     hint:"右辺は A です。型 A の変数 a を置きます。"},
     {name:"対をつくる",assumptions:[a,b],type:prod(A,B),tools:["pair"],
      brief:"A と B の図形を、ひとつの対にまとめよう。",
      hint:"対の枠を置き、第1成分に A、第2成分に B の図形を入れます。"}
@@ -36,11 +36,11 @@
     return puzzles.push({name,assumptions,type,tools,brief,hint,names:["x","y","z"]})-1;
   }
   const chapters=[
-    {name:"仮定と対",summary:"値を対にまとめ、射影で成分を取り出す。",meaning:"A ∧ B の証拠は、A の証拠と B の証拠を収めた対。",lessons:[
+    {name:"変数と対",summary:"値を対にまとめ、射影で成分を取り出す。",meaning:"A ∧ B の証拠は、A の証拠と B の証拠を収めた対。",lessons:[
       ...introIds,
-      lesson("対から一つ目を取り出す",[p],A,["fst"],"対 p から型 A の値を取り出そう。","第1射影の枠に、仮定 p を入れます。"),
+      lesson("対から一つ目を取り出す",[p],A,["fst"],"対 p から型 A の値を取り出そう。","第1射影の枠に、変数 p を入れます。"),
       lesson("対から二つ目を取り出す",[p],B,["fst","snd"],"同じ対を使って、今度は B を取り出そう。","第2射影は、対の第2成分を返します。"),
-      lesson("一つの仮定を二度使う",[a],prod(A,A),["pair"],"同じ値を二度使い、対を作ろう。","a を対に入れてコピーするか、仮定からもう一度 a を置きます。")
+      lesson("同じ変数を二度使う",[a],prod(A,A),["pair"],"同じ値を二度使い、対を作ろう。","a を対に入れてコピーするか、「使える変数」からもう一度 a を置きます。")
     ]},
     {name:"関数",summary:"引数から本体を組み立て、関数を別の値に適用する。",meaning:"A → B の証拠は、A の証拠を受け取って B の証拠を返す関数。",lessons:[
       1,
@@ -57,7 +57,7 @@
     {name:"単位型と空型",summary:"単位型 1 と空型 0 を使い、空型を返す関数を組み立てる。",meaning:"型 1 は真 ⊤、型 0 は偽 ⊥ に対応します。A → 0 の関数は、否定 ¬A の証拠です。",lessons:[
       lesson("単位値を置く",[],top,["unit"],"型 1 の値は ⋆ だけです。編集領域に置いてみよう。","単位値 ⋆ を編集領域に置きます。"),
       lesson("単位値を添える",[a],prod(A,top),["pair","unit"],"a と単位値 ⋆ で、型 A × 1 の対を作ろう。","対の第1成分に a、第2成分に ⋆ を置きます。"),
-      lesson("空の型を使う",[h("z",bottom)],A,["absurd"],"型 0 の仮定 z から、型 A の式を作ろう。","空型の除去に z を置きます。空型 0 には値がなく、場合分けの枝はゼロ個です。"),
+      lesson("空の型を使う",[h("z",bottom)],A,["absurd"],"型 0 の変数 z から、型 A の式を作ろう。","空型の除去に z を置きます。空型 0 には値がなく、場合分けの枝はゼロ個です。"),
       lesson("空型を返す関数を使う",[a,na],bottom,["apply"],"a と関数 n を使って、型 0 の式を作ろう。","n の型は A → 0 です。引数に a を渡します。"),
       lesson("空型を経由する",[a,na],B,["apply","absurd"],"まず型 0 の式を作り、空型の除去で型 B の式を作ろう。","n(a) を空型の除去の中に置きます。"),
       lesson("関数を引数に取る",[a],neg(neg(A)),["lambda","apply"],"a を使って、型 A → 0 の関数を受け取り 0 を返す関数を作ろう。","関数を置くと、受け取る引数の型は A → 0 です。その引数を a に適用します。")
@@ -80,7 +80,7 @@
     cases:{name:"場合分け",glyph:"⋔",ins:["調べる値","左なら","右なら"]},
     unit:{name:"単位値",glyph:"⋆",ins:[]},
     absurd:{name:"空型の除去",glyph:"absurd",ins:["型 0 の式"]},
-    given:{name:"仮定",glyph:"◇",ins:[],tone:"mint",desc:"この課題で使える仮定"},
+    given:{name:"変数",glyph:"◇",ins:[],tone:"mint",desc:"この課題で使える変数"},
     variable:{name:"変数",glyph:"x",ins:[],tone:"mint",desc:"自由変数を置いてから、後で関数の引数にする"},
     lambda:{name:"関数モジュール",glyph:"λ",ins:["本体"],tone:"lilac",desc:"引数を取る関数をつくる"},
     apply:{name:"関数適用",glyph:"ƒ",ins:["関数","引数"],tone:"peach",desc:"関数に引数を渡す"},
@@ -140,7 +140,7 @@
       switch(n.op){
         case "given":
           if(context.has(n.given))result=context.get(n.given);
-          else problems.push({node:id,message:"この仮定はこの課題に含まれていません。"});
+          else problems.push({node:id,message:"この変数はこの課題では使えません。"});
           break;
         case "lambda":result=arr(a,b);wants=[b];params.set(id,a);returns.set(id,b);break;
         case "unit":result=top;break;

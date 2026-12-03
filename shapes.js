@@ -153,7 +153,7 @@
      if(!Object.hasOwn(ops,source.op))throw Error("図形を選んでください。");
      const extra=source.bind?{bind:source.bind}:{};
      if(source.op==="given"){
-       if(!puzzles[level].assumptions.some(h=>h.label===source.given))throw Error("この課題で使える仮定を選んでください。");
+       if(!puzzles[level].assumptions.some(h=>h.label===source.given))throw Error("この課題で使える変数を選んでください。");
        extra.given=source.given;
      }
      if(source.op==="lambda"||(source.op==="variable"&&!source.bind))extra.label=nameFor(g,level);
