@@ -480,11 +480,20 @@ test("sum sides, truth and falsehood retain distinct types",()=>{
   assert.equal(inspect(proofTree(["inl",["unit"]],[]),"⊤").ok,false);
 });
 test("chapter membership and logic reading cover the curriculum",()=>{
-  assert.deepEqual(Kata.chapters.map(c=>c.lessons.length),[6,5,5,6,6,5,5,6,5,6]);
-  assert.equal(Kata.parts.length,5);
-  for(const part of Kata.parts){
-    assert.equal(part.chapters.length,2);
-    assert.equal(part.chapters.flatMap(ch=>ch.lessons).length,11);
+  const [propositional,secondOrder]=Kata.parts;
+  assert.equal(propositional.name,"命題論理");
+  assert.equal(secondOrder.name,"二階命題論理");
+  function usesQuantifier(t){
+    return typeof t==="object"&&(t.tag==="exists"||t.tag==="forall"||usesQuantifier(t.a)||usesQuantifier(t.b));
+  }
+  for(const part of [propositional,secondOrder]){
+    for(const {lessons} of part.chapters){
+      for(const id of lessons){
+        const {type,assumptions}=puzzles[id];
+        const quantified=[type,...assumptions.map(h=>h.type)].some(usesQuantifier);
+        assert.equal(quantified,part===secondOrder,puzzles[id].name);
+      }
+    }
   }
   assert.equal(Kata.lessonOrder.length,puzzles.length);
   assert.deepEqual([...Kata.lessonOrder].sort((a,b)=>a-b),puzzles.map((_,i)=>i));

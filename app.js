@@ -93,7 +93,7 @@ function chooseLevel(){
    const group=make("section","part-list"),ids=part.chapters.flatMap(ch=>ch.lessons);
    const heading=make("h3","","第"+(i+1)+"部　"+part.name);
    heading.append(make("small","",ids.filter(id=>memory.solved.includes(id)).length+" / "+ids.length+" 問"));
-   group.append(heading,...part.chapters.map(chapterSection));b.append(group);
+   group.append(heading,make("p","part-summary",part.summary),...part.chapters.map(chapterSection));b.append(group);
  });
 }
 function chapterSection(chapter){
