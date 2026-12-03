@@ -100,7 +100,7 @@
     inr:{name:"右の印",glyph:"ι₂",ins:["右の値"]},
     cases:{name:"場合分け",glyph:"⋔",ins:["調べる値","左なら","右なら"]},
     unit:{name:"単位値",glyph:"⋆",ins:[]},
-    absurd:{name:"空型の除去",glyph:"absurd",ins:["型 0 の式"]},
+    absurd:{name:"空型の除去",glyph:"0E",ins:["型 0 の式"]},
     given:{name:"変数",glyph:"◇",ins:[],tone:"mint",desc:"この課題で使える変数"},
     variable:{name:"変数",glyph:"x",ins:[],tone:"mint",desc:"自由変数を置いてから、後で関数の引数にする"},
     lambda:{name:"関数モジュール",glyph:"λ",ins:["本体"],tone:"lilac",desc:"引数を取る関数をつくる"},
