@@ -98,8 +98,8 @@ $("help").onclick=()=>{
   ["関数を使う","関数はそのまま持ち運べます。適用の枠を置き、見出しに関数、内側に引数を入れると、その関数を呼ぶ式になります。二つの空欄は好きな順に埋められます。"],
   ["和と場合分け","左の印と右の印で、どちらの証拠を持つか記録します。場合分けには和の値と二つの関数を置きます。左の関数は左側の証拠を、右の関数は右側の証拠を受け取り、同じ型の結論を返します。"],
   ["真と偽","単位値 ⋆ は真 ⊤ の証拠です。空型の除去は、仮定や式から ⊥ が得られた場所で使えます。否定 ¬A は A から ⊥ を返す関数です。"],
-  ["削除する","図形を作業台のゴミ箱にドラッグするか、図形とゴミ箱を順に押します。選んだ図形や枠をもう一度押すと選択を解除できます。削除は「元に戻す」で取り消せます。"],
-  ["コピーする","作業台の「ここにコピー」枠に図形をドラッグすると、複製が一つ増えます。図形と枠を順に押してもコピーできます。中身も複製され、コピーした変数は同じ引数を指します。引数の一覧からも繰り返し置けます。"],
+  ["削除する","配置した図形を選ぶと、作業台に「削除」が現れます。押すとその図形を削除します。選んだ図形や枠をもう一度押すと選択を解除できます。削除は「元に戻す」で取り消せます。"],
+  ["コピーする","配置した図形を選び、作業台に現れる「ここにコピー」を押すと複製が一つ増えます。図形を直接ドラッグしてもコピーできます。中身も複製され、コピーした変数は同じ引数を指します。引数の一覧からも繰り返し置けます。"],
   ["関数の中で組む","関数の「中を編集」で本体に入ります。この関数の引数は実線、外側の引数は二重線で表示します。階層名を押すと外に戻れます。"],
   ["式から関数を作る","「ほかの道具」から破線の仮の入力を置けます。編集領域の式に使ってから「引数にして関数にまとめる」を選ぶと、同じ値を指すコピーもまとめて束縛されます。"]
  ])b.append(make("h3","",title),make("p","",description));
@@ -122,11 +122,6 @@ function sourceName(s){
  if(s.bind)return lookup(s.bind).label;
  return labels[s.op];
 }
-function targetPrompt(d){
- if(d.kind==="trash")return "削除する図形を編集領域か作業台から選んでください。";
- if(d.copy)return "コピーする図形を編集領域か作業台から選んでください。";
- return targetName(d)+" に置く図形を選んでください。";
-}
 function targetName(d){
  if(d.kind==="body")return "編集領域";
  if(d.kind==="tray")return "作業台";
@@ -135,7 +130,7 @@ function targetName(d){
 }
 function clearPick(){source=null;destination=null;syncPick();verdict();}
 function put(s,d){
- if((d.copy||d.kind==="trash")&&!s.id){status(targetPrompt(d));return;}
+ if((d.copy||d.kind==="trash")&&!s.id)return;
  if(d.kind==="trash"){edit(()=>S.remove(graph,s.id));return;}
  edit(()=>S.place(graph,d.copy?{...s,copy:true}:s,d,level));
 }
@@ -147,13 +142,15 @@ function pickSource(s){
 function pickTarget(d){
  if(source){put(source,d);return;}
  if(JSON.stringify(d)===JSON.stringify(destination)){clearPick();return;}
- destination=d;syncPick();status(targetPrompt(d));
+ destination=d;syncPick();status(targetName(d)+" に置く図形を選んでください。");
 }
 function syncPick(){
- document.body.classList.toggle("ready",!!source);
+ const active=dragging||source;
+ copyHole.hidden=trashHole.hidden=!active?.id;
+ document.body.classList.toggle("ready",!!active);
  for(const el of document.querySelectorAll("[data-source]")){
    const item=JSON.parse(el.dataset.source);
-   const selected=!!source&&item.id===source.id&&item.bind===source.bind&&item.given===source.given&&item.op===source.op;
+   const selected=!!active&&item.id===active.id&&item.bind===active.bind&&item.given===active.given&&item.op===active.op;
    el.classList.toggle("picked",selected);el.setAttribute("aria-pressed",String(selected));
  }
  for(const el of document.querySelectorAll("[data-target]")){
@@ -164,12 +161,12 @@ function syncPick(){
 function startDrag(e,s){
  e.stopPropagation();dragging={...s};if(s.id&&(e.ctrlKey||e.altKey))dragging.copy=true;
  e.dataTransfer.effectAllowed=dragging.copy||!s.id?"copy":"copyMove";
- e.dataTransfer.setData("text/plain",sourceName(s));document.body.classList.add("ready");
+ e.dataTransfer.setData("text/plain",sourceName(s));syncPick();
 }
 function dragSource(el,s){
  el.draggable=true;
  el.ondragstart=e=>startDrag(e,s);
- el.ondragend=e=>{e.stopPropagation();dragging=null;document.querySelectorAll(".over").forEach(t=>t.classList.remove("over"));document.body.classList.toggle("ready",!!source);};
+ el.ondragend=e=>{e.stopPropagation();dragging=null;document.querySelectorAll(".over").forEach(t=>t.classList.remove("over"));syncPick();};
 }
 function sourceButton(el,s){
  el.dataset.source=JSON.stringify(s);el.onclick=e=>{e.stopPropagation();pickSource(s);};dragSource(el,s);return el;
@@ -185,7 +182,7 @@ function dropEvents(el,getDestination){
  el.ondrop=e=>{
    e.preventDefault();e.stopPropagation();el.classList.remove("over");
    if(!dragging)return;
-   const s=dragging,d=getDestination();dragging=null;
+   const s=dragging,d=getDestination();dragging=null;syncPick();
    if(d.kind==="trash"&&s.copy)return;
    put(s,d);
  };
@@ -337,13 +334,18 @@ function render(){
  }
  const parts=S.tray(graph,room()).map(n=>drawShape(n.id));
  const tray={kind:"tray",room:room()};
- const copyHole=targetButton(make("button","hole copy-hole","ここにコピー"),{...tray,copy:true});
- copyHole.type="button";
  $("parts").replaceChildren(...parts,placementHole(tray,"作業台に図形を追加"),copyHole,trashHole);
  $("term").textContent=assessment.term;$("undo").disabled=!history.length;$("redo").disabled=!future.length;
  syncPick();verdict();
 }
-const trashHole=targetButton($("trash"),{kind:"trash"});
+function benchAction(id,getDestination){
+ const el=$(id);
+ el.onclick=()=>{if(source?.id)put(source,getDestination());};
+ dropEvents(el,getDestination);
+ return el;
+}
+const copyHole=benchAction("benchCopy",()=>({kind:"tray",room:room(),copy:true}));
+const trashHole=benchAction("trash",()=>({kind:"trash"}));
 dropEvents(document.querySelector(".bench"),()=>({kind:"tray",room:room()}));
 $("wrap").onclick=()=>{
  const b=modal("どの値を引数にしますか");
