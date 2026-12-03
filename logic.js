@@ -121,6 +121,25 @@
     const s=show(t.a,p+1,logical)+symbol+show(t.b,p===1?p:p+1,logical);
     return p<ctx?"("+s+")":s;
   }
+  function formatTerm(n,args,nodes){
+    switch(n.op){
+      case "unit":return "⋆";
+      case "given":return n.given;
+      case "variable":return nodes.get(n.bind)?.label||n.label||"?";
+      case "lambda":return "λ"+n.label+". "+args[0];
+      case "pair":return "⟨"+args.join(", ")+"⟩";
+      case "absurd":case "fst":case "snd":
+      case "inl":case "inr":return n.op+"("+args[0]+")";
+      case "cases":return "case("+args.join(", ")+")";
+      case "apply":{
+        const fn=nodes.get(n.inputs[0])?.op,arg=nodes.get(n.inputs[1])?.op;
+        // Application associates to the left; a lambda body extends to the right.
+        const left=fn==="lambda"?"("+args[0]+")":args[0];
+        const right=arg==="apply"||arg==="lambda"?"("+args[1]+")":args[1];
+        return left+" "+right;
+      }
+    }
+  }
   function inspect(graph,goal,previewScope=undefined,assumptions=[]){
     const context=new Map(assumptions.map(h=>[h.label,h.type]));
     const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
@@ -157,7 +176,7 @@
       const n=nodes.get(id);
       if(!n)throw Error("編集領域に図形を置いてください。");
       path.add(id);
-      let a=fresh(),b=fresh(),result=fresh(),wants=[],term;
+      let a=fresh(),b=fresh(),result=fresh(),wants=[];
       switch(n.op){
         case "given":
           if(context.has(n.given))result=context.get(n.given);
@@ -198,17 +217,7 @@
         return visit(source,env,type,{dest:id,i});
       });
       if(inferFirst)checkExpected();
-      switch(n.op){
-        case "unit":term="⋆";break;
-        case "absurd":case "fst":case "snd":
-        case "inl":case "inr":term=n.op+"("+args[0]+")";break;
-        case "cases":term="case("+args.join(", ")+")";break;
-        case "given":term=n.given;break;
-        case "variable":term=nodes.get(n.bind)?.label||n.label||"?";break;
-        case "lambda":term="λ"+n.label+". "+args[0];break;
-        case "pair":term="⟨"+args.join(", ")+"⟩";break;
-        case "apply":term="("+args[0]+") "+(args[1].length>1?"("+args[1]+")":args[1]);break;
-      }
+      const term=formatTerm(n,args,nodes);
       if(id===viewRoot)viewTerm=term;
       path.delete(id);return term;
     }

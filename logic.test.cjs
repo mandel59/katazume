@@ -279,6 +279,22 @@ function proofTree(term,assumptions){
   }
   return {root:build(term,null,new Map()),nodes};
 }
+test("prints application with left associativity and groups lambdas by position",()=>{
+  const givens=["f","g","a′","b","p"].map(label=>({label,type:"A"}));
+  for(const [tree,expected] of [
+    [["apply",["apply","f","a′"],"b"],"f a′ b"],
+    [["apply","f",["apply","g","b"]],"f (g b)"],
+    [["apply",["lambda","x","x"],["lambda","y","y"]],"(λx. x) (λy. y)"],
+    [["apply",["fst","p"],["pair","a′","b"]],"fst(p) ⟨a′, b⟩"],
+    [["apply",null,["inl",null]],"□ inl(□)"]
+  ]){
+    assert.equal(inspect(proofTree(tree,givens),null,null,givens).term,expected);
+  }
+  const g=proofTree(["lambda","x",["apply","f",["apply","g","x"]]],givens);
+  const proof=inspect(g,null,g.root,givens);
+  assert.equal(proof.term,"λx. f (g x)");
+  assert.equal(proof.viewTerm,"f (g x)");
+});
 const addedProofs=[
   ["fst","p"],
   ["snd","p"],
