@@ -166,6 +166,25 @@ test("copying a function copies its body and rebinds its argument",()=>{
   E.remove(g,y);assert.equal(E.get(g,fn).inputs[0],x);
   assert.equal(g.nodes.filter(n=>n.op==="apply").length,0);
 });
+test("import from ancestor trays preserves captures and excludes the active branch",()=>{
+  const g=E.blank(),unit=E.place(g,{op:"unit"},bench(null),1);
+  const frame=E.place(g,{op:"pair"},bench(null),1);
+  const outer=E.place(g,{op:"lambda"},cell(frame,0),1);
+  const sibling=E.place(g,{op:"lambda"},cell(frame,1),1);
+  E.place(g,{op:"unit"},bench(sibling),1);
+  const arg=E.place(g,{op:"variable",bind:outer},bench(outer),1);
+  const inner=E.place(g,{op:"lambda"},bench(outer),1);
+  E.place(g,{op:"unit"},bench(inner),1);
+  assert.deepEqual(E.outerTrays(g,null),[]);
+  assert.deepEqual(E.outerTrays(g,inner).map(({room,items})=>[room,items.map(n=>n.id)]),[
+    [outer,[arg]],[null,[unit]]
+  ]);
+  const copy=E.place(g,{id:arg,copy:true},bench(inner),1);
+  assert.equal(E.get(g,copy).bind,outer);
+  assert.equal(E.get(g,copy).scope,inner);
+  E.remove(g,copy);
+  assert.equal(E.get(g,arg).scope,outer);
+});
 test("moving a value out of its scope or a frame into itself is atomic",()=>{
   const g=E.starter(2),fn=g.root;
   const p=E.place(g,{op:"pair"},bodySlot(fn),2);

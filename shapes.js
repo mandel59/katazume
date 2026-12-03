@@ -77,6 +77,13 @@
    for(const n of g.nodes)if(n.scope===room&&n.op!=="lambda")n.inputs.forEach(id=>occupied.add(id));
    return g.nodes.filter(n=>n.scope===room&&!occupied.has(n.id));
  }
+ function outerTrays(g,room){
+   return R.ancestors(g,room).map(fn=>{
+     // A tray may contain the function being edited, nested inside a frame.
+     const items=tray(g,fn.scope).filter(n=>!contents(g,n.id,false).has(fn.id));
+     return {room:fn.scope,items};
+   }).filter(group=>group.items.length);
+ }
  function starter(level){
    const g=blank();
    if(puzzles[level].assumptions.length||puzzles[level].type.tag!=="arr")return g;
@@ -230,6 +237,6 @@
    }
    rehome(g,body,fn.id);fn.inputs[0]=body;R.setResult(g,room,fn.id);return fn.id;
  }
- host.Shapes={get,root,nameArguments,blank,starter,migrate,openBoard,tray,place,remove,wrap};
+ host.Shapes={get,root,nameArguments,blank,starter,migrate,openBoard,tray,outerTrays,place,remove,wrap};
 })(globalThis);
 

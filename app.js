@@ -120,6 +120,7 @@ $("help").onclick=()=>{
   ["単位型と空型","単位型 1 の値は ⋆ です。空型 0 の式を空型の除去に入れると、目標の型の式が得られます。"],
   ["削除する","配置した図形を選ぶと、作業台に「削除」が現れます。押すとその図形を削除します。選んだ図形や枠をもう一度押すと選択を解除できます。削除は「元に戻す」で取り消せます。"],
   ["コピーする","配置した図形を選び、作業台に現れる「ここにコピー」を押すと複製が一つ増えます。図形を直接ドラッグしてもコピーできます。中身も複製され、コピーした変数は同じ引数を指します。引数の一覧からも繰り返し置けます。"],
+  ["外の項を持ち込む","関数の中で「外の作業台からコピー」を押し、持ち込みたい式を選びます。コピーが今の作業台に現れます。外の編集領域にある式は、先にその場所の作業台へコピーしておけます。"],
   ["関数の中で組む","関数の「中を編集」で本体に入ります。この関数の引数は実線、外側の引数は二重線で表示します。階層名を押すと外に戻れます。"],
   ["式から関数を作る","「ほかの道具」から破線の仮の入力を置けます。編集領域の式に使ってから「引数にして関数にまとめる」を選ぶと、同じ値を指すコピーもまとめて束縛されます。"]
  ])b.append(make("h3","",title),make("p","",description));
@@ -378,12 +379,28 @@ function render(){
    const d={kind:"body",room:room()};
    field.append(placementHole(d,room()?"関数の本体に図形を置く":"編集領域に図形を置く"));dropEvents(field,()=>d);
  }
+ $("importTerm").hidden=!room();
  const parts=S.tray(graph,room()).map(n=>drawShape(n.id));
  const tray={kind:"tray",room:room()};
  $("parts").replaceChildren(...parts,placementHole(tray,"作業台に図形を追加"),copyHole,trashHole);
  $("term").replaceChildren(mathText(assessment.viewTerm));$("undo").disabled=!history.length;$("redo").disabled=!future.length;
  syncPick();verdict();
 }
+$("importTerm").onclick=()=>{
+ const inside=room(),groups=S.outerTrays(graph,inside);
+ const list=modal("外の作業台からコピー");
+ if(!groups.length)list.append(make("p","","外の作業台に持ち込める式がありません。外に戻って、使いたい式を作業台に置いてください。"));
+ for(const group of groups){
+   list.append(make("h3","",group.room?"λ"+lookup(group.room).label+" の作業台":"証明全体の作業台"));
+   for(const n of group.items){
+     const pick=button("dialog-row","",()=>{
+       close();edit(()=>S.place(graph,{id:n.id,copy:true},{kind:"tray",room:inside},level),"この作業台にコピーしました。");
+     });
+     pick.append(outline(n.id),make("span","type",labelType(assessment.labels.get(n.id))));
+     list.append(pick);
+   }
+ }
+};
 function benchAction(id,getDestination){
  const el=$(id);
  el.onclick=()=>{if(source?.id)put(source,getDestination());};
