@@ -97,7 +97,7 @@ $("help").onclick=()=>{
   ["関数を使う","関数はそのまま持ち運べます。適用の枠を置き、見出しに関数、内側に引数を入れると、その関数を呼ぶ式になります。二つの空欄は好きな順に埋められます。"],
   ["和と場合分け","左の印と右の印で、どちらの証拠を持つか記録します。場合分けには和の値と二つの関数を置きます。左の関数は左側の証拠を、右の関数は右側の証拠を受け取り、同じ型の結論を返します。"],
   ["真と偽","単位値 ⋆ は真 ⊤ の証拠です。空型の除去は、仮定や式から ⊥ が得られた場所で使えます。否定 ¬A は A から ⊥ を返す関数です。"],
-  ["コピーする","置いた図形を選んで「作業台にコピー」を押すと、今開いている作業台に複製が一つ増えます。中身も複製され、コピーした変数は同じ引数を指します。引数の一覧からも繰り返し置けます。"],
+  ["コピーする","作業台の「ここにコピー」枠に図形をドラッグすると、複製が一つ増えます。図形と枠を順に押してもコピーできます。中身も複製され、コピーした変数は同じ引数を指します。引数の一覧からも繰り返し置けます。"],
   ["関数の中で組む","関数の「中を編集」で本体に入ります。この関数の引数は実線、外側の引数は二重線で表示します。階層名を押すと外に戻れます。"],
   ["式から関数を作る","「ほかの道具」から破線の仮の入力を置けます。編集領域の式に使ってから「引数にして関数にまとめる」を選ぶと、同じ値を指すコピーもまとめて束縛されます。"]
  ])b.append(make("h3","",title),make("p","",description));
@@ -122,25 +122,28 @@ function sourceName(s){
 }
 function targetName(d){
  if(d.kind==="body")return "編集領域";
- if(d.kind==="tray")return "作業台";
+ if(d.kind==="tray")return d.copy?"作業台のコピー枠":"作業台";
  const n=lookup(d.owner);
  return labels[n.op]+"の"+slotName(n,d.i);
 }
 function clearPick(){source=null;destination=null;syncPick();verdict();}
-function put(s,d){edit(()=>S.place(graph,s,d,level));}
+function put(s,d){
+ if(d.copy&&!s.id){status("コピーする図形を編集領域か作業台から選んでください。");return;}
+ edit(()=>S.place(graph,d.copy?{...s,copy:true}:s,d,level));
+}
 function pickSource(s){
  if(destination){put(s,destination);return;}
  source=s;syncPick();status(sourceName(s)+" の置き場所を選んでください。");
 }
 function pickTarget(d){
  if(source){put(source,d);return;}
- destination=d;syncPick();status(targetName(d)+" に置く図形を選んでください。");
+ destination=d;syncPick();status(d.copy?"コピーする図形を編集領域か作業台から選んでください。":targetName(d)+" に置く図形を選んでください。");
 }
 function syncPick(){
  const on=!!(source||destination);
  $("actions").hidden=!on;
  $("picked").textContent=source?"選択中　"+sourceName(source):destination?"置き場所　"+targetName(destination):"";
- $("copy").hidden=$("delete").hidden=!source?.id;
+ $("delete").hidden=!source?.id;
  document.body.classList.toggle("ready",!!source);
  for(const el of document.querySelectorAll("[data-source]")){
    const item=JSON.parse(el.dataset.source);
@@ -150,7 +153,6 @@ function syncPick(){
  for(const el of document.querySelectorAll("[data-target]"))el.classList.toggle("destination",!!destination&&el.dataset.target===JSON.stringify(destination));
 }
 $("cancel").onclick=clearPick;
-$("copy").onclick=()=>{if(source?.id)put({id:source.id,copy:true},{kind:"tray",room:room()});};
 $("delete").onclick=()=>{if(source?.id)edit(()=>S.remove(graph,source.id));};
 function startDrag(e,s){
  e.stopPropagation();dragging={...s};if(s.id&&(e.ctrlKey||e.altKey))dragging.copy=true;
@@ -168,7 +170,9 @@ function sourceButton(el,s){
 function dropEvents(el,getDestination){
  el.ondragover=e=>{
    if(!dragging)return;e.preventDefault();e.stopPropagation();
-   e.dataTransfer.dropEffect=dragging.copy||!dragging.id?"copy":"move";el.classList.add("over");
+   const copy=getDestination().copy;
+   if(copy&&!dragging.id){e.dataTransfer.dropEffect="none";return;}
+   e.dataTransfer.dropEffect=copy||dragging.copy||!dragging.id?"copy":"move";el.classList.add("over");
  };
  el.ondragleave=e=>{if(!el.contains(e.relatedTarget))el.classList.remove("over");};
  el.ondrop=e=>{
@@ -323,7 +327,10 @@ function render(){
    field.append(placementHole(d,room()?"関数の本体に図形を置く":"編集領域に図形を置く"));dropEvents(field,()=>d);
  }
  const parts=S.tray(graph,room()).map(n=>drawShape(n.id));
- $("parts").replaceChildren(...parts,placementHole({kind:"tray",room:room()},"作業台に図形を追加"));
+ const tray={kind:"tray",room:room()};
+ const copyHole=targetButton(make("button","hole copy-hole","ここにコピー"),{...tray,copy:true});
+ copyHole.type="button";
+ $("parts").replaceChildren(...parts,placementHole(tray,"作業台に図形を追加"),copyHole);
  $("term").textContent=assessment.term;$("undo").disabled=!history.length;$("redo").disabled=!future.length;
  syncPick();verdict();
 }
