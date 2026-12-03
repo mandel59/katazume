@@ -543,6 +543,33 @@ test("dependent pairs show the witness on the board and the quantifier in logic"
   assert.equal(Kata.sequent(puzzles[60]),"s : (y : D) × ((x : D) → R(x, y)) ⊢ (x : D) → (y : D) × R(x, y)");
   assert.equal(Kata.sequent(puzzles[60],true),"∃y : D. ∀x : D. R(x, y) ⊢ ∀x : D. ∃y : D. R(x, y)");
 });
+test("dependent lambda names follow the pair and goal binders on placement and reopening",()=>{
+  const p=puzzles[60];
+  const tree=["openWitness","s",["lambda","x",["lambda","f",["lambda","y",["witness","x",["apply","f","y"]]]]]];
+  const g=proofTree(tree,p.assumptions);
+  const [outer,,inner]=g.nodes.filter(n=>n.op==="lambda");
+  const check=()=>inspect(g,p.type,inner.id,p.assumptions);
+  const name=proof=>E.nameArguments(g,proof.params,p.assumptions,proof.binderNames);
+  const body=inner.inputs[0];
+  inner.inputs[0]=null;
+  assert.equal(name(check()),true);
+  assert.equal(outer.label,"y");
+  assert.equal(inner.label,"x");
+  assert.equal(Kata.show(check().returns.get(inner.id)),"(y : D) × R(x, y)");
+  inner.inputs[0]=body;
+  assert.equal(name(check()),false);
+  assert.equal(check().term,"open(s, λy. λf. λx. witness(y, f x))");
+  assert.equal(check().ok,true);
+});
+test("a dependent binder keeps its base name when the name is already in scope",()=>{
+  const p=puzzles[55],t=p.assumptions[2].type;
+  const assumptions=[{label:"x",type:"D"},{label:"x′",type:"D"}];
+  const g=proofTree(["lambda","y",null],assumptions);
+  const proof=inspect(g,t,null,assumptions);
+  E.nameArguments(g,proof.params,assumptions,proof.binderNames);
+  assert.equal(E.get(g,g.root).label,"x′′");
+  assert.equal(Kata.show(inspect(g,t,null,assumptions).returns.get(g.root)),"P(x′′)");
+});
 test("opening a dependent pair prints the local individual free under the next binder",()=>{
   const p=puzzles[60],g=proofTree(["openWitness","s",["lambda","x",null]],p.assumptions);
   const fn=g.nodes.find(n=>n.op==="lambda");

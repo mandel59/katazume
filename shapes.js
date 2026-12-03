@@ -42,7 +42,7 @@
    if(type?.tag==="arr")return resolved(type.b)==="⊥"?["n","m"]:["f","g","h"];
    return null;
  }
- function nameArguments(g,params,assumptions){
+ function nameArguments(g,params,assumptions,binderNames=new Map()){
    const children=new Map();
    for(const n of g.nodes){
      if(n.op==="lambda"){
@@ -55,7 +55,8 @@
    let changed=false;
    function visit(scope){
      for(const fn of children.get(scope)||[]){
-       const candidates=argumentNames(params.get(fn.id))||[fn.label||"x","x","y","z"];
+       const binder=binderNames.get(fn.id);
+       const candidates=binder?[binder]:argumentNames(params.get(fn.id))||[fn.label||"x","x","y","z"];
        const label=availableName(visible,candidates);
        if(fn.label!==label){fn.label=label;changed=true;}
        visible.add(label);

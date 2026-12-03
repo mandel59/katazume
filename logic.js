@@ -288,6 +288,7 @@
     const context=new Map(assumptions.map(h=>[h.label,h.type]));
     const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
     const labels=new Map(),ports=new Map(),params=new Map(),returns=new Map();
+    const binderNames=new Map();
     const fresh=()=>({tag:"var",link:null});
     const prune=t=>t?.tag==="var"&&t.link?(t.link=prune(t.link)):t;
     // Open a type binder with a rigid type, distinct at each opening.
@@ -468,6 +469,7 @@
         case "lambda":
           local=localIndex(n);
           if(expectedType?.tag==="pi"){
+            binderNames.set(id,expectedType.param.name);
             a=expectedType.domain;b=instantiate(expectedType.body,expectedType.param,local);result=expectedType;
           }else result=arr(a,b);
           wants=[b];params.set(id,a);returns.set(id,b);
@@ -587,11 +589,12 @@
     const proofType=labels.get(graph.root);
     const result={ok:!proofHoles.size&&!proofErrors.length,holes:proofHoles.size,missing:proofHoles,
       problems:proofErrors,error:proofErrors[0]?.message,term,bodyRange,type:proofType?show(proofType):null,
-      labels,ports,params,returns,typeArguments};
+      labels,ports,params,returns,binderNames,typeArguments};
     if(previewScope!==undefined){
       // Disconnected experiments may use the visible arguments. Give each
       // experiment its own inference context and keep the proof verdict intact.
-      const proved=[labels,ports,params,returns].map(map=>new Map(map));
+      const proofMaps=[labels,ports,params,returns,binderNames];
+      const proved=proofMaps.map(map=>new Map(map));
       // Inspect each detached tree from its root. Visiting a body on its own
       // loses constraints between the binder and occurrences of its argument.
       const attached=new Set(graph.nodes.flatMap(n=>n.inputs));
@@ -612,7 +615,7 @@
         try{visit(n.id,env,null,null,typeScopes.get(n.scope));finishInference();}catch{break;}
       }
       result.scratchProblems=problems.slice(proofErrors.length);
-      [labels,ports,params,returns].forEach((map,i)=>proved[i].forEach((v,k)=>map.set(k,v)));
+      proofMaps.forEach((map,i)=>proved[i].forEach((v,k)=>map.set(k,v)));
     }
     result.viewTerm=previewScope?(bodyRange?term.slice(bodyRange.start,bodyRange.end):printTerm(activeBody||["□"]).term):term;
     return result;

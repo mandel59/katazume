@@ -373,7 +373,7 @@ function render(){
  const lesson=puzzles[level];
  const analyze=()=>inspect(graph,lesson.type,room(),lesson.assumptions);
  assessment=analyze();
- if(S.nameArguments(graph,assessment.params,lesson.assumptions))assessment=analyze();
+ if(S.nameArguments(graph,assessment.params,lesson.assumptions,assessment.binderNames))assessment=analyze();
  nodeProblems.clear();
  for(const problem of [...assessment.problems,...assessment.scratchProblems]){
    if(problem.node&&!nodeProblems.has(problem.node))nodeProblems.set(problem.node,problem);
