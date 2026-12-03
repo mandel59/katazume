@@ -227,7 +227,7 @@ function drawSlot(n,i){
  const mismatch=assessment.problems.find(p=>p.edge?.dest===n.id&&p.edge.i===i);
  if(mismatch){cell.classList.add("mismatch");caption.textContent+=" · 型不一致";cell.title=mismatch.message;}
  cell.append(caption);
- if(n.inputs[i])cell.append(drawShape(n.inputs[i],n.op==="cases"&&i>0));
+ if(n.inputs[i])cell.append(drawShape(n.inputs[i]));
  else{
    const t=assessment.ports.get(n.id)?.[i];
    cell.append(placementHole({kind:"slot",owner:n.id,i},labels[n.op]+"・"+title+"を置く",labelType(t)));
@@ -253,9 +253,10 @@ function lambdaIcon(n){
  return icon;
 }
 // This miniature has no drop targets or controls. Editing requires entering the room.
-function outline(id,depth=0){
+function outline(id,ancestors=new Set()){
  if(!id){const hole=make("span","outline-hole","□");hole.setAttribute("aria-label","空欄");return hole;}
  const n=lookup(id);
+ if(ancestors.has(id))return make("span","outline-hole","循環");
  const piece=make("span","outline-piece "+n.op,nameOf(n));
  if(n.op==="lambda")piece.replaceChildren(lambdaIcon(n));
  if(n.op==="given"||n.op==="variable"&&n.bind){
@@ -263,12 +264,13 @@ function outline(id,depth=0){
    piece.textContent=role+" "+name+" : "+type;
  }
  if(n.inputs.length){
-   if(depth>=4)piece.append(make("span","","…"));
-   else for(const child of n.inputs)piece.append(outline(child,depth+1));
+   ancestors.add(id);
+   for(const child of n.inputs)piece.append(outline(child,ancestors));
+   ancestors.delete(id);
  }
  return piece;
 }
-function drawShape(id,showBody=false){
+function drawShape(id){
  const n=lookup(id),atom=n.op==="given"||n.op==="variable"||n.op==="lambda"||n.op==="unit";
  let appearance=atom?"atom":"frame";
  if(n.op==="variable")appearance+=!n.bind?" draft":n.bind===room()?" local":" outer";
@@ -290,12 +292,10 @@ function drawShape(id,showBody=false){
  if(!reference)head.append(make("span","type",labelType(assessment.labels.get(id))));
  box.append(head);
  if(n.op==="lambda"){
-   if(showBody){
-     box.classList.add("function-overview");
-     const summary=make("div","body-outline");
-     summary.append(make("span","outline-label","本体"),outline(n.inputs[0]));
-     box.append(summary);
-   }
+   box.classList.add("function-overview");
+   const summary=make("div","body-outline");
+   summary.append(make("span","outline-label","本体"),outline(n.inputs[0]));
+   box.append(summary);
    box.append(button("open-room","中を編集",()=>go(id)));
  }
  if(n.op==="apply"){
@@ -354,7 +354,7 @@ function render(){
  $("localGoal").textContent="作る型　"+labelType(room()?assessment.returns.get(room()):puzzles[level].type);
  $("wrap").hidden=!R.freeInputs(graph,body()).length;palette();
  const field=$("field");field.replaceChildren();field.ondragover=null;field.ondrop=null;
- if(body())field.append(drawShape(body(),true));
+ if(body())field.append(drawShape(body()));
  else{
    const d={kind:"body",room:room()};
    field.append(placementHole(d,room()?"関数の本体に図形を置く":"編集領域に図形を置く"));dropEvents(field,()=>d);
