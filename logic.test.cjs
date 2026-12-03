@@ -530,7 +530,11 @@ test("dependent application checks the individual, including computed arguments"
   assert.equal(inspect(specialized,p.type,null,mixed).ok,true);
   const partial=check(["apply","h",null]);
   assert.equal(partial.holes,1);assert.equal(partial.error,undefined);
+  assert.equal(Kata.sequent(p),"a : D, b : D, h : (x : D) → P(x) ⊢ P(b)");
   assert.equal(Kata.sequent(p,true),"a : D, b : D, ∀x : D. P(x) ⊢ P(b)");
+  const dep=p.assumptions[2].type;
+  assert.equal(Kata.show({tag:"arr",a:dep,b:dep}),"((x : D) → P(x)) → (x : D) → P(x)");
+  assert.equal(Kata.show(puzzles[52].type),"∀X. X → X");
 });
 test("witnesses and equality must refer to the right individuals",()=>{
   const check=(id,t)=>{const p=puzzles[id];return inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);};
@@ -548,7 +552,7 @@ test("induction checks zero and the successor of the same individual",()=>{
   const part=check(["induction",null,"step"]);
   assert.equal(part.holes,1);assert.equal(part.error,undefined);
   assert.equal(Kata.show(part.ports.get("t0")[0]),"P(0)");
-  assert.equal(Kata.show(part.ports.get("t0")[1]),"∀n : ℕ. P(n) → P(S(n))");
+  assert.equal(Kata.show(part.ports.get("t0")[1]),"(n : ℕ) → P(n) → P(S(n))");
 });
 test("chapter membership and logic reading cover the curriculum",()=>{
   const [propositional,secondOrder,predicate,arithmetic]=Kata.parts;

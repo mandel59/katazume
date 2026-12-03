@@ -133,7 +133,7 @@
       lesson(48,"行き先を変えて包み直す",[h("p",packageOf(A)),f],packageOf(B),["unpack","pack","lambda","pair","fst","snd","apply"],"包みの値を利用し、今度は B を取り出せる包みを作ろう。","p を開くと、対の第2成分は隠れた型から A を返す関数です。その後に f をつなげば、第1成分を再び包めます。")
     ]},
     {name:"多相関数の使い方と作り方",summary:"多相の値を必要な型で使い、次にどの型でも働く式を作る。最後は包みの中で型を選ぶ。",meaning:"∀X. P(X) は任意の型 T で P(T) の証拠を与えます。逆に、任意に選んだ型で同じ証明が成り立てば、全称型の値を作れます。",lessons:[
-      lesson(49,"結果の型を選ぶ",[h("run",runner),f],B,["inst","apply"],"run は結果の型を選べます。B を返す処理を渡して B を得よう。","「型を具体化」の中に run を置きます。できた関数に f を渡すと、結果の型が B に決まります。"),
+      lesson(49,"結果の型を選ぶ",[h("run",runner),f],B,["inst","apply"],"∀X は型 X を選べるという意味です。「型を具体化」で run の結果型を B にして、処理 f を渡そう。","「型を具体化」の中に run を置きます。できた関数に f を渡すと、結果の型が B に決まります。"),
       lesson(50,"同じ値を二つの型で使う",[h("run",runner),f,h("g",arr(A,C))],prod(B,C),["inst","apply","pair"],"run に異なる処理を渡して、B と C を対にしよう。","対の両側で run を具体化し、一方には f、もう一方には g を渡します。"),
       lesson(51,"二つの処理から和を取り戻す",[h("s",choice)],plus,["inst","apply","lambda","inl","inr"],"s は二つの処理を受け取り、どちらかで結果を作ります。結果が A + B になる処理を渡そう。","s を具体化して二度適用します。最初の関数は A に左の印を、次の関数は B に右の印を付けます。"),
       lesson(52,"どの型の値もそのまま返す",[],all("X",x=>arr(x,x)),["poly","lambda"],"「型を抽象化」の中で、どの型 X に対しても X → X を作ろう。","型を抽象化する枠を置き、中に関数を置きます。その関数の本体で引数を返します。"),
@@ -141,8 +141,8 @@
       lesson(54,"包みの中で処理の型を選ぶ",[h("p",packageOf(A))],all("R",t=>arr(all("X",x=>arr(packageBody(x,A),t)),t)),["poly","lambda","unpack","inst","apply"],"隠れた型の値を扱える処理を受け取り、p の中身を渡そう。結果の型は呼び手が選びます。","型を抽象化し、処理を引数として受け取ります。p を開いた中でその処理を具体化し、中身の対を渡します。")
     ]}
   ]},{name:"述語論理",summary:"個体を選ぶと、その個体についての証拠が必要になります。D は個体の型、P(a) は a についての命題です。",chapters:[
-    {name:"個体を選んで適用する",summary:"個体を渡したとき、返り値の型がどう変わるかを確かめる。",meaning:"∀x : D. P(x) に個体 b を与えると P(b) の証拠が得られます。",lessons:[
-      lesson(55,"どの個体について示すか",[da,db,h("h",every("x",D,P))],P(cb),["apply"],"a と b はどちらも型 D です。h に個体を渡して P(b) を作ろう。","適用の関数に h を置きます。a を渡すと P(a)、b を渡すと P(b) になります。"),
+    {name:"個体を選んで適用する",summary:"個体を渡したとき、返り値の型がどう変わるかを確かめる。",meaning:"「すべての個体 x : D について P(x)」の証拠が、盤面の関数 (x : D) → P(x) です。b に適用すると P(b) が得られます。",lessons:[
+      lesson(55,"どの個体について示すか",[da,db,h("h",every("x",D,P))],P(cb),["apply"],"(x : D) → P(x) は、個体 x を受け取る関数の型です。「適用」で a か b を h に渡して P(b) を作ろう。","適用の関数に h を置きます。a を渡すと P(a)、b を渡すと P(b) になります。"),
       lesson(56,"同じ個体で証拠をつなぐ",[da,h("p",P(ca)),h("h",implication())],Q(ca),["apply"],"手元の証拠 p を使えるように、h の個体を選ぼう。","h に a を渡すと P(a) → Q(a) が得られます。その関数に p を渡します。"),
       lesson(57,"任意の個体で対を作る",[h("h",every("x",D,P)),h("g",every("x",D,Q))],every("x",D,x=>prod(P(x),Q(x))),["lambda","pair","apply"],"どの個体が届いても、その個体についての二つの証拠を返そう。","関数の中で h と g に同じ引数を渡し、結果を対にします。")
     ]},
@@ -202,7 +202,12 @@
       return t.name==="="?args.join(" = "):t.name+"("+args.join(", ")+")";
     }
     if(indexedBinder(t)){
-      const text=(t.tag==="pi"?"∀":"∃")+t.param.name+" : "+show(t.domain)+". "+show(t.body,0,logical);
+      const binder=t.param.name+" : "+show(t.domain,0,logical);
+      if(t.tag==="pi"&&!logical){
+        const text="("+binder+") → "+show(t.body);
+        return ctx>1?"("+text+")":text;
+      }
+      const text=(t.tag==="pi"?"∀":"∃")+binder+". "+show(t.body,0,logical);
       return ctx>0?"("+text+")":text;
     }
     if(quantified(t)){
@@ -476,7 +481,7 @@
               if(step.tag!=="pi"||prune(step.body).tag!=="arr")return false;
               goal={...step,body:prune(step.body).a};unify(result,goal);
             }
-            if(goal.tag!=="pi"||goal.domain!==Nat)throw Error("帰納法の目標には ∀n : ℕ の型が必要です。");
+            if(goal.tag!=="pi"||goal.domain!==Nat)throw Error("帰納法の目標には、自然数を受け取る依存関数の型 (n : ℕ) → P(n) が必要です。");
             unify(a,instantiate(goal.body,goal.param,zero));
             unify(b,{...goal,body:arr(goal.body,instantiate(goal.body,goal.param,succ(goal.param)))});
             return true;
