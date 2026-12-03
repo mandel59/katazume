@@ -327,13 +327,29 @@ test("disjoint binders can both use a; nested binders keep distinct names",()=>{
   const params=new Map([l,r,inner].map(n=>[n.id,"A"]));
   g.nodes.push({id:"unused",op:"variable",scope:null,label:"a",inputs:[]});
   E.nameArguments(g,params,[]);
-  assert.deepEqual([l.label,r.label,inner.label],["a","a","x"]);
-  assert.equal(inspect(g,null).term,"⟨λa. a, λa. λx. a⟩");
+  assert.deepEqual([l.label,r.label,inner.label],["a","a","a′"]);
+  assert.equal(inspect(g,null).term,"⟨λa. a, λa. λa′. a⟩");
   E.nameArguments(g,params,[{label:"a",type:"A"}]);
-  assert.deepEqual([l.label,r.label,inner.label],["x","x","y"]);
+  assert.deepEqual([l.label,r.label,inner.label],["a′","a′","a′′"]);
   g.nodes.at(-1).scope=l.id;
   E.nameArguments(g,params,[]);
-  assert.deepEqual([l.label,r.label,inner.label],["x","a","x"]);
+  assert.deepEqual([l.label,r.label,inner.label],["a′","a","a′"]);
+});
+
+test("a workbench function keeps the B inferred from its body while editing it",()=>{
+  const g=proofTree(["lambda","x",["apply","m","x"]],[{label:"m"}]);
+  const fn=E.get(g,g.root),arg=g.nodes.find(n=>n.bind===fn.id);
+  g.root=null;
+  const assumptions=[{label:"m",type:{tag:"arr",a:"B",b:"⊥"}}];
+  for(const room of [fn.id,null,fn.id]){
+    const check=inspect(g,"A",room,assumptions);
+    assert.equal(Kata.show(check.params.get(fn.id)),"B");
+    assert.equal(Kata.show(check.labels.get(arg.id)),"B");
+    E.nameArguments(g,check.params,assumptions);
+    assert.equal(fn.label,"b");
+    E.nameArguments(g,check.params,[...assumptions,{label:"b",type:"B"}]);
+    assert.equal(fn.label,"b′");
+  }
 });
 
 test("case analysis requires a sum and two handlers with the same conclusion",()=>{

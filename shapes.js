@@ -30,7 +30,7 @@
    type=resolved(type);
    if(type==="⊤")return ["u"];
    if(type==="⊥")return ["z"];
-   if(typeof type==="string")return [type.toLowerCase(),"x","y","z"];
+   if(typeof type==="string")return [type.toLowerCase()];
    if(type?.tag==="sum")return ["s","t"];
    if(type?.tag==="prod")return ["p","q"];
    if(type?.tag==="arr")return resolved(type.b)==="⊥"?["n","m"]:["f","g","h"];

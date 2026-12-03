@@ -226,7 +226,18 @@
       const proved=[labels,ports,params,returns].map(map=>new Map(map));
       // Each scratch expression gets independent copies of free input types.
       const proofFree=new Map(freeTypes);
-      for(const n of graph.nodes.filter(n=>n.scope===previewScope&&!labels.has(n.id))){
+      // Inspect each detached tree from its root. Visiting a body on its own
+      // loses constraints between the binder and occurrences of its argument.
+      const attached=new Set(graph.nodes.flatMap(n=>n.inputs));
+      const scopes=[previewScope];
+      for(let scope=previewScope;scope;){
+        scope=nodes.get(scope)?.scope??null;
+        if(scopes.includes(scope))break;
+        scopes.push(scope);
+      }
+      const experiments=scopes.reverse().flatMap(scope=>graph.nodes.filter(n=>
+        n.scope===scope&&!attached.has(n.id)&&!labels.has(n.id)));
+      for(const n of experiments){
         freeTypes.clear();
         for(const [key,type] of proofFree)freeTypes.set(key,structuredClone(type));
         const env=new Map();
