@@ -12,10 +12,48 @@
    do{id="s"+(++g.serial);}while(get(g,id));
    return id;
  }
- function nameFor(g,level){
+ function availableName(used,candidates){
+   for(const name of candidates)if(!used.has(name))return name;
+   let i=1;
+   while(used.has(candidates[0]+i))i++;
+   return candidates[0]+i;
+ }
+ function provisionalName(g,level){
    const used=new Set([...g.nodes.map(n=>n.label),...puzzles[level].assumptions.map(h=>h.label)]);
-   for(const name of [...puzzles[level].names,"x","y","z","f","g","h"])if(!used.has(name))return name;
-   let i=1;while(used.has("x"+i))i++;return "x"+i;
+   return availableName(used,["x","y","z"]);
+ }
+ function resolved(type){
+   while(type?.tag==="var"&&type.link)type=type.link;
+   return type;
+ }
+ function argumentNames(type){
+   type=resolved(type);
+   if(type==="⊤")return ["u"];
+   if(type==="⊥")return ["z"];
+   if(typeof type==="string")return [type.toLowerCase()];
+   if(type?.tag==="sum")return ["s","t"];
+   if(type?.tag==="prod")return ["p","q"];
+   if(type?.tag==="arr")return resolved(type.b)==="⊥"?["n","m"]:["f","g","h"];
+   return null;
+ }
+ function nameArguments(g,params,assumptions){
+   const nodes=new Map(g.nodes.map(n=>[n.id,n]));
+   // Inference visits the proof in expression order, before the workbench.
+   const pending=new Map();
+   for(const [id,type] of params){
+     const candidates=argumentNames(type);
+     if(candidates)pending.set(id,candidates);
+   }
+   if(!pending.size)return false;
+   const used=new Set(assumptions.map(h=>h.label));
+   for(const n of g.nodes)if(n.label&&!pending.has(n.id))used.add(n.label);
+   let changed=false;
+   for(const [id,candidates] of pending){
+     const fn=nodes.get(id),label=availableName(used,candidates);
+     used.add(label);
+     if(fn.label!==label){fn.label=label;changed=true;}
+   }
+   return changed;
  }
  function create(g,op,room,extra={}){
    const n={id:freshId(g),op,scope:room,inputs:ops[op].ins.map(()=>null),...extra};
@@ -107,7 +145,7 @@
  function duplicate(g,original,id,room,level,renamed=new Map()){
    const n=get(original,id);
    const extra={};
-   if(n.op==="lambda")extra.label=nameFor(g,level);
+   if(n.op==="lambda")extra.label=provisionalName(g,level);
    if(n.op==="given")extra.given=n.given;
    if(n.op==="variable"){
      if(n.bind)extra.bind=renamed.get(n.bind)||n.bind;
@@ -156,7 +194,7 @@
        if(!puzzles[level].assumptions.some(h=>h.label===source.given))throw Error("この課題で使える変数を選んでください。");
        extra.given=source.given;
      }
-     if(source.op==="lambda"||(source.op==="variable"&&!source.bind))extra.label=nameFor(g,level);
+     if(source.op==="lambda"||(source.op==="variable"&&!source.bind))extra.label=provisionalName(g,level);
      id=create(g,source.op,room,extra).id;
    }
    if(d.kind==="body")R.setResult(g,room,id);
@@ -179,6 +217,6 @@
    }
    rehome(g,body,fn.id);fn.inputs[0]=body;R.setResult(g,room,fn.id);return fn.id;
  }
- host.Shapes={get,root,blank,starter,migrate,openBoard,tray,place,remove,wrap};
+ host.Shapes={get,root,nameArguments,blank,starter,migrate,openBoard,tray,place,remove,wrap};
 })(globalThis);
 

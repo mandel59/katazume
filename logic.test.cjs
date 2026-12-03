@@ -297,6 +297,30 @@ addedProofs.forEach((term,k)=>test("chapter proof · "+puzzles[k+10].name,()=>{
   const proof=inspect(g,lesson.type,null,lesson.assumptions);
   assert.equal(proof.ok,true,proof.error);
 }));
+test("case branch names follow the argument type even on an existing nested proof",()=>{
+  const lesson=puzzles[32],term=["cases","s",["lambda","x",["cases","x",
+    ["lambda","z",["inl","z"]],["lambda","f",["inr",["inl","f"]]]]],["lambda","y",["inr",["inr","y"]]]];
+  const g=proofTree(term,lesson.assumptions),check=()=>inspect(g,lesson.type,null,lesson.assumptions);
+  assert.equal(E.nameArguments(g,check().params,lesson.assumptions),true);
+  assert.equal(check().term,"case(s, λt. case(t, λa. inl(a), λb. inr(inl(b))), λc. inr(inr(c)))");
+  assert.equal(E.nameArguments(g,check().params,lesson.assumptions),false);
+  assert.equal(check().ok,true);
+});
+
+test("names follow inferred types for ordinary functions and late placement",()=>{
+  const level=38,lesson=puzzles[level],g=E.blank();
+  const check=()=>inspect(g,lesson.type,null,lesson.assumptions);
+  const outer=E.place(g,{op:"lambda"},bench(null),level);
+  assert.equal(E.nameArguments(g,check().params,lesson.assumptions),false);
+  assert.equal(E.get(g,outer).label,"x");
+  E.place(g,{id:outer},bodySlot(null),level);
+  E.nameArguments(g,check().params,lesson.assumptions);
+  assert.equal(E.get(g,outer).label,"n");
+  const sumPair=E.starter(0);
+  E.nameArguments(sumPair,inspect(sumPair,puzzles[0].type,null).params,[]);
+  assert.equal(E.get(sumPair,sumPair.root).label,"p");
+});
+
 test("case analysis requires a sum and two handlers with the same conclusion",()=>{
   const lesson=puzzles[16],check=term=>inspect(proofTree(term,lesson.assumptions),lesson.type,null,lesson.assumptions);
   assert.equal(check(["cases","s","g","f"]).ok,false);

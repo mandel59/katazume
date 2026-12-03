@@ -354,7 +354,10 @@ function palette(){
 }
 function render(){
  const open=R.freeInputs(graph,graph.root).length>0;
- assessment=inspect(graph,open?null:puzzles[level].type,room(),puzzles[level].assumptions);
+ const lesson=puzzles[level];
+ const analyze=()=>inspect(graph,open?null:lesson.type,room(),lesson.assumptions);
+ assessment=analyze();
+ if(S.nameArguments(graph,assessment.params,lesson.assumptions))assessment=analyze();
  nodeProblems.clear();
  for(const problem of [...assessment.problems,...assessment.scratchProblems]){
    if(problem.node&&!problem.draft&&!nodeProblems.has(problem.node))nodeProblems.set(problem.node,problem);
