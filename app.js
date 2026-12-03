@@ -213,10 +213,13 @@ function slotName(n,i){
  if(n.op==="apply")return i===0?"関数":"引数";
  return ops[n.op].ins[i];
 }
-function placementHole(destination,label,typeText){
+function placementHole(destination,label,type){
  const hole=targetButton(make("button","hole","＋"),destination);
  hole.type="button";hole.setAttribute("aria-label",label);
- if(typeText)hole.append(make("span","slot-type",typeText));
+ if(type!==undefined){
+   hole.dataset.kind=referenceKind(type);
+   hole.append(make("span","slot-type",labelType(type)));
+ }
  return hole;
 }
 function drawSlot(n,i){
@@ -228,23 +231,35 @@ function drawSlot(n,i){
  if(n.inputs[i])cell.append(drawShape(n.inputs[i]));
  else{
    const t=assessment.ports.get(n.id)?.[i];
-   cell.append(placementHole({kind:"slot",owner:n.id,i},labels[n.op]+"・"+title+"を置く",labelType(t)));
+   cell.append(placementHole({kind:"slot",owner:n.id,i},labels[n.op]+"・"+title+"を置く",t??null));
  }
  return cell;
 }
-function referenceParts(n){
+// Group by the outer type constructor. The printed type supplies its components and indices.
+const primitiveKinds={"⊤":"unit","⊥":"empty","ℕ":"natural",D:"individual",A:"A",B:"B",C:"C",R:"R"};
+function referenceKind(type){
+ while(type?.tag==="var"&&type.link)type=type.link;
+ if(!type||type.tag==="var")return "unknown";
+ if(typeof type==="string"){
+   return primitiveKinds[type]||"named";
+ }
+ if(type.tag==="indexed"){
+   if(type.name==="=")return "equality";
+   return ["P","Q","R"].includes(type.name)?"predicate-"+type.name:"predicate";
+ }
+ if(type.tag==="bound"||type.tag==="hidden")return "parameter";
+ return type.tag;
+}
+function drawReference(el,n,surface=el){
  const given=n.op==="given",name=given?n.given:nameOf(n);
  const type=given?puzzles[level].assumptions.find(h=>h.label===name)?.type:assessment.params.get(n.bind)??assessment.labels.get(n.id);
- const kind=type==="D"?"個体":type==="ℕ"?"自然数":labels.given;
- const role=given?kind:n.bind===n.scope?"引数":"外側の引数";
- return {name,role,type:labelType(type)};
-}
-function drawReference(el,n){
- const {name,role,type}=referenceParts(n);
- el.dataset.type=type;
- const icon=make("strong",n.op==="given"?"given-symbol":"var-symbol",name);
- icon.setAttribute("aria-hidden","true");
- el.append(icon,make("span","",role+" "+name),make("span","type",type));
+ const kind=referenceKind(type);
+ const origin=given?"given":n.bind===n.scope?"local":"outer";
+ const role=given?(kind==="individual"?"個体":kind==="natural"?"自然数":labels.given):origin==="local"?"引数":"外側の引数";
+ surface.dataset.kind=kind;
+ surface.dataset.origin=origin;
+ const badge=make("var","reference-badge",name);
+ el.replaceChildren(badge,make("span","reference-role",role),make("span","type",labelType(type)));
 }
 function lambdaIcon(n){
  const icon=make("span","","λ");
@@ -265,8 +280,7 @@ function outline(id,ancestors=new Set()){
  const piece=make("span","outline-piece "+n.op,nameOf(n));
  if(n.op==="lambda")piece.replaceChildren(lambdaIcon(n));
  if(n.op==="given"||n.op==="variable"){
-   const {name,role,type}=referenceParts(n);
-   piece.textContent=role+" "+name+" : "+type;
+   drawReference(piece,n);
  }
  if(n.inputs.length){
    ancestors.add(id);
@@ -278,15 +292,13 @@ function outline(id,ancestors=new Set()){
 }
 function drawShape(id){
  const n=lookup(id),atom=n.op==="given"||n.op==="variable"||n.op==="lambda"||n.op==="unit"||n.op==="zero";
- let appearance=atom?"atom":"frame";
- if(n.op==="variable")appearance+=n.bind===room()?" local":" outer";
+ const appearance=atom?"atom":"frame";
  const box=make("div","expr "+n.op+" "+appearance);box.dataset.id=id;
  const head=make("div","shape-head"),grip=sourceButton(button("grip","",()=>{}),{id});
  const name=nameOf(n);
  const reference=n.op==="given"||n.op==="variable";
  if(reference){
-   drawReference(grip,n);
-   box.dataset.type=grip.dataset.type;
+   drawReference(grip,n,box);
  }else{
    const icon=make("strong","");
    icon.append(n.op==="lambda"?lambdaIcon(n):mathText(glyphs[n.op]));
@@ -339,7 +351,7 @@ function palette(){
  const chain=R.ancestors(graph,room());
  $("arguments").hidden=!chain.length;$("values").replaceChildren();
  for(const n of chain){
-   const outer=n.id!==room(),b=sourceButton(button("value-source"+(outer?" outer":""),"",()=>{}),{op:"variable",bind:n.id});
+   const b=sourceButton(button("value-source","",()=>{}),{op:"variable",bind:n.id});
    drawReference(b,{op:"variable",bind:n.id,scope:room()});
    b.title="引数 "+n.label+" を置く";$("values").append(b);
  }
