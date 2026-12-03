@@ -83,7 +83,7 @@ function chooseLevel(){
    section.open=chapter.lessons.includes(level);
    const completed=chapter.lessons.filter(id=>memory.solved.includes(id)).length;
    summary.append(make("span","","第"+(index+1)+"章　"+chapter.name),make("small","",completed+" / "+chapter.lessons.length+" 問"));
-   section.append(summary,make("p","chapter-meaning",chapter.meaning));
+   section.append(summary,make("p","chapter-meaning",chapter.summary));
    chapter.lessons.forEach((id,j)=>row(section,puzzles[id].name,sequent(puzzles[id]),()=>selectLevel(id),
      String(j+1).padStart(2,"0"),memory.solved.includes(id)?"証明済み":id===level?"編集中":""));
    b.append(section);
@@ -93,11 +93,11 @@ $("levels").onclick=chooseLevel;
 $("help").onclick=()=>{
  const b=modal("遊び方");
  for(const [title,description] of [
-  ["仮定と目標","⊢ の左には使える仮定、右には作る型が並びます。仮定の図形は何度でも使えます。左辺が空の課題では、仮定なしで右辺の型の式を作ります。"],
+  ["仮定と目標","⊢ の左には使える仮定の名前と型、右には作る型が並びます。仮定の図形は何度でも使えます。左辺が空の課題では、仮定なしで右辺の型の式を作ります。"],
   ["図形を置く","図形を押してから、空欄を押します。空欄から先に選んでも、ドラッグして入れても構いません。編集領域に置いた一つの式が、その場所の結果です。作りかけの部品は作業台に置けます。"],
   ["関数を使う","関数はそのまま持ち運べます。適用の枠を置き、見出しに関数、内側に引数を入れると、その関数を呼ぶ式になります。二つの空欄は好きな順に埋められます。"],
-  ["和と場合分け","左の印と右の印で、どちらの証拠を持つか記録します。場合分けには和の値と二つの関数を置きます。左の関数は左側の証拠を、右の関数は右側の証拠を受け取り、同じ型の結論を返します。"],
-  ["真と偽","単位値 ⋆ は真 ⊤ の証拠です。空型の除去は、仮定や式から ⊥ が得られた場所で使えます。否定 ¬A は A から ⊥ を返す関数です。"],
+  ["和と場合分け","左の印と右の印で、左右どちらの型の値を持つか記録します。場合分けには和の値と二つの関数を置きます。左の関数は左側の値を、右の関数は右側の値を受け取り、同じ型の値を返します。"],
+  ["単位型と空型","単位型 1 の値は ⋆ です。空型 0 の式を空型の除去に入れると、目標の型の式が得られます。"],
   ["削除する","配置した図形を選ぶと、作業台に「削除」が現れます。押すとその図形を削除します。選んだ図形や枠をもう一度押すと選択を解除できます。削除は「元に戻す」で取り消せます。"],
   ["コピーする","配置した図形を選び、作業台に現れる「ここにコピー」を押すと複製が一つ増えます。図形を直接ドラッグしてもコピーできます。中身も複製され、コピーした変数は同じ引数を指します。引数の一覧からも繰り返し置けます。"],
   ["関数の中で組む","関数の「中を編集」で本体に入ります。この関数の引数は実線、外側の引数は二重線で表示します。階層名を押すと外に戻れます。"],

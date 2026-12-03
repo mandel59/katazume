@@ -213,7 +213,7 @@ test("corrects an old automatic first visit and keeps explicit or edited rooms",
 
 test("introductory sequents use their declared assumptions directly",()=>{
   const [one,choose,pair]=Kata.lessonOrder;
-  assert.deepEqual([one,choose,pair].map(i=>Kata.sequent(puzzles[i])),["A ⊢ A","A, B ⊢ A","A, B ⊢ A × B"]);
+  assert.deepEqual([one,choose,pair].map(i=>Kata.sequent(puzzles[i])),["a : A ⊢ A","a : A, b : B ⊢ A","a : A, b : B ⊢ A × B"]);
   assert.equal(new Set(Kata.lessonOrder).size,puzzles.length);
   for(const i of [one,choose,pair]){
     const p=puzzles[i],g=E.starter(i);
@@ -304,6 +304,12 @@ test("chapter membership and logic reading cover the curriculum",()=>{
   assert.deepEqual(Kata.chapters.map(c=>c.lessons.length),[6,5,5,6,6]);
   assert.equal(Kata.lessonOrder.length,puzzles.length);
   assert.deepEqual([...Kata.lessonOrder].sort((a,b)=>a-b),puzzles.map((_,i)=>i));
+  assert.equal(Kata.sequent(puzzles[22]),"a : A, n : A → 0 ⊢ 0");
+  assert.equal(Kata.sequent(puzzles[22],true),"A, ¬A ⊢ ⊥");
+  assert.equal(Kata.sequent(puzzles[24]),"a : A ⊢ (A → 0) → 0");
+  assert.equal(Kata.sequent(puzzles[24],true),"A ⊢ ¬¬A");
+  assert.equal(Kata.sequent(puzzles[20]),"a : A ⊢ A × 1");
+  assert.equal(Kata.sequent(puzzles[20],true),"A ⊢ A ∧ ⊤");
   assert.equal(Kata.sequent(puzzles[27],true),"¬A, ¬B ⊢ ¬(A ∨ B)");
   assert.equal(Kata.sequent(puzzles[26],true),"A ∧ (B ∨ C) ⊢ A ∧ B ∨ A ∧ C");
 });

@@ -16,7 +16,7 @@
   const a={label:"a",type:A},b={label:"b",type:B};
   const introductions=[
     {name:"仮定を使う",assumptions:[a],type:A,tools:[],
-     brief:"⊢ の左は使える仮定、右は作る型です。A の図形を編集領域に置こう。",
+     brief:"⊢ の左は使える仮定、右は作る型です。a : A は「a の型は A」という意味です。a を編集領域に置こう。",
      hint:"「使える仮定」の a を選んで、編集領域を押します。"},
     {name:"仮定を選ぶ",assumptions:[a,b],type:A,tools:[],
      brief:"A と B が使えます。目標の型に合う図形を一つ選ぼう。",
@@ -36,50 +36,50 @@
     return puzzles.push({name,assumptions,type,tools,brief,hint,names:["x","y","z"]})-1;
   }
   const chapters=[
-    {name:"仮定と連言",meaning:"A ∧ B の証拠は、A の証拠と B の証拠を収めた対。",lessons:[
+    {name:"仮定と対",summary:"値を対にまとめ、射影で成分を取り出す。",meaning:"A ∧ B の証拠は、A の証拠と B の証拠を収めた対。",lessons:[
       ...introIds,
-      lesson("対から一つ目を取り出す",[p],A,["fst"],"対の証拠から A を取り出そう。","第1射影の枠に、仮定 p を入れます。"),
+      lesson("対から一つ目を取り出す",[p],A,["fst"],"対 p から型 A の値を取り出そう。","第1射影の枠に、仮定 p を入れます。"),
       lesson("対から二つ目を取り出す",[p],B,["fst","snd"],"同じ対を使って、今度は B を取り出そう。","第2射影は、対の第2成分を返します。"),
-      lesson("一つの仮定を二度使う",[a],prod(A,A),["pair"],"同じ証拠を二度使い、対を作ろう。","a を対に入れてコピーするか、仮定からもう一度 a を置きます。")
+      lesson("一つの仮定を二度使う",[a],prod(A,A),["pair"],"同じ値を二度使い、対を作ろう。","a を対に入れてコピーするか、仮定からもう一度 a を置きます。")
     ]},
-    {name:"含意と関数",meaning:"A → B の証拠は、A の証拠を受け取って B の証拠を返す関数。",lessons:[
+    {name:"関数",summary:"引数から本体を組み立て、関数を別の値に適用する。",meaning:"A → B の証拠は、A の証拠を受け取って B の証拠を返す関数。",lessons:[
       1,
-      lesson("含意を使う",[f,a],B,["apply"],"A から B を導く方法を、手元の A に使おう。","適用の関数に f、引数に a を置きます。"),
+      lesson("関数を適用する",[f,a],B,["apply"],"関数 f に a を渡して、型 B の値を作ろう。","適用の関数に f、引数に a を置きます。"),
       2,5,6
     ]},
-    {name:"選言と場合分け",meaning:"A ∨ B の証拠は、どちらの証拠を持つかを印で区別した和型 A + B の値。",lessons:[
-      lesson("左の印をつける",[a],plus,["inl"],"A の証拠を、A または B の証拠にしよう。","左の印の中に a を入れます。右側の証拠は不要です。"),
-      lesson("右の印をつける",[b],plus,["inr"],"今度は B の証拠から同じ選言を作ろう。","右の印の中に b を入れます。"),
-      lesson("どちらでも同じ結論",[s,h("f",arr(A,C)),h("g",arr(B,C))],C,["cases"],"届いた印に応じて、それぞれの方法で C を作ろう。","場合分けに s を置きます。「左なら」に f、「右なら」に g を置くと、どちらも C を返します。"),
+    {name:"和型と場合分け",summary:"和の値に印をつけ、場合分けで左右の値を取り出す。",meaning:"A ∨ B の証拠は、どちらの証拠を持つかを印で区別した和型 A + B の値。",lessons:[
+      lesson("左の印をつける",[a],plus,["inl"],"a に左の印をつけて、型 A + B の値を作ろう。","左の印の中に a を入れます。"),
+      lesson("右の印をつける",[b],plus,["inr"],"今度は b に右の印をつけて、同じ型 A + B の値を作ろう。","右の印の中に b を入れます。"),
+      lesson("どちらでも同じ型",[s,h("f",arr(A,C)),h("g",arr(B,C))],C,["cases"],"届いた印に応じて、それぞれの方法で C を作ろう。","場合分けに s を置きます。「左なら」に f、「右なら」に g を置くと、どちらも C を返します。"),
       lesson("同じ型の二つの入口",[h("s",sum(A,A))],A,["cases","lambda"],"どちらの印の中にも A があります。印を外して取り出そう。","各場合を扱う関数を置き、その中で受け取った引数を返します。片方の関数をコピーしても解けます。"),
-      lesson("選言の交換",[s],sum(B,A),["cases","lambda","inl","inr"],"証拠を保ったまま、左右の印を入れ替えよう。","左の場合は A に右の印、右の場合は B に左の印をつけます。")
+      lesson("和の左右を交換する",[s],sum(B,A),["cases","lambda","inl","inr"],"中の値を保ったまま、左右の印を入れ替えよう。","左の場合は A に右の印、右の場合は B に左の印をつけます。")
     ]},
-    {name:"真・偽と否定",meaning:"真 ⊤ には証拠 ⋆ が一つある。偽 ⊥ は空型。¬A は A → ⊥ を表す。",lessons:[
-      lesson("真の証拠",[],top,["unit"],"仮定を使わず、真の証拠を一つ置こう。","単位値 ⋆ を編集領域に置きます。"),
-      lesson("真を添える",[a],prod(A,top),["pair","unit"],"与えられた A に、真の証拠を添えよう。","対の第1成分に a、第2成分に ⋆ を置きます。"),
-      lesson("空の型を使う",[h("z",bottom)],A,["absurd"],"⊥ を仮定した場合に、A を結論として導こう。","空型の除去に z を置きます。⊥ には受け取る値がなく、場合分けの枝はゼロ個です。"),
-      lesson("否定を使う",[a,na],bottom,["apply"],"A と ¬A の証拠を使って矛盾を示そう。","¬A は A → ⊥ です。n を a に適用します。"),
-      lesson("矛盾から結論へ",[a,na],B,["apply","absurd"],"まず矛盾を導き、そこから B を得よう。","n(a) を空型の除去の中に置きます。"),
-      lesson("二重否定を作る",[a],neg(neg(A)),["lambda","apply"],"A の証拠があれば、その否定を仮定すると矛盾することを示そう。","関数を置くと、受け取る引数の型は ¬A です。その引数を a に適用します。")
+    {name:"単位型と空型",summary:"単位型 1 と空型 0 を使い、空型を返す関数を組み立てる。",meaning:"型 1 は真 ⊤、型 0 は偽 ⊥ に対応します。A → 0 の関数は、否定 ¬A の証拠です。",lessons:[
+      lesson("単位値を置く",[],top,["unit"],"型 1 の値は ⋆ だけです。編集領域に置いてみよう。","単位値 ⋆ を編集領域に置きます。"),
+      lesson("単位値を添える",[a],prod(A,top),["pair","unit"],"a と単位値 ⋆ で、型 A × 1 の対を作ろう。","対の第1成分に a、第2成分に ⋆ を置きます。"),
+      lesson("空の型を使う",[h("z",bottom)],A,["absurd"],"型 0 の仮定 z から、型 A の式を作ろう。","空型の除去に z を置きます。空型 0 には値がなく、場合分けの枝はゼロ個です。"),
+      lesson("空型を返す関数を使う",[a,na],bottom,["apply"],"a と関数 n を使って、型 0 の式を作ろう。","n の型は A → 0 です。引数に a を渡します。"),
+      lesson("空型を経由する",[a,na],B,["apply","absurd"],"まず型 0 の式を作り、空型の除去で型 B の式を作ろう。","n(a) を空型の除去の中に置きます。"),
+      lesson("関数を引数に取る",[a],neg(neg(A)),["lambda","apply"],"a を使って、型 A → 0 の関数を受け取り 0 を返す関数を作ろう。","関数を置くと、受け取る引数の型は A → 0 です。その引数を a に適用します。")
     ]},
-    {name:"証明を組み合わせる",meaning:"目標の形から作り方を、仮定の形から使い方を選んで組み合わせる。",lessons:[
+    {name:"証明を組み合わせる",summary:"対、和、関数を組み合わせて目標の型を作る。",meaning:"目標の形から作り方を、仮定の形から使い方を選んで組み合わせる。",lessons:[
       0,3,4,
-      lesson("対偶を作る",[f,nb],neg(A),["lambda","apply"],"B を否定できるとき、A も否定できることを示そう。","A を受け取る関数の中で f を使い、得た B に m を適用します。"),
-      lesson("選言に対を分配する",[h("p",prod(A,sum(B,C)))],sum(prod(A,B),prod(A,C)),["fst","snd","cases","lambda","pair","inl","inr"],"共通の A と、B または C の証拠を組み替えよう。","p の第2成分で場合分けします。各枝で第1成分と引数を対にし、元の側の印をつけます。"),
-      lesson("選言の否定",[na,nb],neg(plus),["lambda","cases"],"両方の候補を否定できるなら、その選言も否定できることを示そう。","A + B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも ⊥ を返します。")
+      lesson("空型まで関数をつなぐ",[f,nb],neg(A),["lambda","apply"],"f : A → B と m : B → 0 を使って、A → 0 の関数を作ろう。","A を受け取る関数の中で f を使い、得た B に m を適用します。"),
+      lesson("和の両側に対を作る",[h("p",prod(A,sum(B,C)))],sum(prod(A,B),prod(A,C)),["fst","snd","cases","lambda","pair","inl","inr"],"対の第1成分を、和の左右どちらの枝でも使おう。","p の第2成分で場合分けします。各枝で第1成分と引数を対にし、元の側の印をつけます。"),
+      lesson("和から空型への関数",[na,nb],neg(plus),["lambda","cases"],"どちらの印を受け取っても 0 を返す関数を作ろう。","A + B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも 0 を返します。")
     ]}
   ];
   const lessonOrder=chapters.flatMap(ch=>ch.lessons);
   function sequent(p,logical=false){
-    const left=p.assumptions.map(h=>show(h.type,0,logical)).join(", ");
+    const left=p.assumptions.map(h=>logical?show(h.type,0,true):h.label+" : "+show(h.type)).join(", ");
     return (left?left+" ":"")+"⊢ "+show(p.type,0,logical);
   }
   const ops = {
-    inl:{name:"左の印",glyph:"ι₁",ins:["左の証拠"]},
-    inr:{name:"右の印",glyph:"ι₂",ins:["右の証拠"]},
+    inl:{name:"左の印",glyph:"ι₁",ins:["左の値"]},
+    inr:{name:"右の印",glyph:"ι₂",ins:["右の値"]},
     cases:{name:"場合分け",glyph:"⋔",ins:["調べる値","左なら","右なら"]},
     unit:{name:"単位値",glyph:"⋆",ins:[]},
-    absurd:{name:"空型の除去",glyph:"⊥",ins:["矛盾の証拠"]},
+    absurd:{name:"空型の除去",glyph:"absurd",ins:["型 0 の式"]},
     given:{name:"仮定",glyph:"◇",ins:[],tone:"mint",desc:"この課題で使える仮定"},
     variable:{name:"変数",glyph:"x",ins:[],tone:"mint",desc:"自由変数を置いてから、後で関数の引数にする"},
     lambda:{name:"関数モジュール",glyph:"λ",ins:["本体"],tone:"lilac",desc:"引数を取る関数をつくる"},
@@ -89,10 +89,12 @@
     snd:{name:"右射影",glyph:"π₂",ins:["対"],tone:"blue",desc:"対の右の値を取り出す"}
   };
   function show(t,ctx=0,logical=false){
+    if(!logical&&t===top)return "1";
+    if(!logical&&t===bottom)return "0";
     if(typeof t==="string")return t;
     if(t.tag==="var")return t.link?show(t.link,ctx,logical):"？";
     let tail=t.b;while(tail?.tag==="var"&&tail.link)tail=tail.link;
-    if(t.tag==="arr"&&tail===bottom)return "¬"+show(t.a,4,logical);
+    if(logical&&t.tag==="arr"&&tail===bottom)return "¬"+show(t.a,4,logical);
     const p=t.tag==="arr"?1:t.tag==="sum"?2:3;
     const symbol=t.tag==="arr"?" → ":t.tag==="sum"?(logical?" ∨ ":" + "):(logical?" ∧ ":" × ");
     const s=show(t.a,p+1,logical)+symbol+show(t.b,p===1?p:p+1,logical);
