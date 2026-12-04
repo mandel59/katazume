@@ -37,6 +37,7 @@ i.greek{display:inline;font-style:italic}.glyph{display:inline-grid;place-items:
 .cells{display:flex;gap:8px;align-items:stretch;min-width:0}.cell{display:flex;flex-direction:column;align-items:stretch;justify-content:center;min-width:0;gap:4px}.cell-caption{font-size:11px;color:#625769;padding-left:3px}.cells>.cell{flex:1}
 .hole{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;color:#746681;font-size:13px;min-height:45px;min-width:70px;padding:7px 12px;background:#ffffffb8;border:1.5px dashed #b3a4bb;border-radius:9px}.copy-hole{border-style:double;border-width:3px}.hole .slot-type{font:17px Georgia,serif}
 :where(#field,.guide-diagram)>.pair{width:min(100%,465px)}
+.bench-parts .pair>.cells>.cell{flex-basis:auto}
 .expr.pair:has(.function-overview){width:min(100%,60rem);grid-template-columns:minmax(0,1fr)}
 .expr.pair:has(.function-overview)>.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
 #field>.frame>.cells>.cell>.hole{min-height:62px}
