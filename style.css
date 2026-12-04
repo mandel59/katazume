@@ -148,7 +148,7 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 .cell .body-outline{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start}
 
 /* The guide scrolls one illustrated page while its navigation stays in reach. */
-#modal:has(.guide){max-width:min(570px,calc(100% - 24px));height:min(550px,calc(100dvh - 32px))}
+#modal:has(.guide){max-width:min(720px,calc(100% - 16px));height:min(640px,calc(100dvh - 24px));max-height:calc(100dvh - 24px)}
 #dialogBody:has(>.guide){overflow:hidden;display:grid}
 .guide{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
 .guide-page{overflow:auto;overscroll-behavior:contain;min-height:0;min-width:0;padding:8px 5px 12px}
