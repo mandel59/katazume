@@ -76,13 +76,13 @@
       lesson(17,"fold-same-sum","同じ型の二つの入口",[h("s",sum(A,A))],A,["cases","lambda"],"どちらのタグがついていても、中の値の型は A です。場合分けで取り出そう。","各場合を扱う関数を置き、その中で受け取った引数を返します。片方の関数をコピーしても解けます。"),
       lesson(18,"swap-sum","和の左右を交換する",[s],sum(B,A),["cases","lambda","inl","inr"],"中の値を保ったまま、左右タグを入れ替えよう。","左の枝では A の値を右タグに、右の枝では B の値を左タグに入れます。")
     ]},
-    {name:"単位型と空型",summary:"単位値を作り、空型から結果を取り出す。最後は、矛盾に至る枝を空型の除去で閉じる。",meaning:"型 1 は真 ⊤、型 0 は偽 ⊥ に対応します。矛盾を導いた枝では、空型の除去によって他の枝と同じ結論が得られます。",lessons:[
+    {name:"単位型と空型",summary:"単位値を作り、空型から結果を取り出す。最後は、矛盾に至る枝を空型の除去で閉じる。",meaning:"型 1 は真 ⊤、型 ∅ は偽 ⊥ に対応します。矛盾を導いた枝では、空型の除去によって他の枝と同じ結論が得られます。",lessons:[
       lesson(19,"unit","単位値を置く",[],top,["unit"],"型 1 の値は ⋆ だけです。編集領域に置いてみよう。","単位値 ⋆ を編集領域に置きます。"),
       lesson(20,"pair-with-unit","単位値を添える",[a],prod(A,top),["pair","unit"],"a と単位値 ⋆ で、型 A × 1 の対を作ろう。","対の1つ目に a、2つ目に ⋆ を置きます。"),
-      lesson(21,"eliminate-empty","空の型を使う",[h("z",bottom)],A,["absurd"],"型 0 の変数 z から、型 A の式を作ろう。","空型の除去に z を置きます。空型 0 には値がなく、場合分けの枝はゼロ個です。"),
-      lesson(22,"apply-negation","空型を返す関数を使う",[a,na],bottom,["apply"],"a と関数 n を使って、型 0 の式を作ろう。","n の型は A → 0 です。引数に a を渡します。"),
-      lesson(23,"through-empty","空型を経由する",[a,na],B,["apply","absurd"],"まず型 0 の式を作り、空型の除去で型 B の式を作ろう。","n(a) を空型の除去の中に置きます。"),
-      lesson(35,"close-empty-branch","空型に至る枝を閉じる",[s,h("p",prod(neg(A),arr(B,C)))],C,["cases","lambda","fst","snd","apply","absurd"],"対 p の中の関数は片方が 0、もう片方が C を返します。両方の枝を C に揃えよう。","右の枝は p の2つ目で処理できます。左の枝で1つ目を適用したら、型 0 の式を空型の除去に入れます。")
+      lesson(21,"eliminate-empty","空の型を使う",[h("z",bottom)],A,["absurd"],"型 ∅ の変数 z から、型 A の式を作ろう。","空型の除去に z を置きます。空型 ∅ には値がなく、場合分けの枝はゼロ個です。"),
+      lesson(22,"apply-negation","空型を返す関数を使う",[a,na],bottom,["apply"],"a と関数 n を使って、型 ∅ の式を作ろう。","n の型は A → ∅ です。引数に a を渡します。"),
+      lesson(23,"through-empty","空型を経由する",[a,na],B,["apply","absurd"],"まず型 ∅ の式を作り、空型の除去で型 B の式を作ろう。","n(a) を空型の除去の中に置きます。"),
+      lesson(35,"close-empty-branch","空型に至る枝を閉じる",[s,h("p",prod(neg(A),arr(B,C)))],C,["cases","lambda","fst","snd","apply","absurd"],"対 p の中の関数は片方が ∅、もう片方が C を返します。両方の枝を C に揃えよう。","右の枝は p の2つ目で処理できます。左の枝で1つ目を適用したら、型 ∅ の式を空型の除去に入れます。")
     ]},
     {name:"対と関数の組み替え",summary:"引数を再利用し、対で受け取る関数と順に受け取る関数を行き来する。",meaning:"A ∧ B → C と A → (B → C) は互いに変換できます。引数をどう受け渡すかは、証明の組み立て方に対応します。",lessons:[
       0,
@@ -100,23 +100,23 @@
       lesson(32,"reassociate-sum","三つの行き先を組み替える",[h("s",sum(plus,C))],sum(A,sum(B,C)),["cases","lambda","inl","inr"],"二重のタグが表す A、B、C の行き先を保ったまま、和の括り方を変えよう。","外側が左なら、中身はまだ A + B です。もう一度場合分けし、B と C はどちらも結果の右側に入れます。"),
       lesson(33,"function-from-branches","枝から関数を返す",[s],arr(C,sum(prod(A,C),prod(B,C))),["cases","lambda","pair","inl","inr"],"どちらの枝でも、あとから受け取る C と枝の中の値を対にしよう。","場合分けの各枝から C を受け取る関数を返せます。その本体では枝の引数と自分の引数を両方使えます。")
     ]},
-    {name:"否定を組み立てる",summary:"空型を返す関数を組み、和の否定を成分ごとの否定に分け、最後に二重否定を導入する。",meaning:"¬A は A → 0 に対応します。否定を示すときは、A の証拠を受け取って矛盾へ導く関数を作ります。",lessons:[
-      lesson(25,"compose-negation","空型まで関数をつなぐ",[f,nb],neg(A),["lambda","apply"],"f : A → B と m : B → 0 を使って、A → 0 の関数を作ろう。","A を受け取る関数の中で f を使い、得た B に m を適用します。"),
-      lesson(27,"negate-sum","和から空型への関数",[na,nb],neg(plus),["lambda","cases"],"どちらのタグを受け取っても 0 を返す関数を作ろう。","A + B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも 0 を返します。"),
-      lesson(36,"split-negation","和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"和から 0 を返す一つの関数を、左右それぞれから 0 を返す二つの関数に変えよう。","各関数の引数にタグをつけると n が使えます。二つの関数を対にします。"),
-      lesson(24,"introduce-double-negation","関数を引数に取る",[a],neg(neg(A)),["lambda","apply"],"a を使って、型 A → 0 の関数を受け取り 0 を返す関数を作ろう。","関数を置くと、受け取る引数の型は A → 0 です。その引数を a に適用します。")
+    {name:"否定を組み立てる",summary:"空型を返す関数を組み、和の否定を成分ごとの否定に分け、最後に二重否定を導入する。",meaning:"¬A は A → ∅ に対応します。否定を示すときは、A の証拠を受け取って矛盾へ導く関数を作ります。",lessons:[
+      lesson(25,"compose-negation","空型まで関数をつなぐ",[f,nb],neg(A),["lambda","apply"],"f : A → B と m : B → ∅ を使って、A → ∅ の関数を作ろう。","A を受け取る関数の中で f を使い、得た B に m を適用します。"),
+      lesson(27,"negate-sum","和から空型への関数",[na,nb],neg(plus),["lambda","cases"],"どちらのタグを受け取っても ∅ を返す関数を作ろう。","A + B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも ∅ を返します。"),
+      lesson(36,"split-negation","和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"和から ∅ を返す一つの関数を、左右それぞれから ∅ を返す二つの関数に変えよう。","各関数の引数にタグをつけると n が使えます。二つの関数を対にします。"),
+      lesson(24,"introduce-double-negation","関数を引数に取る",[a],neg(neg(A)),["lambda","apply"],"a を使って、型 A → ∅ の関数を受け取り ∅ を返す関数を作ろう。","関数を置くと、受け取る引数の型は A → ∅ です。その引数を a に適用します。")
     ]},
-    {name:"判定を使う",summary:"A の値か A → 0 の関数が与えられたとき、枝ごとに証明を組み立てる。",meaning:"判定は A ∨ ¬A の証拠です。判定できる命題 A には二重否定除去が使え、二つの判定から関数型の判定も作れます。",lessons:[
-      lesson(40,"decide-double-negation","判定を使って値を取り出す",[h("d",decision(A)),h("u",neg(neg(A)))],A,["cases","lambda","apply","absurd"],"d の判定と u を使って、型 A の値を取り出そう。","d の左の枝では引数を返せます。右の枝では引数を u に渡すと 0 が得られます。"),
-      lesson(41,"decide-negated-product","対が作れない理由を選ぶ",[h("n",neg(both)),h("d",decision(A))],sum(neg(A),neg(B)),["cases","lambda","apply","pair","inl","inr"],"A × B からは 0 が得られます。A と B のどちらから 0 を作れるか、タグを付けて返そう。","A がある枝で B を受け取れば、対を n に渡せます。もう一方の枝では A → 0 がすでにあります。"),
-      lesson(42,"decide-implication","関数を作れるか判定する",[h("d",decision(A)),h("e",decision(B))],decision(arr(A,B)),["cases","lambda","apply","absurd","inl","inr"],"A と B の判定から、A → B の判定を組み立てよう。","A → 0 がある枝では、A から 0 を経由して B を返せます。A がある枝で B → 0 が得られたら、仮に A → B を受け取ると何ができるでしょう。")
+    {name:"判定を使う",summary:"A の値か A → ∅ の関数が与えられたとき、枝ごとに証明を組み立てる。",meaning:"判定は A ∨ ¬A の証拠です。判定できる命題 A には二重否定除去が使え、二つの判定から関数型の判定も作れます。",lessons:[
+      lesson(40,"decide-double-negation","判定を使って値を取り出す",[h("d",decision(A)),h("u",neg(neg(A)))],A,["cases","lambda","apply","absurd"],"d の判定と u を使って、型 A の値を取り出そう。","d の左の枝では引数を返せます。右の枝では引数を u に渡すと ∅ が得られます。"),
+      lesson(41,"decide-negated-product","対が作れない理由を選ぶ",[h("n",neg(both)),h("d",decision(A))],sum(neg(A),neg(B)),["cases","lambda","apply","pair","inl","inr"],"A × B からは ∅ が得られます。A と B のどちらから ∅ を作れるか、タグを付けて返そう。","A がある枝で B を受け取れば、対を n に渡せます。もう一方の枝では A → ∅ がすでにあります。"),
+      lesson(42,"decide-implication","関数を作れるか判定する",[h("d",decision(A)),h("e",decision(B))],decision(arr(A,B)),["cases","lambda","apply","absurd","inl","inr"],"A と B の判定から、A → B の判定を組み立てよう。","A → ∅ がある枝では、A から ∅ を経由して B を返せます。A がある枝で B → ∅ が得られたら、仮に A → B を受け取ると何ができるでしょう。")
     ]},
     {name:"継続を渡す",summary:"A を受け取った後の処理を A → R として先に作り、(A → R) → R の関数に渡す。",meaning:"R が空型なら (A → R) → R は二重否定です。三重否定から始め、一般の結果型 R で同じ組み方を使い、最後に排中律の二重否定を示します。",lessons:[
-      lesson(37,"triple-negation","三重の関数をほどく",[h("t",neg(neg(neg(A))))],neg(A),["lambda","apply"],"A を受け取ったら、t に渡す関数をその場で組み立てよう。","t が求めるのは (A → 0) → 0 です。その関数の引数に、外側で受け取った A を渡します。"),
-      lesson(38,"map-double-negation","二重の関数越しに写す",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"f を使って、(A → 0) → 0 から (B → 0) → 0 を作ろう。","外側で B → 0 を受け取ります。これと f をつないで A → 0 を作れば、u に渡せます。"),
+      lesson(37,"triple-negation","三重の関数をほどく",[h("t",neg(neg(neg(A))))],neg(A),["lambda","apply"],"A を受け取ったら、t に渡す関数をその場で組み立てよう。","t が求めるのは (A → ∅) → ∅ です。その関数の引数に、外側で受け取った A を渡します。"),
+      lesson(38,"map-double-negation","二重の関数越しに写す",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"f を使って、(A → ∅) → ∅ から (B → ∅) → ∅ を作ろう。","外側で B → ∅ を受け取ります。これと f をつないで A → ∅ を作れば、u に渡せます。"),
       lesson(44,"flatten-continuation","二段の受け渡しを一段にする",[h("u",cont(cont(A)))],cont(A),["lambda","apply"],"A → R を受け取ったら、u に処理を渡して R を返そう。","u に渡す関数には (A → R) → R が届きます。そこで、外側で受け取った A → R が使えます。"),
       lesson(45,"pair-continuations","別々に届く二つの値を対にする",[h("u",cont(A)),h("v",cont(B))],cont(both),["lambda","apply","pair"],"A と B を受け取る処理を組み合わせ、対を待っている関数に渡そう。","u に渡す関数の中で v を使うと、さらに内側の関数では A と B の両方が見えます。"),
-      lesson(39,"double-negated-excluded-middle","二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A + (A → 0) を受け取ると 0 を返す関数から、型 0 の式を作ろう。","引数の関数に右タグで作った値を渡します。その中の A → 0 を作るには、同じ関数に今度は左タグで作った値を渡します。")
+      lesson(39,"double-negated-excluded-middle","二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A + (A → ∅) を受け取ると ∅ を返す関数から、型 ∅ の式を作ろう。","引数の関数に右タグで作った値を渡します。その中の A → ∅ を作るには、同じ関数に今度は左タグで作った値を渡します。")
     ]}
   ]},{name:"二階命題論理",summary:"命題そのものを量化します。型の側では、∃X は型を隠す包み、∀X はどの型でも使える値です。",chapters:[
     {name:"存在型の包み",summary:"存在型の包みを開いて中身を使い、自分で包みを作り、別の包みへ詰め直す。",meaning:"∃X. P(X) では命題 X 自体を量化します。型の側では、選んだ型とその型についての証拠を包み、開いた場所で中身を使います。",lessons:[
@@ -173,7 +173,7 @@
     inr:{name:"右タグ",glyph:"ι₂",ins:["右の値"]},
     cases:{name:"場合分け",glyph:"⋔",ins:["調べる値","左なら","右なら"]},
     unit:{name:"単位値",glyph:"⋆",ins:[]},
-    absurd:{name:"空型の除去",glyph:"0E",ins:["型 0 の式"]},
+    absurd:{name:"空型の除去",glyph:"∅E",ins:["型 ∅ の式"]},
     given:{name:"変数",glyph:"◇",ins:[],tone:"mint",desc:"この課題で使える変数"},
     variable:{name:"引数",glyph:"x",ins:[],tone:"mint",desc:"関数の引数を参照する"},
     lambda:{name:"関数モジュール",glyph:"λ",ins:["本体"],tone:"lilac",desc:"引数を取る関数をつくる"},
@@ -204,7 +204,7 @@
   function show(t,ctx=0,logical=false,names=new Map()){
     const render=(part,precedence=0,scope=names)=>show(part,precedence,logical,scope);
     if(!logical&&t===top)return "1";
-    if(!logical&&t===bottom)return "0";
+    if(!logical&&t===bottom)return "∅";
     if(typeof t==="string")return t;
     if(t.tag==="bound")return names.get(t.id)??t.name;
     if(t.tag==="hidden"||t.tag==="object")return t.name;

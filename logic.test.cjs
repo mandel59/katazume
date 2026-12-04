@@ -626,9 +626,9 @@ test("chapter membership and logic reading cover the curriculum",()=>{
   const ids=Kata.lessonOrder.map(i=>puzzles[i].id);
   assert.ok(ids.every(id=>typeof id==="string"&&id.length));
   assert.equal(new Set(ids).size,ids.length);
-  assert.equal(Kata.sequent(puzzles[22]),"a : A, n : A → 0 ⊢ 0");
+  assert.equal(Kata.sequent(puzzles[22]),"a : A, n : A → ∅ ⊢ ∅");
   assert.equal(Kata.sequent(puzzles[22],true),"A, ¬A ⊢ ⊥");
-  assert.equal(Kata.sequent(puzzles[24]),"a : A ⊢ (A → 0) → 0");
+  assert.equal(Kata.sequent(puzzles[24]),"a : A ⊢ (A → ∅) → ∅");
   assert.equal(Kata.sequent(puzzles[24],true),"A ⊢ ¬¬A");
   assert.equal(Kata.sequent(puzzles[20]),"a : A ⊢ A × 1");
   assert.equal(Kata.sequent(puzzles[20],true),"A ⊢ A ∧ ⊤");
