@@ -347,8 +347,8 @@ function slotName(n,i){
  if(n.op==="apply")return i===0?"関数":"引数";
  return ops[n.op].ins[i];
 }
-function placementHole(destination,label,type){
- const hole=targetButton(make("button","hole","＋"),destination);
+function holeButton(label,type){
+ const hole=make("button","hole","＋");
  hole.type="button";hole.setAttribute("aria-label",label);
  if(type!==undefined){
    hole.dataset.kind=referenceKind(type);
@@ -356,18 +356,19 @@ function placementHole(destination,label,type){
  }
  return hole;
 }
-function drawSlot(n,i){
- const cell=make("div","cell");
- const title=slotName(n,i),caption=make("span","cell-caption",title);
- const problem=nodeProblems.get(n.inputs[i]);
- if(problem?.edge?.dest===n.id&&problem.edge.i===i){cell.classList.add("mismatch");caption.textContent+=" · 型不一致";}
- cell.append(caption);
- if(n.inputs[i])cell.append(drawShape(n.inputs[i]));
- else{
-   const t=assessment.ports.get(n.id)?.[i];
-   cell.append(placementHole({kind:"slot",owner:n.id,i},labels[n.op]+"・"+title+"を置く",t??null));
- }
+function placementHole(destination,label,type){
+ return targetButton(holeButton(label,type),destination);
+}
+function shapeCell(title,content,mismatch=false){
+ const cell=make("div",mismatch?"cell mismatch":"cell");
+ cell.append(make("span","cell-caption",title+(mismatch?" · 型不一致":"")),content);
  return cell;
+}
+function drawSlot(n,i){
+ const title=slotName(n,i),child=n.inputs[i],edge=nodeProblems.get(child)?.edge;
+ const content=child?drawShape(child):placementHole({kind:"slot",owner:n.id,i},
+   labels[n.op]+"・"+title+"を置く",assessment.ports.get(n.id)?.[i]??null);
+ return shapeCell(title,content,edge?.dest===n.id&&edge.i===i);
 }
 // Group by the outer type constructor. The printed type supplies its components and indices.
 const primitiveKinds={"⊤":"unit","⊥":"empty","ℕ":"natural",D:"individual",A:"A",B:"B",C:"C",R:"R"};
@@ -392,13 +393,14 @@ const valueKinds={
 function referenceInfo(n){
  const given=n.op==="given",name=given?n.given:lookup(n.bind)?.label||"?";
  const type=given?puzzles[level].assumptions.find(h=>h.label===name)?.type:assessment.params.get(n.bind)??assessment.labels.get(n.id);
+ return referenceDetails(name,type,given?"given":n.bind===n.scope?"local":"outer");
+}
+function referenceDetails(name,type,origin){
  const kind=referenceKind(type);
- const origin=given?"given":n.bind===n.scope?"local":"outer";
  const role=valueKinds[kind]||(kind.startsWith("predicate")?"証拠":"値");
  return {name,type,kind,origin,role};
 }
-function drawReference(el,n,surface=el){
- const {name,type,kind,origin,role}=referenceInfo(n);
+function drawReference(el,{name,type,kind,origin,role},surface=el){
  surface.dataset.kind=kind;
  surface.dataset.origin=origin;
  const badge=make("var","reference-badge",name);
@@ -421,7 +423,7 @@ function outline(id,bodyPreview=false,ancestors=new Set()){
  const n=lookup(id);
  if(ancestors.has(id))return make("span","outline-hole","循環");
  const piece=make("span","outline-piece "+n.op);
- if(n.op==="given"||n.op==="variable")drawReference(piece,n);
+ if(n.op==="given"||n.op==="variable")drawReference(piece,referenceInfo(n));
  else if(n.op==="apply")piece.append(make("span","tool-label",labels.apply));
  else if(bodyPreview){
    const lambda=n.op==="lambda";
@@ -439,44 +441,50 @@ function outline(id,bodyPreview=false,ancestors=new Set()){
  markTypeProblem(piece,id);
  return piece;
 }
-function drawShape(id){
- const n=lookup(id),atom=n.op==="given"||n.op==="variable"||n.op==="lambda"||n.op==="unit"||n.op==="zero";
- const appearance=atom?"atom":"frame";
- const box=make("div","expr "+n.op+" "+appearance);box.dataset.id=id;
- const head=make("div","shape-head"),grip=sourceButton(button("grip","",()=>{}),{id});
- const name=nameOf(n);
- const reference=n.op==="given"||n.op==="variable";
+function shapeShell(n,type,grip,reference){
+ const atom=reference||n.op==="lambda"||n.op==="unit"||n.op==="zero";
+ const box=make("div","expr "+n.op+(atom?" atom":" frame"));
+ const head=make("div","shape-head");
  if(reference){
-   drawReference(grip,n,box);
+   drawReference(grip,reference,box);
  }else{
    const icon=make("strong","");
    icon.append(n.op==="lambda"?lambdaIcon(n):mathText(glyphs[n.op]));
    grip.append(icon,make("span","tool-label",labels[n.op]));
  }
- grip.title=name+" を移動またはコピー";head.append(grip);
- if(!reference)head.append(make("span","type",typeFormula(assessment.labels.get(id))));
+ head.append(grip);
+ if(!reference)head.append(make("span","type",typeFormula(type)));
+ box.append(head);
+ return {box,head};
+}
+function addFunctionBody(box,preview,editControl){
+ box.classList.add("function-overview");
+ const summary=make("div","body-outline");
+ const hasError=preview.matches(".node-error")||preview.querySelector(".node-error");
+ summary.append(make("span","outline-label",hasError?"本体に型エラー":"本体"),preview);
+ if(hasError)box.classList.add("body-error");
+ box.append(summary,editControl);
+}
+function drawShape(id){
+ const n=lookup(id),grip=sourceButton(make("button","grip"),{id});
+ grip.type="button";grip.title=nameOf(n)+" を移動またはコピー";
+ const reference=n.op==="given"||n.op==="variable"?referenceInfo(n):null;
+ const {box,head}=shapeShell(n,assessment.labels.get(id),grip,reference);
+ box.dataset.id=id;
  const typeArg=assessment.typeArguments.get(id);
  if(typeArg){
    const caption={unpack:"開いた型",pack:"隠す型",inst:"具体化する型",poly:"任意の型"}[n.op];
    const detail=make("small","type-argument",caption+" ");
    detail.append(typeFormula(typeArg));head.append(detail);
  }
- box.append(head);
  markTypeProblem(head,id);
  if(n.op==="lambda"){
-   box.classList.add("function-overview");
-   const summary=make("div","body-outline");
-   const preview=outline(n.inputs[0],true);
-   const hasError=preview.matches(".node-error")||preview.querySelector(".node-error");
-   summary.append(make("span","outline-label",hasError?"本体に型エラー":"本体"),preview);
-   if(hasError)box.classList.add("body-error");
-   box.append(summary);
-   box.append(button("open-room","本体を編集",()=>go(id)));
+   addFunctionBody(box,outline(n.inputs[0],true),button("open-room","本体を編集",()=>go(id)));
  }
  if(n.op==="cases"){
    const subject=make("div","case-subject"),branches=make("div","case-branches");
    subject.append(drawSlot(n,0));branches.append(drawSlot(n,1),drawSlot(n,2));box.append(subject,branches);
- }else if(!atom){
+ }else if(box.classList.contains("frame")){
    const cells=make("div","cells");n.inputs.forEach((_,i)=>cells.append(drawSlot(n,i)));box.append(cells);
  }
  // The entire silhouette can be picked up, including on a touchscreen.
@@ -492,14 +500,14 @@ function palette(){
  $("hypotheses").hidden=!lesson.assumptions.length;$("givens").replaceChildren();
  for(const h of lesson.assumptions){
    const b=sourceButton(button("value-source given","",()=>{}),{op:"given",given:h.label});
-   drawReference(b,{op:"given",given:h.label});
+   drawReference(b,referenceDetails(h.label,h.type,"given"));
    b.title=nameOf({op:"given",given:h.label})+" : "+show(h.type)+" を置く";$("givens").append(b);
  }
  const chain=R.ancestors(graph,room());
  $("arguments").hidden=!chain.length;$("values").replaceChildren();
  for(const n of chain){
    const b=sourceButton(button("value-source","",()=>{}),{op:"variable",bind:n.id});
-   drawReference(b,{op:"variable",bind:n.id,scope:room()});
+   drawReference(b,referenceInfo({op:"variable",bind:n.id,scope:room()}));
    b.title=nameOf({op:"variable",bind:n.id,scope:room()})+" を置く";$("values").append(b);
  }
  $("palette").replaceChildren();$("moreTools").replaceChildren();

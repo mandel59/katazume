@@ -1,11 +1,15 @@
 // Illustrated examples live inside the help dialog, independently of the current board.
 (() => {
-  function reference(name, type, kind = type, origin = "given") {
-    const token = make("span", "guide-value");
-    token.dataset.kind = kind;
-    token.dataset.origin = origin;
-    token.append(make("var", "reference-badge", name), formula(type));
-    return token;
+  function reference(name, type, origin = "given") {
+    const op = origin === "given" ? "given" : "variable";
+    return shapeShell({op}, type, make("span", "grip"), referenceDetails(name, type, origin)).box;
+  }
+
+  function sourceView(el, name, type, origin) {
+    el.classList.add("value-source");
+    if (origin === "given") el.classList.add("given");
+    drawReference(el, referenceDetails(name, type, origin));
+    return el;
   }
 
   function labeled(label, content) {
@@ -27,22 +31,72 @@
   }
 
   function frame(op, type, ...contents) {
-    const box = make("div", "guide-frame " + op);
-    const header = make("div", "guide-frame-head");
-    header.append(make("span", "glyph", glyphs[op]), make("b", "", labels[op]), formula(type));
-    const slots = make("div", "guide-slots");
-    contents.forEach((item, i) => slots.append(labeled(ops[op].ins[i], item)));
-    box.append(header, slots);
+    const {box} = shapeShell({op}, type, make("span", "grip"));
+    const slots = make("div", "cells");
+    contents.forEach((item, i) => slots.append(shapeCell(slotName({op}, i), item)));
+    box.append(slots);
     return box;
+  }
+
+  function benchExample() {
+    const bench = make("div", "bench");
+    const parts = make("div", "bench-parts");
+    const pair = frame("pair", "A × B", reference("a", "A"), reference("b", "B"));
+    pair.querySelector(".grip").classList.add("picked");
+    const add = make("span", "hole", "＋");
+    const copy = make("span", copyHole.className, copyHole.textContent);
+    const trash = make("span", trashHole.className);
+    trash.append(...Array.from(trashHole.childNodes, node => node.cloneNode(true)));
+    parts.append(pair, add, copy, trash);
+    bench.append(make("h2", "", "作業台"), parts);
+    return diagram(bench);
+  }
+
+  function boardExample(sourceLabel, source, content, crumbs) {
+    const library = make("div", "library");
+    library.append(make("h2", "", sourceLabel), source);
+    const work = make("div", "work");
+    if (crumbs) {
+      const bar = make("div", "workbar");
+      bar.append(crumbs);
+      work.append(bar);
+    }
+    const surface = make("div", "surface");
+    const head = make("div", "surface-head");
+    const goal = make("span", "", "作る型　");
+    goal.append(typeFormula("A"));
+    head.append(make("h2", "", "編集領域"), goal);
+    const field = make("div", crumbs ? "guide-field function-body" : "guide-field");
+    field.append(content);
+    surface.append(head, field);
+    work.append(surface);
+    const example = make("div", "guide-board");
+    example.append(library, work);
+    return example;
+  }
+
+  function functionExample() {
+    const crumbs = make("div", "crumbs");
+    const active = make("span", "crumb", lambdaIcon({label:"a"}));
+    active.setAttribute("aria-current", "location");
+    crumbs.append(make("span", "crumb", "証明全体"), make("span", "crumb-sep", "›"), active);
+    const {box} = shapeShell({op:"lambda", label:"a"}, {tag:"arr", a:"A", b:"A"}, make("span", "grip"));
+    addFunctionBody(box, outline(null), make("span", "open-room", "本体を編集"));
+    const source = sourceView(make("span"), "a", "A", "local");
+    return diagram(labeled("編集領域に置いた関数", box), boardExample("引数", source, reference("a", "A", "local"), crumbs));
   }
 
   function practice() {
     const box = diagram();
     const source = button("guide-source", "", () => choose(source));
-    source.append(reference("a", "A"));
+    sourceView(source, "a", "A", "given");
     source.setAttribute("aria-label", "変数 a、型 A");
-    const target = button("hole guide-target", "", () => choose(target));
-    target.setAttribute("aria-label", "編集領域の空欄、型 A");
+    const target = holeButton("編集領域の空欄、型 A", "A");
+    target.classList.add("guide-target");
+    target.onclick = () => choose(target);
+    const result = reference("a", "A");
+    const field = make("div");
+    field.append(target, result);
     const feedback = make("div", "guide-feedback");
     feedback.setAttribute("role", "status");
     const reset = button("guide-reset", "もう一度試す", () => { start(); source.focus(); });
@@ -54,7 +108,8 @@
       source.disabled = target.disabled = false;
       source.setAttribute("aria-pressed", "false");
       target.setAttribute("aria-pressed", "false");
-      target.replaceChildren("＋", formula("A"));
+      result.hidden = true;
+      target.hidden = false;
       box.classList.remove("guide-complete");
       reset.hidden = true;
       feedback.textContent = "図形と空欄を一つずつ選びます。";
@@ -67,7 +122,8 @@
       source.disabled = target.disabled = true;
       source.removeAttribute("aria-pressed");
       target.removeAttribute("aria-pressed");
-      target.replaceChildren(reference("a", "A"));
+      target.hidden = true;
+      result.hidden = false;
       box.classList.add("guide-complete");
       feedback.textContent = "証明が完成しました。a の型は目標と同じ A です。";
       reset.hidden = false;
@@ -98,7 +154,7 @@
       if (dragging && e.isPrimary && overTarget(e)) finish();
     };
     source.onlostpointercapture = () => { dragging = false; target.classList.remove("guide-over"); };
-    box.append(across(labeled("変数", source), labeled("編集領域", target)), feedback, reset);
+    box.append(boardExample("変数", source, field), feedback, reset);
     start();
     return box;
   }
@@ -107,7 +163,11 @@
     {
       title: "課題の読み方",
       text: "最初の課題を見てみましょう。⊢ の左には使える変数、右には作りたい型が書かれています。",
-      draw: () => diagram(across(labeled("使える変数", formula("a : A")), formula("⊢"), labeled("目標の型", formula("A")))),
+      draw: () => {
+        const goal = make("div", "mission");
+        goal.append(make("div", "mission-formula", formula(sequent(puzzles[lessonOrder[0]]))));
+        return diagram(goal);
+      },
       note: "a : A は「a の型は A」と読みます。今回は、ちょうど目標の型を持つ a が手元にあります。"
     }, {
       title: "図形を置いてみる",
@@ -122,19 +182,17 @@
     }, {
       title: "作業台で部品を組む",
       text: "式の一部から作りたいときは、作業台に置いて組み立てます。できた部品は図形ごと選んで、編集領域の空欄に移せます。",
-      draw: () => diagram(labeled("作業台で選んだ図形", frame("pair", "A × B", reference("a", "A"), reference("b", "B"))),
-        across(labeled("作業台に複製を残す", make("b", "guide-action", "ここにコピー")), labeled("図形を取り除く", make("b", "guide-action", "削除")))),
+      draw: benchExample,
       note: "「ここにコピー」と「削除」は、置いた図形を選ぶと現れます。間違えて動かしたり消したりしたら「元に戻す」で一手戻せます。"
     }, {
       title: "関数の本体を作る",
       text: "A → A を作る例です。「関数」を置いて「本体を編集」を選ぶと、その関数の引数 a が使えます。",
-      draw: () => diagram(labeled("編集中の場所", make("strong", "guide-path", "証明全体 › λa")),
-        across(labeled("引数", reference("a", "A", "A", "local")), labeled("本体の編集領域", reference("a", "A", "A", "local")))),
+      draw: functionExample,
       note: "本体に a を置くと、受け取った値をそのまま返す関数 λa. a ができます。上の「証明全体」から外に戻れます。外の作業台に部品があれば「外の作業台からコピー」で持ち込めます。"
     }, {
       title: "関数に引数を渡す",
       text: "f の型が A → B なら、A の値を渡すと B の値が返ります。この呼び出しには「適用」の枠を使います。",
-      draw: () => diagram(frame("apply", "B", reference("f", "A → B", "arr"), reference("a", "A"))),
+      draw: () => diagram(frame("apply", "B", reference("f", {tag:"arr", a:"A", b:"B"}), reference("a", "A"))),
       note: "上に関数 f、下に引数 a を置きます。枠全体が B の値になり、証明項には f a と表示されます。"
     }, {
       title: "タグで二つの行き先を分ける",
@@ -144,7 +202,7 @@
     }, {
       title: "Unit と Empty を読む",
       text: "特別な型が二つあります。目標が Unit なら、ツールから唯一の値 ⋆ を置くと完成します。",
-      draw: () => diagram(across(labeled("Unit の値", make("strong", "guide-unit", "⋆")), labeled("Empty の値", make("span", "guide-empty", "値はありません")))),
+      draw: () => diagram(across(labeled("Unit の値", shapeShell({op:"unit"}, "⊤", make("span", "grip")).box), labeled("Empty の値", make("span", "guide-empty", "値はありません")))),
       note: "Empty は値を持たない型です。課題で e : Empty が与えられたときは、「空型の除去」の枠に e を置くと、目標の型の式が得られます。"
     }
   ];
