@@ -151,6 +151,10 @@
    }
    return found;
  }
+ function containsDestination(g,id,d,tree=contents(g,id)){
+   const room=d.kind==="slot"?get(g,d.owner)?.scope:d.room;
+   return tree.has(d.owner)||tree.has(room);
+ }
  function detach(g,id){
    if(g.root===id){g.root=null;return;}
    for(const n of g.nodes){
@@ -193,7 +197,8 @@
    if(source.id){
      if(!get(g,source.id))throw Error("置く図形を選び直してください。");
      const tree=contents(g,source.id);
-     if(!source.copy&&(tree.has(d.owner)||tree.has(room)))throw Error("図形を自分自身の中には置けません。");
+     const inside=containsDestination(g,source.id,d,tree);
+     if(!source.copy&&inside)throw Error("図形を自分自身の中には置けません。");
      for(const key of tree){
        const bind=get(g,key).bind;
        if(bind&&!tree.has(bind)&&!chain.has(bind))throw Error("この図形は外に出すと引数の束縛を失います。");
@@ -201,7 +206,7 @@
      // Snapshot when copying into one's own descendant, so a copy never
      // recursively visits the newly created occurrence.
      if(source.copy){
-       const original=tree.has(room)||tree.has(d.owner)?structuredClone(g):g;
+       const original=inside?structuredClone(g):g;
        id=duplicate(g,original,source.id,room,level);
      }else{id=source.id;detach(g,id);rehome(g,id,room);}
    }else{
@@ -223,6 +228,6 @@
    detach(g,id);g.nodes=g.nodes.filter(n=>!gone.has(n.id));
    if(gone.has(g.view))g.view=chain.find(n=>!gone.has(n.id))?.id||null;
  }
- host.Shapes={get,root,nameArguments,blank,starter,migrate,openBoard,tray,outerTrays,place,remove};
+ host.Shapes={get,root,nameArguments,blank,starter,migrate,openBoard,tray,outerTrays,containsDestination,place,remove};
 })(globalThis);
 

@@ -144,20 +144,29 @@ function targetName(d){
  return labels[n.op]+"の"+slotName(n,d.i);
 }
 function clearPick(){source=null;destination=null;syncPick();verdict();}
-function put(s,d){
+function selectForPlacement(s,d){
+ source=s;destination=d;syncPick();
+ status(s?sourceName(s)+" の置き場所を選んでください。":targetName(d)+" に置く図形を選んでください。");
+}
+function put(s,d,lastPick="target"){
  if((d.copy||d.kind==="trash")&&!s.id)return;
  if(d.kind==="trash"){edit(()=>S.remove(graph,s.id));return;}
+ if(s.id&&!s.copy&&!d.copy&&S.containsDestination(graph,s.id,d)){
+   if(lastPick==="source")selectForPlacement(s,null);
+   else selectForPlacement(null,d);
+   return;
+ }
  edit(()=>S.place(graph,d.copy?{...s,copy:true}:s,d,level));
 }
 function pickSource(s){
- if(destination){put(s,destination);return;}
+ if(destination){put(s,destination,"source");return;}
  if(JSON.stringify(s)===JSON.stringify(source)){clearPick();return;}
- source=s;syncPick();status(sourceName(s)+" の置き場所を選んでください。");
+ selectForPlacement(s,null);
 }
 function pickTarget(d){
  if(source){put(source,d);return;}
  if(JSON.stringify(d)===JSON.stringify(destination)){clearPick();return;}
- destination=d;syncPick();status(targetName(d)+" に置く図形を選んでください。");
+ selectForPlacement(null,d);
 }
 function syncPick(){
  const active=dragging||source;
