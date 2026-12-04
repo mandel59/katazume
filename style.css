@@ -79,10 +79,10 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 .witness,.openWitness,.expr.witness,.expr.openWitness{--edge:#42777a;--t:#c9e5e2;--pale:#edf7f5}
 .expr.witness>.cells{flex-wrap:wrap}
 .expr.witness>.cells>.cell{flex:1 1 auto;max-width:100%}
-.rewrite,.expr.rewrite{--edge:#8f6950;--t:#efd9c8;--pale:#fbf3ed}
+.rewrite,.refl,.expr.rewrite,.expr.refl{--edge:#8f6950;--t:#efd9c8;--pale:#fbf3ed}
 .expr:is(.apply,.induction,.unpack,.openWitness)>.cells{display:grid;grid-template-columns:minmax(0,1fr)}
 .outline-piece:is(.induction,.unpack,.openWitness){display:inline-grid;grid-template-columns:minmax(0,1fr)}
-.zero,.succ,.induction,.expr.succ,.expr.induction{--edge:#67764d;--t:#dbe6c8;--pale:#f4f7ed}
+.zero,.succ,.add,.induction,.expr.succ,.expr.add,.expr.induction{--edge:#67764d;--t:#dbe6c8;--pale:#f4f7ed}
 .atom.zero{border:2px solid var(--edge);background:var(--pale)}
 :is(.unpack,.pack,.inst,.poly,.witness,.openWitness,.rewrite,.induction) .glyph{padding-inline:4px;white-space:nowrap}
 .type-argument{font-size:12px;color:var(--muted);overflow-wrap:anywhere}

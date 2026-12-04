@@ -41,6 +41,8 @@
   const indexed=(name,...args)=>({tag:"indexed",name,args});
   const P=x=>indexed("P",x),Q=x=>indexed("Q",x),relation=(x,y)=>indexed("R",x,y);
   const eq=(x,y)=>indexed("=",x,y),zero=individual("nat/zero","0"),succ=x=>indexed("S",x);
+  const add=(m,n)=>indexed("add",m,n);
+  const one=succ(zero),two=succ(one);
   function dependent(tag,name,domain,build){
     return {...quantify(tag,name,build),domain};
   }
@@ -69,9 +71,9 @@
       5,
       6
     ]},
-    {name:"和型と場合分け",summary:"値に左タグか右タグをつけ、場合分けで中の値を取り出します。",meaning:"A ∨ B の証拠は、どちらの証拠を持つかをタグで区別した和型 A + B の値です。",lessons:[
-      lesson(14,"inject-left","和の左側に入れる",[a],plus,["inl"],"左タグで、型 A の値 a から型 A + B の値を作りましょう。","a の型は A です。A + B の左側に対応するので、a に左タグをつけられます。"),
-      lesson(15,"inject-right","和の右側に入れる",[b],plus,["inr"],"今度は右タグで、型 B の値 b から同じ型 A + B の値を作りましょう。","b の型は B です。A + B のどちらのタグが B に対応するでしょうか。"),
+    {name:"和型と場合分け",summary:"値に左タグか右タグをつけ、場合分けで中の値を取り出します。",meaning:"A ∨ B の証拠は、どちらの証拠を持つかをタグで区別した和型 A ⊎ B の値です。",lessons:[
+      lesson(14,"inject-left","和の左側に入れる",[a],plus,["inl"],"左タグで、型 A の値 a から型 A ⊎ B の値を作りましょう。","a の型は A です。A ⊎ B の左側に対応するので、a に左タグをつけられます。"),
+      lesson(15,"inject-right","和の右側に入れる",[b],plus,["inr"],"今度は右タグで、型 B の値 b から同じ型 A ⊎ B の値を作りましょう。","b の型は B です。A ⊎ B のどちらのタグが B に対応するでしょうか。"),
       lesson(16,"merge-branches","どちらでも同じ型",[s,h("f",arr(A,C)),h("g",arr(B,C))],C,["cases"],"届いたタグに応じて、それぞれの方法で C を作りましょう。","s のタグが左なら A、右なら B が得られます。f と g のうち、それぞれを C に変えられるのはどちらでしょうか。"),
       lesson(17,"fold-same-sum","同じ型の二つの入口",[h("s",sum(A,A))],A,["cases","lambda"],"どちらのタグがついていても、中の値の型は A です。場合分けで取り出しましょう。","s がどちらのタグでも、中の値は A です。どちらの枝でも、受け取った値をそのまま返せます。"),
       lesson(18,"swap-sum","和の左右を交換する",[s],sum(B,A),["cases","lambda","inl","inr"],"中の値を保ったまま、左右タグを入れ替えましょう。","左の枝では A の値を右タグに、右の枝では B の値を左タグに入れます。")
@@ -97,12 +99,12 @@
       lesson(29,"factor-pair","共通の成分をくくり出す",[h("s",sum(both,prod(A,C)))],prod(A,sum(B,C)),["cases","lambda","pair","fst","snd","inl","inr"],"二種類の対から、共通の A とタグ付きの残りの成分を取り出しましょう。","s で場合分けします。各枝で対の1つ目をそのまま使い、2つ目に元の枝のタグをつけます。"),
       lesson(30,"split-sum-function","和を受け取る関数を分ける",[h("f",arr(plus,C))],prod(arr(A,C),arr(B,C)),["pair","lambda","apply","inl","inr"],"f を使い、A を受け取る関数と B を受け取る関数を対にしましょう。","対に二つの関数を置きます。それぞれの引数に左タグか右タグをつければ、どちらも f に渡せます。"),
       lesson(34,"combine-sums","二つのタグを別々に読む",[h("f",arr(A,C)),h("g",arr(B,C))],arr(prod(plus,plus),prod(C,C)),["lambda","pair","fst","snd","cases"],"対の二つの成分は別々のタグを持ちます。それぞれを C に変えましょう。","入力の対には、別々のタグを持てる二つの値があります。それぞれで場合分けをすれば、同じ f と g で二つの C を作れます。"),
-      lesson(32,"reassociate-sum","三つの行き先を組み替える",[h("s",sum(plus,C))],sum(A,sum(B,C)),["cases","lambda","inl","inr"],"二重のタグが表す A、B、C の行き先を保ったまま、和の括り方を変えましょう。","外側が左なら、中身はまだ A + B です。もう一度場合分けし、B と C はどちらも結果の右側に入れます。"),
+      lesson(32,"reassociate-sum","三つの行き先を組み替える",[h("s",sum(plus,C))],sum(A,sum(B,C)),["cases","lambda","inl","inr"],"二重のタグが表す A、B、C の行き先を保ったまま、和の括り方を変えましょう。","外側が左なら、中身はまだ A ⊎ B です。もう一度場合分けし、B と C はどちらも結果の右側に入れます。"),
       lesson(33,"function-from-branches","枝から関数を返す",[s],arr(C,sum(prod(A,C),prod(B,C))),["cases","lambda","pair","inl","inr"],"どちらの枝でも、あとから受け取る C と枝の中の値を対にしましょう。","場合分けの各枝から C を受け取る関数を返せます。その本体では枝の引数と自分の引数を両方使えます。")
     ]},
     {name:"否定を組み立てる",summary:"空型を返す関数を組み、和の否定を成分ごとの否定に分け、最後に二重否定を導入します。",meaning:"¬A は A → ∅ に対応します。否定を示すときは、A の証拠を受け取って矛盾へ導く関数を作ります。",lessons:[
       lesson(25,"compose-negation","空型まで関数をつなぐ",[f,nb],neg(A),["lambda","apply"],"f : A → B と m : B → ∅ を使って、A → ∅ の関数を作りましょう。","A を受け取る関数の中で f を使い、得た B に m を適用します。"),
-      lesson(27,"negate-sum","和から空型への関数",[na,nb],neg(plus),["lambda","cases"],"どちらのタグを受け取っても ∅ を返す関数を作りましょう。","A + B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも ∅ を返します。"),
+      lesson(27,"negate-sum","和から空型への関数",[na,nb],neg(plus),["lambda","cases"],"どちらのタグを受け取っても ∅ を返す関数を作りましょう。","A ⊎ B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも ∅ を返します。"),
       lesson(36,"split-negation","和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"和から ∅ を返す一つの関数を、左右それぞれから ∅ を返す二つの関数に変えましょう。","各関数の引数にタグをつけると n が使えます。二つの関数を対にします。"),
       lesson(24,"introduce-double-negation","関数を引数に取る",[a],neg(neg(A)),["lambda","apply"],"a を使って、型 A → ∅ の関数を受け取り ∅ を返す関数を作りましょう。","引数は A → ∅ の関数です。その関数に何を渡せば、目標の ∅ が得られるでしょうか。")
     ]},
@@ -116,7 +118,7 @@
       lesson(38,"map-double-negation","二重の関数越しに写す",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"f を使って、(A → ∅) → ∅ から (B → ∅) → ∅ を作りましょう。","外側で B → ∅ を受け取ります。これと f をつないで A → ∅ を作れば、u に渡せます。"),
       lesson(44,"flatten-continuation","二段の受け渡しを一段にする",[h("u",cont(cont(A)))],cont(A),["lambda","apply"],"A → R を受け取ったら、u に処理を渡して R を返しましょう。","u に渡す関数には (A → R) → R が届きます。そこで、外側で受け取った A → R が使えます。"),
       lesson(45,"pair-continuations","別々に届く二つの値を対にする",[h("u",cont(A)),h("v",cont(B))],cont(both),["lambda","apply","pair"],"A と B を受け取る処理を組み合わせ、対を待っている関数に渡しましょう。","u に渡す関数の中で v を使うと、さらに内側の関数では A と B の両方が見えます。"),
-      lesson(39,"double-negated-excluded-middle","二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A + (A → ∅) を受け取ると ∅ を返す関数から、型 ∅ の式を作りましょう。","引数の関数に右タグで作った値を渡します。その中の A → ∅ を作るには、同じ関数に今度は左タグで作った値を渡します。")
+      lesson(39,"double-negated-excluded-middle","二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A ⊎ (A → ∅) を受け取ると ∅ を返す関数から、型 ∅ の式を作りましょう。","引数の関数に右タグで作った値を渡します。その中の A → ∅ を作るには、同じ関数に今度は左タグで作った値を渡します。")
     ]},
     {name:"発展：仮定の使い道を組み立てる",summary:"和の枝を絞り、否定の仮定を使い、値を選ぶための関数を組み立てます。",meaning:"同じ仮定は複数の場所で使えます。仮定した関数を、別の関数の本体でも利用できます。",lessons:[
       lesson(84,"resolve-tagged-alternatives","二つの和から候補を絞る",
@@ -166,9 +168,9 @@
     ]},
     {name:"処理を渡して結果を得る",summary:"和やカプセルを、呼び手が選ぶ型の結果に変えます。",meaning:"和の場合分けと存在型の除去は、可能な中身を扱う処理から共通の結論を導きます。",lessons:[
       lesson(71,"encode-tagged-choice","和を二つの処理で表す",[s],choice,["poly","lambda","cases"],
-        "A + B の値から、左と右の処理を受け取って結果を返す多相の値を作りましょう。",
+        "A ⊎ B の値から、左と右の処理を受け取って結果を返す多相の値を作りましょう。",
         "結果の型は呼び手が選びます。s のタグを調べると、その型の結果を返せる処理がどちらか分かります。"),
-      lesson(51,"church-sum","二つの処理から和を取り戻す",[h("s",choice)],plus,["inst","apply","lambda","inl","inr"],"s は二つの処理を受け取り、どちらかで結果を作ります。結果が A + B になる処理を渡しましょう。","s を具体化して二度適用します。最初の関数は A に左タグを、次の関数は B に右タグを付けます。"),
+      lesson(51,"church-sum","二つの処理から和を取り戻す",[h("s",choice)],plus,["inst","apply","lambda","inl","inr"],"s は二つの処理を受け取り、どちらかで結果を作ります。結果が A ⊎ B になる処理を渡しましょう。","s を具体化して二度適用します。最初の関数は A に左タグを、次の関数は B に右タグを付けます。"),
       lesson(54,"polymorphic-package","カプセルの中で処理の型を選ぶ",[h("p",packageOf(A))],all("R",t=>arr(all("X",x=>arr(packageBody(x,A),t)),t)),["poly","lambda","unpack","inst","apply"],"隠れた型の値を扱える処理を受け取り、p の中身を渡しましょう。結果の型は呼び手が選びます。","型を抽象化し、処理を引数として受け取ります。p を開いた中でその処理を具体化し、中身の対を渡します。")
     ]},
     {name:"発展：型を隠す位置を変える",summary:"多相関数・カプセル・和を組み合わせ、型を選ぶ場所を変えます。",meaning:"全称量化と存在量化の順序に注意すると、どの型を自分で選び、どの型を任意に扱うべきかが分かります。",lessons:[
@@ -241,14 +243,17 @@
     ]}
   ]},{name:"自然数論",summary:"自然数 0 と後者 S(n) を使い、有限回の適用からすべての自然数についての証明へ進みます。",chapters:[
     {name:"自然数を一歩ずつ進める",summary:"出発点の数と証拠をそろえて、一歩先や二歩先の証拠を作ります。",meaning:"P(n) から P(S(n)) へのステップは、出発点を選んで有限回使えます。",lessons:[
-      lesson(62,"successor-instance","零の次の数を選ぶ",[h("h",every("n",Nat,P))],P(succ(zero)),["zero","succ","apply"],"自然数 0 の後者 S(0) を作り、その数についての証拠を取り出しましょう。","h は任意の自然数 n について P(n) を返します。目標の P(S(0)) では、n に当たる数は何でしょうか。"),
+      lesson(62,"successor-instance","零の次の数を選ぶ",[h("h",every("n",Nat,P))],P(succ(zero)),["zero","succ","apply"],"自然数 0 の後者 S(0)、つまり 1 を作り、その数についての証拠を取り出しましょう。","h は任意の自然数 n について P(n) を返します。目標の P(1) では、n に当たる数は何でしょうか。"),
       lesson(79,"first-induction-step","零から一歩進める",inductionData(),P(succ(zero)),["apply","zero"],
         "P(0) の証拠を使って P(S(0)) の証拠を作りましょう。",
         "step に渡す自然数と証拠は対応しています。base はどの数についての証拠でしょうか。"),
       lesson(63,"two-steps","二歩進める",inductionData(),P(succ(succ(zero))),["zero","succ","apply"],"P(0) から始めて、二度ステップを使いましょう。","step に 0 と base を順に渡します。次は S(0) と、今作った証拠を渡します。"),
       lesson(83,"advance-from-any-number","任意の数から二歩進める",[h("step",stepFor(P))],every("n",Nat,n=>arr(P(n),P(succ(succ(n))))),["lambda","succ","apply"],
         "出発点 n と P(n) の証拠を受け取り、二歩先の証拠を作りましょう。",
-        "一歩目の出発点は n です。二歩目では、一歩目で得た証拠に合う自然数を step に渡します。")
+        "一歩目の出発点は n です。二歩目では、一歩目で得た証拠に合う自然数を step に渡します。"),
+      lesson(96,"one-plus-one","1 + 1 = 2",[],eq(add(one,one),two),["refl","add","zero","succ"],
+        "1 は S(0)、2 は S(1) です。「数の反射性」は、同じ数に計算できる両辺を結びます。枠にはその数を置きましょう。",
+        "1 + 1 は 1 + S(0) です。これは S(1 + 0)、さらに S(1) と計算でき、2 になります。")
     ]},
     {name:"任意の自然数まで進める",summary:"基底と帰納段階を用意して、任意の自然数について証明します。",meaning:"P(0) と、任意の n について P(n) から P(S(n)) を導く証明があれば、帰納法が使えます。",lessons:[
       lesson(64,"induction","すべての自然数で示す",inductionData(),every("n",Nat,P),["induction"],"base と step を使って、任意の自然数について P を示しましょう。","base は P(0) の証拠です。step は、どの n についても P(n) の証拠から P(S(n)) の証拠を作れます。この二つが帰納法に必要な条件です。"),
@@ -298,6 +303,8 @@
     witness:{name:"依存対を作る",glyph:"×I",ins:["個体","その個体の証拠"]},
     openWitness:{name:"依存対を開く",glyph:"×E",ins:["依存対","個体と証拠を受け取る関数"]},
     rewrite:{name:"等号で書き換え",glyph:"=E",ins:["等号","元の証拠"]},
+    add:{name:"足し算",glyph:"+",ins:["左の数","右の数"]},
+    refl:{name:"数の反射性",glyph:"=I",ins:["同じ数"]},
     zero:{name:"自然数の零",glyph:"0",ins:[]},
     succ:{name:"後者",glyph:"S",ins:["自然数"]},
     induction:{name:"帰納法",glyph:"ind",ins:["基底","帰納段階"]},
@@ -347,7 +354,12 @@
     if(t.tag==="bound")return names.get(t.id)??t.name;
     if(t.tag==="hidden"||t.tag==="object")return t.name;
     if(t.tag==="indexed"){
+      if(t.name==="add"){
+        const text=t.args.map(arg=>render(arg,1)).join(" + ");
+        return ctx>0?"("+text+")":text;
+      }
       const args=t.args.map(arg=>render(arg));
+      if(t.name==="S"&&/^\d+$/.test(args[0]))return String(Number(args[0])+1);
       if(t.name==="="){
         const equation=args.join(" = ");
         return !logical&&ctx>0?"("+equation+")":equation;
@@ -374,7 +386,7 @@
     let tail=t.b;while(tail?.tag==="var"&&tail.link)tail=tail.link;
     if(logical&&t.tag==="arr"&&tail===bottom)return "¬"+render(t.a,4);
     const p=t.tag==="arr"?1:t.tag==="sum"?2:3;
-    const symbol=t.tag==="arr"?" → ":t.tag==="sum"?(logical?" ∨ ":" + "):(logical?" ∧ ":" × ");
+    const symbol=t.tag==="arr"?" → ":t.tag==="sum"?(logical?" ∨ ":" ⊎ "):(logical?" ∧ ":" × ");
     const s=operand(t.a,p+1)+symbol+operand(t.b,p===1?p:p+1);
     return p<ctx?"("+s+")":s;
   }
@@ -382,7 +394,16 @@
   function formatTerm(n,args,nodes,typeArg){
     switch(n.op){
       case "zero":return ["0"];
-      case "succ":return ["S(",args[0],")"];
+      case "succ":{
+        const child=args[0];
+        if(child.length===1&&typeof child[0]==="string"&&/^\d+$/.test(child[0]))return [String(Number(child[0])+1)];
+        return ["S(",child,")"];
+      }
+      case "add":{
+        const operands=args.map((arg,i)=>["add","lambda","poly"].includes(nodes.get(n.inputs[i])?.op)?["(",arg,")"]:arg);
+        return [operands[0]," + ",operands[1]];
+      }
+      case "refl":return ["refl(",args[0],")"];
       case "witness":case "openWitness":case "rewrite":case "induction":
         return [({witness:"witness",openWitness:"open",rewrite:"subst",induction:"ind"})[n.op]+"(",args[0],", ",args[1],")"];
       case "unit":return ["⋆"];
@@ -399,8 +420,8 @@
       case "apply":{
         const fn=nodes.get(n.inputs[0])?.op,arg=nodes.get(n.inputs[1])?.op;
         // Application associates to the left; a lambda body extends to the right.
-        const left=fn==="lambda"||fn==="poly"?["(",args[0],")"]:args[0];
-        const right=arg==="apply"||arg==="lambda"||arg==="poly"?["(",args[1],")"]:args[1];
+        const left=fn==="add"||fn==="lambda"||fn==="poly"?["(",args[0],")"]:args[0];
+        const right=arg==="add"||arg==="apply"||arg==="lambda"||arg==="poly"?["(",args[1],")"]:args[1];
         return [left," ",right];
       }
     }
@@ -449,15 +470,25 @@
       if(t?.tag==="hidden")return v.tag==="hidden"&&v.id===t.id;
       return v===t||((t?.tag==="arr"||t?.tag==="prod"||t?.tag==="sum")&&(occurs(v,t.a)||occurs(v,t.b)));
     }
+    // Reduce just the outer constructor. Unification compares the children
+    // recursively, while the goal and the rendered proof keep their spelling.
+    function head(t){
+      t=prune(t);
+      if(t?.tag!=="indexed"||t.name!=="add")return t;
+      const [left,right]=t.args,n=head(right);
+      if(n?.tag==="object"&&n.id===zero.id)return head(left);
+      if(n?.tag==="indexed"&&n.name==="S")return succ(add(left,n.args[0]));
+      return t;
+    }
     function sameIndex(a,b){
-      a=prune(a);b=prune(b);
+      a=head(a);b=head(b);
       if(a===b)return true;
       if(!a||!b||a.tag!==b.tag)return false;
       if(a.tag==="indexed")return a.name===b.name&&a.args.length===b.args.length&&a.args.every((x,i)=>sameIndex(x,b.args[i]));
       return a.id!==undefined&&a.id===b.id;
     }
     function unify(a,b){
-      a=prune(a);b=prune(b);
+      a=head(a);b=head(b);
       if(a===b)return;
       if(a?.tag==="var"){
         if(occurs(a,b))throw Error("同じ型が自分自身を含んでいます。");
@@ -571,6 +602,7 @@
             return branch.call?branch.call(value.args[0]):indexed("apply",branch,value.args[0]);
           }
         }
+        if(n.op==="add"&&args[1].tag==="var")return fresh();
         return indexed(n.op==="succ"?"S":n.op,...args);
       }
       return quote(evaluate(id,new Map()));
@@ -619,6 +651,11 @@
           scopeChecks.push({id,local,outside:[expected,...env.values()]});break;
         case "zero":result=Nat;break;
         case "succ":result=Nat;wants=[Nat];break;
+        case "add":result=Nat;wants=[Nat,Nat];break;
+        case "refl":{
+          const number=indexOf(n.inputs[0]);
+          result=eq(number,number);wants=[Nat];break;
+        }
         case "witness":
           wants=[a,b];
           rule=()=>{

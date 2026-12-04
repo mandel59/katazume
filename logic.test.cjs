@@ -708,7 +708,7 @@ test("induction checks zero and the successor of the same individual",()=>{
   assert.equal(Kata.show(part.ports.get("t0")[1]),"(n : ℕ) → (P(n) → P(S(n)))");
 });
 test("type operands show their grouping on either side of each binary operator",()=>{
-  const operators={arr:" → ",prod:" × ",sum:" + "};
+  const operators={arr:" → ",prod:" × ",sum:" ⊎ "};
   for(const [outer,op] of Object.entries(operators)){
     for(const [inner,nestedOp] of Object.entries(operators)){
       const left={tag:inner,a:"A",b:"B"},right={tag:inner,a:"B",b:"C"};
@@ -718,6 +718,35 @@ test("type operands show their grouping on either side of each binary operator",
   }
   const equality={tag:"indexed",name:"=",args:["x","y"]};
   assert.equal(Kata.show({tag:"arr",a:equality,b:"A"}),"(x = y) → A");
+});
+
+test("addition and reflexivity compare values while preserving the puzzle equation",()=>{
+  const goal=puzzles[96].type;
+  const check=(term,type=goal,assumptions=[])=>inspect(proofTree(term,assumptions),type,null,assumptions);
+  const zero=["zero"],one=["succ",zero],two=["succ",one];
+  assert.equal(Kata.sequent(puzzles[96]),"⊢ 1 + 1 = 2");
+  for(const [number,printed] of [[two,"2"],[["add",one,one],"1 + 1"]]){
+    const proof=check(["refl",number]);
+    assert.equal(proof.ok,true,proof.error);
+    assert.equal(proof.term,"refl("+printed+")");
+  }
+  assert.equal(check(["refl",one]).ok,false);
+  const wrong={...goal,args:[goal.args[0],{tag:"indexed",name:"S",args:[goal.args[1]]}]};
+  assert.equal(check(["refl",two],wrong).ok,false);
+  const p=check(["refl",["add",one,null]]);
+  assert.equal(p.holes,1);assert.equal(p.error,undefined);
+  assert.equal(check(["refl",["unit"]]).ok,false);
+  assert.equal(check(["refl",["add",["unit"],two]]).ok,false);
+});
+test("addition recurses on the right argument, including under a binder",()=>{
+  const n=puzzles[64].type.param,zero=puzzles[96].type.args[0].args[0].args[0];
+  const add=(a,b)=>({tag:"indexed",name:"add",args:[a,b]});
+  const check=left=>{
+    const type={...puzzles[64].type,body:{tag:"indexed",name:"=",args:[left,n]}};
+    return inspect(proofTree(["lambda","n",["refl","n"]],[]),type).ok;
+  };
+  assert.equal(check(add(n,zero)),true);
+  assert.equal(check(add(zero,n)),false);
 });
 
 test("chapter membership and logic reading cover the curriculum",()=>{
