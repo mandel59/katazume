@@ -514,7 +514,7 @@ test("unpacking requires a package and a result independent of its hidden type",
   const partial=check(["unpack","p",null],type);
   assert.equal(partial.ok,false);assert.equal(partial.holes,1);
   assert.equal(Kata.show(partial.ports.get("t0")[1]),"(X × (X → A)) → A");
-  assert.equal(Kata.sequent(puzzles[46],true),"∃X. X ∧ (X → A) ⊢ A");
+  assert.equal(Kata.sequent(puzzles[46],true),"∃ X : Prop, X ∧ (X → A) ⊢ A");
 });
 test("an unfinished expression defers unresolved quantifiers but reports known mismatches",()=>{
   const {type,assumptions}=puzzles[50];
@@ -574,7 +574,7 @@ test("universal introduction keeps its type arbitrary and scoped",()=>{
   const arbitrary={...goal,body:goal.param};
   const bad=["lambda","outer",["poly","outer"]];
   assert.match(inspect(proofTree(bad,[]),{tag:"arr",a:{tag:"var",link:null},b:arbitrary}).error,/外に出て/);
-  assert.equal(Kata.sequent(puzzles[49],true),"∀X. (A → X) → X, A → B ⊢ B");
+  assert.equal(Kata.sequent(puzzles[49],true),"∀ X : Prop, (A → X) → X, A → B ⊢ B");
 });
 test("independent type binders can share their printed name",()=>{
   const identity=puzzles[52].type,tree=["poly",["lambda","v","v"]];
@@ -600,7 +600,7 @@ test("sum sides, truth and falsehood retain distinct types",()=>{
 });
 test("dependent application checks the individual, including computed arguments",()=>{
   const p=puzzles[55],check=t=>inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);
-  assert.match(check(["apply","h","a"]).error,/P\(a\).*P\(b\)/);
+  assert.match(check(["apply","h","a"]).error,/P a.*P b/);
   assert.equal(check(["apply","h",["apply",["lambda","x","x"],"b"]]).ok,true);
   assert.equal(check(["apply","h",["snd",["pair","a","b"]]]).ok,true);
   const projected=["fst",["pair",["lambda","x","x"],"a"]];
@@ -614,18 +614,18 @@ test("dependent application checks the individual, including computed arguments"
   assert.equal(inspect(specialized,p.type,null,mixed).ok,true);
   const partial=check(["apply","h",null]);
   assert.equal(partial.holes,1);assert.equal(partial.error,undefined);
-  assert.equal(Kata.sequent(p),"a : D, b : D, h : (x : D) → P(x) ⊢ P(b)");
-  assert.equal(Kata.sequent(p,true),"a : D, b : D, ∀x : D. P(x) ⊢ P(b)");
+  assert.equal(Kata.sequent(p),"a : D, b : D, h : (x : D) → P x ⊢ P b");
+  assert.equal(Kata.sequent(p,true),"a : D, b : D, ∀ x : D, P x ⊢ P b");
   const dep=p.assumptions[2].type;
-  assert.equal(Kata.show({tag:"arr",a:dep,b:dep}),"((x : D) → P(x)) → ((x : D) → P(x))");
+  assert.equal(Kata.show({tag:"arr",a:dep,b:dep}),"((x : D) → P x) → ((x : D) → P x)");
   assert.equal(Kata.show(puzzles[52].type),"∀X. (X → X)");
 });
 test("dependent pairs show the witness on the board and the quantifier in logic",()=>{
   const p=puzzles[58];
-  assert.equal(Kata.show(p.type),"(x : D) × P(x)");
-  assert.equal(Kata.show(p.type,0,true),"∃x : D. P(x)");
-  assert.equal(Kata.sequent(puzzles[60]),"s : (y : D) × ((x : D) → R(x, y)) ⊢ (x : D) → ((y : D) × R(x, y))");
-  assert.equal(Kata.sequent(puzzles[60],true),"∃y : D. ∀x : D. R(x, y) ⊢ ∀x : D. ∃y : D. R(x, y)");
+  assert.equal(Kata.show(p.type),"(x : D) × P x");
+  assert.equal(Kata.show(p.type,0,true),"∃ x : D, P x");
+  assert.equal(Kata.sequent(puzzles[60]),"s : (y : D) × ((x : D) → R x y) ⊢ (x : D) → ((y : D) × R x y)");
+  assert.equal(Kata.sequent(puzzles[60],true),"∃ y : D, ∀ x : D, R x y ⊢ ∀ x : D, ∃ y : D, R x y");
 });
 test("dependent lambda names follow the pair and goal binders on placement and reopening",()=>{
   const p=puzzles[60];
@@ -639,7 +639,7 @@ test("dependent lambda names follow the pair and goal binders on placement and r
   assert.equal(name(check()),true);
   assert.equal(outer.label,"y");
   assert.equal(inner.label,"x");
-  assert.equal(Kata.show(check().returns.get(inner.id)),"(y : D) × R(x, y)");
+  assert.equal(Kata.show(check().returns.get(inner.id)),"(y : D) × R x y");
   inner.inputs[0]=body;
   assert.equal(name(check()),false);
   assert.equal(check().term,"open(s, λy. λf. λx. witness(y, f x))");
@@ -652,23 +652,23 @@ test("a dependent binder keeps its base name when the name is already in scope",
   const proof=inspect(g,t,null,assumptions);
   E.nameArguments(g,proof.params,assumptions,proof.binderNames);
   assert.equal(E.get(g,g.root).label,"x′′");
-  assert.equal(Kata.show(inspect(g,t,null,assumptions).returns.get(g.root)),"P(x′′)");
+  assert.equal(Kata.show(inspect(g,t,null,assumptions).returns.get(g.root)),"P x′′");
 });
 test("opening a dependent pair prints the local individual free under the next binder",()=>{
   const p=puzzles[60],g=proofTree(["openWitness","s",["lambda","x",null]],p.assumptions);
   const fn=g.nodes.find(n=>n.op==="lambda");
   const proof=inspect(g,p.type,fn.id,p.assumptions),goal=proof.returns.get(fn.id);
   assert.equal(proof.error,undefined);
-  assert.equal(Kata.show(goal),"((x′ : D) → R(x′, x)) → ((x : D) → ((y : D) × R(x, y)))");
-  assert.equal(Kata.show(goal.a,0,true),"∀x′ : D. R(x′, x)");
-  assert.equal(Kata.show(p.type),"(x : D) → ((y : D) × R(x, y))");
+  assert.equal(Kata.show(goal),"((x′ : D) → R x′ x) → ((x : D) → ((y : D) × R x y))");
+  assert.equal(Kata.show(goal.a,0,true),"∀ x′ : D, R x′ x");
+  assert.equal(Kata.show(p.type),"(x : D) → ((y : D) × R x y)");
 });
 test("printing a binder respects existing primes and genuine repeated indices",()=>{
   const p=Kata.puzzles[60].assumptions[0].type.body;
   const local=name=>({tag:"object",id:"local/"+name,name});
   const withArgs=(...args)=>({...p,body:{...p.body,args}});
-  assert.equal(Kata.show(withArgs(p.param,local("x"),local("x′"))),"(x′′ : D) → R(x′′, x, x′)");
-  assert.equal(Kata.show(withArgs(p.param,p.param)),"(x : D) → R(x, x)");
+  assert.equal(Kata.show(withArgs(p.param,local("x"),local("x′"))),"(x′′ : D) → R x′′ x x′");
+  assert.equal(Kata.show(withArgs(p.param,p.param)),"(x : D) → R x x");
 });
 test("a dependent pair handler can receive its signature from a later argument",()=>{
   const p=puzzles.find(p=>p?.id==="chain-dependent-choices");
@@ -684,10 +684,10 @@ test("a dependent pair handler can receive its signature from a later argument",
   assert.equal(proof.error,undefined);
   assert.equal(proof.holes,1);
   assert.equal(Kata.show(proof.params.get(z)),"D");
-  assert.equal(Kata.show(proof.returns.get(z)),"R(y, z) → ((z : D) × (R(a, y) × R(y, z)))");
+  assert.equal(Kata.show(proof.returns.get(z)),"R y z → ((z : D) × (R a y × R y z))");
   const fill=q=>["lambda","q",["witness","z",["pair","p",q]]];
   assert.equal(check(fill("q")).proof.ok,true);
-  assert.match(check(fill("p")).proof.error,/R\(a, y\).*R\(y, z\)|R\(y, z\).*R\(a, y\)/);
+  assert.match(check(fill("p")).proof.error,/R a y.*R y z|R y z.*R a y/);
 });
 test("witnesses and equality must refer to the right individuals",()=>{
   const check=(id,t)=>{const p=puzzles[id];return inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);};
@@ -704,11 +704,22 @@ test("induction checks zero and the successor of the same individual",()=>{
   assert.equal(check(["induction",["apply",["apply","step",["zero"]],"base"],"step"]).ok,false);
   const part=check(["induction",null,"step"]);
   assert.equal(part.holes,1);assert.equal(part.error,undefined);
-  assert.equal(Kata.show(part.ports.get("t0")[0]),"P(0)");
-  assert.equal(Kata.show(part.ports.get("t0")[1]),"(n : ℕ) → (P(n) → P(S(n)))");
+  assert.equal(Kata.show(part.ports.get("t0")[0]),"P 0");
+  assert.equal(Kata.show(part.ports.get("t0")[1]),"(n : ℕ) → (P n → P (S n))");
+});
+test("indexed applications preserve grouping in board and logical notation",()=>{
+  const idx=(name,...args)=>({tag:"indexed",name,args});
+  const call=idx("apply",idx("apply","f","x"),idx("apply","g","y"));
+  const type=idx("R",call,idx("add","n","m"));
+  assert.equal(Kata.show(call),"f x (g y)");
+  assert.equal(Kata.show(type),"R (f x (g y)) (n + m)");
+  assert.equal(Kata.show(type,0,true),"R (f x (g y)) (n + m)");
+  assert.equal(Kata.show(puzzles[64].assumptions[1].type,0,true),"∀ n : Nat, P n → P (Nat.succ n)");
+  const nested={tag:"prod",a:{tag:"prod",a:"A",b:"B"},b:"C"};
+  assert.equal(Kata.show(nested,0,true),"(A ∧ B) ∧ C");
 });
 test("type operands show their grouping on either side of each binary operator",()=>{
-  const operators={arr:" → ",prod:" × ",sum:" ⊎ "};
+  const operators={arr:" → ",prod:" × ",sum:" ⊕ "};
   for(const [outer,op] of Object.entries(operators)){
     for(const [inner,nestedOp] of Object.entries(operators)){
       const left={tag:inner,a:"A",b:"B"},right={tag:inner,a:"B",b:"C"};
@@ -792,13 +803,13 @@ test("chapter membership and logic reading cover the curriculum",()=>{
   const ids=Kata.lessonOrder.map(i=>puzzles[i].id);
   assert.ok(ids.every(id=>typeof id==="string"&&id.length));
   assert.equal(new Set(ids).size,ids.length);
-  assert.equal(Kata.sequent(puzzles[22]),"a : A, n : A → ∅ ⊢ ∅");
-  assert.equal(Kata.sequent(puzzles[22],true),"A, ¬A ⊢ ⊥");
-  assert.equal(Kata.sequent(puzzles[24]),"a : A ⊢ (A → ∅) → ∅");
-  assert.equal(Kata.sequent(puzzles[24],true),"A ⊢ ¬¬A");
+  assert.equal(Kata.sequent(puzzles[22]),"a : A, n : A → Empty ⊢ Empty");
+  assert.equal(Kata.sequent(puzzles[22],true),"A, ¬ A ⊢ False");
+  assert.equal(Kata.sequent(puzzles[24]),"a : A ⊢ (A → Empty) → Empty");
+  assert.equal(Kata.sequent(puzzles[24],true),"A ⊢ ¬ ¬ A");
   assert.equal(Kata.sequent(puzzles[20]),"a : A ⊢ A × Unit");
-  assert.equal(Kata.sequent(puzzles[20],true),"A ⊢ A ∧ ⊤");
-  assert.equal(Kata.sequent(puzzles[27],true),"¬A, ¬B ⊢ ¬(A ∨ B)");
+  assert.equal(Kata.sequent(puzzles[20],true),"A ⊢ A ∧ True");
+  assert.equal(Kata.sequent(puzzles[27],true),"¬ A, ¬ B ⊢ ¬ (A ∨ B)");
   assert.equal(Kata.sequent(puzzles[26],true),"A ∧ (B ∨ C) ⊢ A ∧ B ∨ A ∧ C");
 });
 

@@ -37,12 +37,19 @@ function formula(text){
  result.setAttribute("aria-label",text);
  const ns="http://www.w3.org/1998/Math/MathML";
  let math,depth=0;
- for(const {0:token,index} of text.matchAll(/[\p{L}]+|[0-9]+|\s+|./gu)){
+ for(const {0:token,index} of text.matchAll(/[\p{L}]+(?:\.[\p{L}]+)*|[0-9]+|\s+|./gu)){
    if(/^\s+$/u.test(token)){
      const before=text[index-1],after=text[index+token.length];
-     if("⊢→×⊎+=∧∨".includes(after)||before==="."||(before===","&&depth===0)){
+     if("⊢→×⊕+=∧∨".includes(after)||before==="."||(before===","&&depth===0)){
        result.append(token);math=null;
-     }else math.append(token);
+     }else{
+       math.append(token);
+       // MathML ignores literal whitespace between tokens. Keep a visible
+       // space between a function and its argument, including nested calls.
+       if(/[\p{L}\p{N}′?)]/u.test(before)&&/[\p{L}\p{N}?(]/u.test(after)){
+         const gap=document.createElementNS(ns,"mspace");gap.setAttribute("width","0.18em");math.append(gap);
+       }
+     }
      continue;
    }
    if(!math){
@@ -51,7 +58,7 @@ function formula(text){
      const run=document.createElement("span");
      run.className="math-run";run.append(math);result.append(run);
    }
-   const uprightName=token==="?"||token==="∅"||token==="Unit"||token==="ℕ"||token==="S";
+   const uprightName=token==="?"||token==="Empty"||token==="Unit"||token==="True"||token==="False"||token==="Prop"||token==="Nat"||token==="Nat.succ"||token==="ℕ"||token==="S";
    const tag=uprightName||/^\p{L}/u.test(token)?"mi":/^[0-9]/.test(token)?"mn":"mo";
    const element=document.createElementNS(ns,tag);
    if(uprightName)element.setAttribute("mathvariant","normal");
@@ -60,7 +67,7 @@ function formula(text){
      depth+=token==="("?1:-1;
      element.setAttribute("stretchy","false");
    }
-   if("⊢→×⊎+=∧∨".includes(token)){
+   if("⊢→×⊕+=∧∨".includes(token)){
      element.setAttribute("lspace","0em");
      element.setAttribute("rspace",token==="⊢"?"0.4em":"0.24em");
    }
@@ -151,8 +158,8 @@ $("help").onclick=()=>{
   ["変数と目標の型","⊢ の左には、課題が与える変数の名前と型が並びます。右には作る式の型が表示されます。左が空なら、最初に使える変数はありません。関数を開くと、その中で引数が使えます。"],
   ["図形を置く","図形を押してから、空欄を押します。スマートフォンでは図形から空欄まで指を滑らせ、枠が光ったら離すと配置できます。画面の上下の端で指を止めると盤面がスクロールします。空欄を先に選ぶこともできます。編集領域に置いた一つの式が、その場所の結果です。作りかけの部品は作業台に置けます。"],
   ["関数を使う","関数はそのまま持ち運べます。適用の枠の「関数」と「引数」にそれぞれの式を置くと、その引数で関数を呼び出せます。二つの空欄は好きな順に埋められます。"],
-  ["和と場合分け","和型 A ⊎ B の値を作るには、A の値を左タグ（ι₁）に、または B の値を右タグ（ι₂）に入れます。場合分けには和の値と二つの関数を置きます。左の関数は左側の値を、右の関数は右側の値を受け取り、同じ型の値を返します。"],
-  ["単位型と空型","単位型 Unit の値は ⋆ ひとつだけです。空型 ∅ の式を空型の除去に入れると、目標の型の式が得られます。"],
+  ["和と場合分け","和型 A ⊕ B の値を作るには、A の値を左タグ（ι₁）に、または B の値を右タグ（ι₂）に入れます。場合分けには和の値と二つの関数を置きます。左の関数は左側の値を、右の関数は右側の値を受け取り、同じ型の値を返します。"],
+  ["単位型と空型","単位型 Unit の値は ⋆ ひとつだけです。空型 Empty の式を空型の除去に入れると、目標の型の式が得られます。"],
   ["削除する","配置した図形を選ぶと、作業台に「削除」が現れます。押すとその図形を削除します。選んだ図形や枠をもう一度押すと選択を解除できます。削除は「元に戻す」で取り消せます。"],
   ["コピーする","配置した図形を選び、作業台に現れる「ここにコピー」を押すと複製が一つ増えます。図形を直接ドラッグしてもコピーできます。中身も複製され、コピーした変数は同じ引数を指します。引数の一覧からも繰り返し置けます。"],
   ["外の項を持ち込む","関数の中で「外の作業台からコピー」を押し、持ち込みたい式を選びます。コピーが今の作業台に現れます。外の編集領域にある式は、先にその場所の作業台へコピーしておけます。"],
