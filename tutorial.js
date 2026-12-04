@@ -75,15 +75,19 @@
     return example;
   }
 
-  function functionExample() {
+  function functionCardExample() {
+    const {box} = shapeShell({op:"lambda", label:"a"}, {tag:"arr", a:"A", b:"A"}, make("span", "grip"));
+    addFunctionBody(box, outline(null), make("span", "open-room", "本体を編集"));
+    return diagram(labeled("編集領域に置いた関数", box));
+  }
+
+  function functionBodyExample() {
     const crumbs = make("div", "crumbs");
     const active = make("span", "crumb", lambdaIcon({label:"a"}));
     active.setAttribute("aria-current", "location");
     crumbs.append(make("span", "crumb", "証明全体"), make("span", "crumb-sep", "›"), active);
-    const {box} = shapeShell({op:"lambda", label:"a"}, {tag:"arr", a:"A", b:"A"}, make("span", "grip"));
-    addFunctionBody(box, outline(null), make("span", "open-room", "本体を編集"));
     const source = sourceView(make("span"), "a", "A", "local");
-    return diagram(labeled("編集領域に置いた関数", box), boardExample("引数", source, reference("a", "A", "local"), crumbs));
+    return diagram(boardExample("引数", source, reference("a", "A", "local"), crumbs));
   }
 
   function practice() {
@@ -166,11 +170,14 @@
       draw: () => {
         const task = make("div", "mission guide-task");
         task.append(labeled("使える変数", formula("a : A, b : B")), formula("⊢"), labeled("目標の型", formula("B × A")));
-        const caption = make("p", "", "⊢ の左を読むと、a は A 型、b は B 型です。右の目標 B × A は、B 型の値と A 型の値の対です。そこで、1つ目の枠に b、2つ目の枠に a を置きます。");
-        const answer = frame("pair", "B × A", reference("b", "B"), reference("a", "A"));
-        return diagram(task, caption, labeled("編集領域の完成例", answer));
+        return diagram(task);
       },
-      note: "この図形を式で書くと ⟨b, a⟩ です。b と a の置き場所が合っていれば、どちらを先に置いても同じ答えになります。"
+      note: "⊢ の左には使える変数が並びます。a : A は「a の型は A」と読みます。右の B × A は目標の型で、「1つ目が B 型、2つ目が A 型の対」を作る課題です。"
+    }, {
+      title: "完成した式を読む",
+      text: "目標は B × A です。「対」の1つ目の枠に B 型の b を、2つ目の枠に A 型の a を置くと、次の式ができます。",
+      draw: () => diagram(labeled("編集領域の完成例", frame("pair", "B × A", reference("b", "B"), reference("a", "A")))),
+      note: "この対を式で書くと ⟨b, a⟩ です。枠全体の型が目標の B × A に合うので、これでクリアです。a と b は、どちらを先に置いてもかまいません。"
     }, {
       title: "図形を置いてみる",
       text: "この練習盤で、変数 a を編集領域の空欄に置いてみましょう。図形と空欄はどちらから選んでも、図形を空欄までドラッグしても配置できます。スマートフォンでは指で滑らせます。",
@@ -187,9 +194,14 @@
       draw: benchExample,
       note: "「ここにコピー」と「削除」は、置いた図形を選ぶと現れます。間違えて動かしたり消したりしたら「元に戻す」で一手戻せます。"
     }, {
+      title: "関数を置く",
+      text: "A → A は、A 型の値を受け取って A 型の値を返す関数の型です。まず、編集領域に「関数」を置きます。",
+      draw: functionCardExample,
+      note: "λa の a は、受け取る値につく名前です。「本体」の空欄には、何を返すかを表す式が入ります。「本体を編集」を選ぶと、関数の中に入れます。"
+    }, {
       title: "関数の本体を作る",
-      text: "A → A を作る例です。「関数」を置いて「本体を編集」を選ぶと、その関数の引数 a が使えます。",
-      draw: functionExample,
+      text: "関数の中では、引数 a が使えます。ここで作るのは返り値の型 A をもつ式です。",
+      draw: functionBodyExample,
       note: "本体に a を置くと、受け取った値をそのまま返す関数 λa. a ができます。上の「証明全体」から外に戻れます。外の作業台に部品があれば「外の作業台からコピー」で持ち込めます。"
     }, {
       title: "関数に引数を渡す",

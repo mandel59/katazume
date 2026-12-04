@@ -161,7 +161,6 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 .guide-task{display:grid;grid-template-columns:minmax(0,auto) auto minmax(0,auto);align-items:end;justify-content:center;gap:clamp(8px,2vw,20px);padding:14px 10px}
 .guide-task .guide-label{color:#dcd6ee}
 .guide-task .formula{font-size:clamp(18px,3.5vw,30px)}
-.guide-diagram>p{margin:0}
 .guide-diagram>.guide-group>.pair{justify-self:stretch;width:min(100%,465px)}
 .guide-label{color:#5f596d;font-size:12px;font-weight:650}
 .guide-diagram>.expr{justify-self:center}
