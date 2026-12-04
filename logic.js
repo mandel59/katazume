@@ -602,9 +602,18 @@
           break;
         case "lambda":
           local=localIndex(n);
-          if(expectedType?.tag==="pi"){
-            binderNames.set(id,expectedType.param.name);
-            a=expectedType.domain;b=instantiate(expectedType.body,expectedType.param,local);result=expectedType;
+          // Opening a dependent pair always checks its handler against a Pi.
+          // The pair's type may arrive later through an enclosing application.
+          if(expectedType?.tag==="pi"||(edge?.i===1&&nodes.get(edge.dest)?.op==="openWitness")){
+            result=expected;
+            rule=()=>{
+              const fn=prune(expected);
+              if(fn.tag==="var")return false;
+              binderNames.set(id,fn.param.name);
+              const body=instantiate(fn.body,fn.param,local);
+              unify(a,fn.domain);unify(b,body);
+              params.set(id,fn.domain);returns.set(id,body);return true;
+            };
           }else result=arr(a,b);
           wants=[b];params.set(id,a);returns.set(id,b);
           scopeChecks.push({id,local,outside:[expected,...env.values()]});break;

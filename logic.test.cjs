@@ -656,6 +656,25 @@ test("printing a binder respects existing primes and genuine repeated indices",(
   assert.equal(Kata.show(withArgs(p.param,local("x"),local("x′"))),"(x′′ : D) → R(x′′, x, x′)");
   assert.equal(Kata.show(withArgs(p.param,p.param)),"(x : D) → R(x, x)");
 });
+test("a dependent pair handler can receive its signature from a later argument",()=>{
+  const p=puzzles.find(p=>p?.id==="chain-dependent-choices");
+  const check=body=>{
+    const handler=["lambda","z",body];
+    const use=["lambda","x",["witness","y",["openWitness","x",handler]]];
+    const tree=["openWitness",["apply","h","a"],["lambda","y",["lambda","p",["apply",use,["apply","h","y"]]]]];
+    const graph=proofTree(tree,p.assumptions);
+    const z=graph.nodes.find(n=>n.label==="z").id;
+    return {proof:inspect(graph,p.type,z,p.assumptions),z};
+  };
+  const {proof,z}=check(null);
+  assert.equal(proof.error,undefined);
+  assert.equal(proof.holes,1);
+  assert.equal(Kata.show(proof.params.get(z)),"D");
+  assert.equal(Kata.show(proof.returns.get(z)),"R(y, z) → ((z : D) × (R(a, y) × R(y, z)))");
+  const fill=q=>["lambda","q",["witness","z",["pair","p",q]]];
+  assert.equal(check(fill("q")).proof.ok,true);
+  assert.match(check(fill("p")).proof.error,/R\(a, y\).*R\(y, z\)|R\(y, z\).*R\(a, y\)/);
+});
 test("witnesses and equality must refer to the right individuals",()=>{
   const check=(id,t)=>{const p=puzzles[id];return inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);};
   assert.equal(check(58,["witness","a","q"]).ok,false);
