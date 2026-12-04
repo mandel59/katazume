@@ -510,7 +510,7 @@ function palette(){
  const basic=["lambda","apply","pair","fst","snd"],offered=lesson.tools||basic;
  const tools=[...basic,"inl","inr","cases","unit","absurd"];
  const introduced=lessonOrder.slice(0,lessonOrder.indexOf(level)+1);
- for(const op of ["unpack","pack","inst","poly","witness","openWitness","rewrite","zero","succ","add","refl","induction"]){
+ for(const op of ["unpack","pack","inst","poly","witness","openWitness","refl","rewrite","zero","succ","add","induction"]){
    if(introduced.some(id=>puzzles[id].tools?.includes(op)))tools.push(op);
  }
  for(const op of tools){

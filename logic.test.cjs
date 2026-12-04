@@ -720,6 +720,27 @@ test("type operands show their grouping on either side of each binary operator",
   assert.equal(Kata.show({tag:"arr",a:equality,b:"A"}),"(x = y) → A");
 });
 
+test("individual equality introduces reflexivity before substitution",()=>{
+  const p=puzzles[97],order=Kata.lessonOrder;
+  assert.equal(order[order.indexOf(97)+1],61);
+  assert.equal(Kata.sequent(p),"a : D ⊢ a = a");
+  const check=(term,goal=p.type)=>inspect(proofTree(term,p.assumptions),goal,null,p.assumptions);
+  const proof=check(["refl","a"]);
+  assert.equal(proof.term,"refl(a)");assert.equal(proof.ok,true);
+  for(const [goal,sort] of [[p.type,"D"],[puzzles[96].type,"ℕ"]]){
+    const partial=check(["refl",null],goal);
+    assert.equal(partial.error,undefined);assert.equal(partial.holes,1);
+    assert.equal(Kata.show(partial.ports.get("t0")[0]),sort);
+  }
+  assert.equal(check(["refl",["zero"]]).ok,false);
+  assert.equal(check(["refl","a"],puzzles[61].assumptions[2].type).ok,false);
+  const t=check(["refl",["unit"]],null);
+  assert.match(t.error,/個体 D または自然数/);
+  const {assumptions}=puzzles[61];
+  const carried=inspect(proofTree(["rewrite",["refl","a"],"p"],assumptions),assumptions.find(h=>h.label==="p").type,null,assumptions);
+  assert.equal(carried.ok,true,carried.error);
+});
+
 test("addition and reflexivity compare values while preserving the puzzle equation",()=>{
   const goal=puzzles[96].type;
   const check=(term,type=goal,assumptions=[])=>inspect(proofTree(term,assumptions),type,null,assumptions);
@@ -742,7 +763,7 @@ test("addition recurses on the right argument, including under a binder",()=>{
   const n=puzzles[64].type.param,zero=puzzles[96].type.args[0].args[0].args[0];
   const add=(a,b)=>({tag:"indexed",name:"add",args:[a,b]});
   const check=left=>{
-    const type={...puzzles[64].type,body:{tag:"indexed",name:"=",args:[left,n]}};
+    const type={...puzzles[64].type,body:{...puzzles[96].type,args:[left,n]}};
     return inspect(proofTree(["lambda","n",["refl","n"]],[]),type).ok;
   };
   assert.equal(check(add(n,zero)),true);

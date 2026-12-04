@@ -40,7 +40,8 @@
   const constant=name=>individual("given/"+name,name);
   const indexed=(name,...args)=>({tag:"indexed",name,args});
   const P=x=>indexed("P",x),Q=x=>indexed("Q",x),relation=(x,y)=>indexed("R",x,y);
-  const eq=(x,y)=>indexed("=",x,y),zero=individual("nat/zero","0"),succ=x=>indexed("S",x);
+  const eq=(x,y,domain=D)=>({...indexed("=",x,y),domain});
+  const zero=individual("nat/zero","0"),succ=x=>indexed("S",x);
   const add=(m,n)=>indexed("add",m,n);
   const one=succ(zero),two=succ(one);
   function dependent(tag,name,domain,build){
@@ -206,7 +207,9 @@
         "k は個体を受け取ると、その個体についての証拠を待ちます。s の二つの中身はちょうどこの関係です。"),
       lesson(59,"map-dependent-pair","同じ個体で証拠を変える",[h("s",some("x",D,P)),h("h",implication())],some("x",D,Q),["openWitness","lambda","witness","apply"],"s を開いて個体と P の証拠を受け取り、同じ個体と Q の証拠で依存対を作りましょう。","s の中の個体を x とすると、その証拠の型は P(x) です。h に同じ x を渡せば、P(x) から Q(x) を作れます。")
     ]},
-    {name:"等号で証拠を運ぶ",summary:"等しい個体の間で、一つの性質や二項関係の証拠を書き換えます。",meaning:"等号の証拠を使うと、命題に現れる個体を等しい個体で置き換えられます。",lessons:[
+    {name:"等号で証拠を運ぶ",summary:"等号の証拠を作り、等しい個体の間で性質や関係の証拠を運びます。",meaning:"反射性は a = a の証拠を作ります。書き換えは a = b の証拠を使い、P(a) の証拠を P(b) の証拠に移します。",lessons:[
+      lesson(97,"individual-reflexivity","自分自身との等号",[da],eq(ca,ca),["refl"],
+        "等号の反射性を使って、a が自分自身に等しいことを示しましょう。","refl(t) の型は t = t です。両辺に現れる個体を枠に置きましょう。"),
       lesson(61,"substitute-equality","等号で証拠を運ぶ",[da,db,h("e",eq(ca,cb)),h("p",P(ca))],P(cb),["rewrite"],"a = b を使って a についての証拠を b についての証拠にしましょう。","p が示すのは P(a) で、目標は P(b) です。e は a = b の証拠なので、P の引数を a から b に書き換えられます。"),
       lesson(67,"chain-equalities","二つの等号で証拠を運ぶ",[da,db,h("c",D),h("e",eq(ca,cb)),h("d",eq(cb,cc)),h("p",P(ca))],P(cc),["rewrite"],
         "a = b と b = c を使って、P(a) の証拠から P(c) の証拠を作りましょう。",
@@ -251,8 +254,8 @@
       lesson(83,"advance-from-any-number","任意の数から二歩進める",[h("step",stepFor(P))],every("n",Nat,n=>arr(P(n),P(succ(succ(n))))),["lambda","succ","apply"],
         "出発点 n と P(n) の証拠を受け取り、二歩先の証拠を作りましょう。",
         "一歩目の出発点は n です。二歩目では、一歩目で得た証拠に合う自然数を step に渡します。"),
-      lesson(96,"one-plus-one","1 + 1 = 2",[],eq(add(one,one),two),["refl","add","zero","succ"],
-        "1 は S(0)、2 は S(1) です。「数の反射性」は、同じ数に計算できる両辺を結びます。枠にはその数を置きましょう。",
+      lesson(96,"one-plus-one","1 + 1 = 2",[],eq(add(one,one),two,Nat),["refl","add","zero","succ"],
+        "1 は S(0)、2 は S(1) です。「等号の反射性」は、同じ数に計算できる両辺を結びます。枠にはその数を置きましょう。",
         "1 + 1 は 1 + S(0) です。これは S(1 + 0)、さらに S(1) と計算でき、2 になります。")
     ]},
     {name:"任意の自然数まで進める",summary:"基底と帰納段階を用意して、任意の自然数について証明します。",meaning:"P(0) と、任意の n について P(n) から P(S(n)) を導く証明があれば、帰納法が使えます。",lessons:[
@@ -304,7 +307,7 @@
     openWitness:{name:"依存対を開く",glyph:"×E",ins:["依存対","個体と証拠を受け取る関数"]},
     rewrite:{name:"等号で書き換え",glyph:"=E",ins:["等号","元の証拠"]},
     add:{name:"足し算",glyph:"+",ins:["左の数","右の数"]},
-    refl:{name:"数の反射性",glyph:"=I",ins:["同じ数"]},
+    refl:{name:"等号の反射性",glyph:"=I",ins:["等号の両辺に置く値"]},
     zero:{name:"自然数の零",glyph:"0",ins:[]},
     succ:{name:"後者",glyph:"S",ins:["自然数"]},
     induction:{name:"帰納法",glyph:"ind",ins:["基底","帰納段階"]},
@@ -463,7 +466,7 @@
     }
     function occurs(v,t){
       t=prune(t);
-      if(t?.tag==="indexed")return t.args.some(i=>occurs(v,i));
+      if(t?.tag==="indexed")return (t.domain&&occurs(v,t.domain))||t.args.some(i=>occurs(v,i));
       if(indexedBinder(t))return occurs(v,t.domain)||occurs(v,t.body);
       if(quantified(t))return occurs(v,t.body);
       if(t?.tag==="object"||t?.tag==="bound")return v.tag===t.tag&&v.id===t.id;
@@ -502,6 +505,7 @@
       if(typeof a==="object"&&typeof b==="object"&&a.tag===b.tag){
         if(a.tag==="indexed"){
           if(a.name===b.name&&a.args.length===b.args.length){
+            if(a.domain&&b.domain)unify(a.domain,b.domain);
             try{a.args.forEach((arg,i)=>unify(arg,b.args[i]));return;}
             catch{throw Error("型 "+show(a)+" と "+show(b)+" が一致しません。");}
           }
@@ -653,8 +657,14 @@
         case "succ":result=Nat;wants=[Nat];break;
         case "add":result=Nat;wants=[Nat,Nat];break;
         case "refl":{
-          const number=indexOf(n.inputs[0]);
-          result=eq(number,number);wants=[Nat];break;
+          const value=indexOf(n.inputs[0]);
+          result=eq(value,value,a);wants=[a];
+          rule=()=>{
+            const domain=prune(a);
+            if(domain.tag==="var")return false;
+            if(domain!==D&&domain!==Nat)throw Error("等号の反射性には、個体 D または自然数 ℕ を置いてください。");
+            return true;
+          };break;
         }
         case "witness":
           wants=[a,b];
