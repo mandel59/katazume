@@ -5,13 +5,13 @@
 <meta name="theme-color" content="#17162b"><title>カタヅメ — 型パズル</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="style.css">
-<script src="logic.js" defer></script><script src="rooms.js" defer></script><script src="shapes.js" defer></script><script src="progress.js" defer></script><script src="app.js" defer></script>
+<script src="logic.js" defer></script><script src="rooms.js" defer></script><script src="shapes.js" defer></script><script src="progress.js" defer></script><script src="app.js" defer></script><script src="tutorial.js" defer></script>
 </head>
 <body>
 <div class="page-scroll">
 <header class="sitehead"><div class="shell nav">
 <div class="brand"><img src="logo.svg" alt="" width="37" height="37"><span>カタヅメ</span></div><span class="brand-sub">型パズル</span>
-<nav><button id="levels"><i data-icon="grid"></i><span>課題一覧</span></button><button id="help"><i data-icon="help"></i><span>使い方</span></button></nav>
+<nav><button id="levels"><i data-icon="grid"></i><span>課題一覧</span></button><button id="help"><i data-icon="help"></i><span>遊び方</span></button></nav>
 </div></header>
 <main class="shell">
 <section class="mission"><div class="mission-label"><span class="tiny-orbit"></span><span id="partName"></span><span class="sep"></span><span id="chapterName"></span><span class="sep"></span><span id="levelNo"></span><span class="sep"></span><span id="levelName"></span></div><h1 id="theorem"></h1><p id="brief"></p><details id="reading"><summary>論理で読む</summary><div id="logicalGoal"></div><p id="correspondence"></p></details></section>
@@ -32,7 +32,7 @@
 </main>
 </div>
 <footer class="checkbar"><div class="shell checkbar-inner"><div id="status" role="status" aria-live="polite"></div><button id="nextLesson" hidden>次の課題へ</button></div></footer>
-<dialog id="modal"><div class="dialog-head"><h2 id="modalTitle"></h2><button id="close" aria-label="閉じる">×</button></div><div id="dialogBody"></div></dialog>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="dialog-head"><h2 id="modalTitle"></h2><button id="close" aria-label="閉じる">×</button></div><div id="dialogBody"></div></dialog>
 </body></html>
 
 
