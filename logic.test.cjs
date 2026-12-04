@@ -479,7 +479,7 @@ test("packing and specialization infer independent witnesses and print them",()=
   assert.match(check(49,["inst","f"]).error,/全称型/);
   const any={tag:"exists",param:puzzles[47].type.param,body:puzzles[47].type.param};
   const packed=inspect(proofTree(["pack",["lambda","x","x"]],[]),any);
-  assert.equal(packed.ok,true);assert.equal(packed.term,"pack[1 → 1](λx. x)");
+  assert.equal(packed.ok,true);assert.equal(packed.term,"pack[Unit → Unit](λx. x)");
 });
 test("universal introduction keeps its type arbitrary and scoped",()=>{
   const goal=puzzles[52].type,assumptions=[{label:"a",type:"A"}];
@@ -630,7 +630,7 @@ test("chapter membership and logic reading cover the curriculum",()=>{
   assert.equal(Kata.sequent(puzzles[22],true),"A, ¬A ⊢ ⊥");
   assert.equal(Kata.sequent(puzzles[24]),"a : A ⊢ (A → ∅) → ∅");
   assert.equal(Kata.sequent(puzzles[24],true),"A ⊢ ¬¬A");
-  assert.equal(Kata.sequent(puzzles[20]),"a : A ⊢ A × 1");
+  assert.equal(Kata.sequent(puzzles[20]),"a : A ⊢ A × Unit");
   assert.equal(Kata.sequent(puzzles[20],true),"A ⊢ A ∧ ⊤");
   assert.equal(Kata.sequent(puzzles[27],true),"¬A, ¬B ⊢ ¬(A ∨ B)");
   assert.equal(Kata.sequent(puzzles[26],true),"A ∧ (B ∨ C) ⊢ A ∧ B ∨ A ∧ C");

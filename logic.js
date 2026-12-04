@@ -76,9 +76,9 @@
       lesson(17,"fold-same-sum","同じ型の二つの入口",[h("s",sum(A,A))],A,["cases","lambda"],"どちらのタグがついていても、中の値の型は A です。場合分けで取り出そう。","各場合を扱う関数を置き、その中で受け取った引数を返します。片方の関数をコピーしても解けます。"),
       lesson(18,"swap-sum","和の左右を交換する",[s],sum(B,A),["cases","lambda","inl","inr"],"中の値を保ったまま、左右タグを入れ替えよう。","左の枝では A の値を右タグに、右の枝では B の値を左タグに入れます。")
     ]},
-    {name:"単位型と空型",summary:"単位値を作り、空型から結果を取り出す。最後は、矛盾に至る枝を空型の除去で閉じる。",meaning:"型 1 は真 ⊤、型 ∅ は偽 ⊥ に対応します。矛盾を導いた枝では、空型の除去によって他の枝と同じ結論が得られます。",lessons:[
-      lesson(19,"unit","単位値を置く",[],top,["unit"],"型 1 の値は ⋆ だけです。編集領域に置いてみよう。","単位値 ⋆ を編集領域に置きます。"),
-      lesson(20,"pair-with-unit","単位値を添える",[a],prod(A,top),["pair","unit"],"a と単位値 ⋆ で、型 A × 1 の対を作ろう。","対の1つ目に a、2つ目に ⋆ を置きます。"),
+    {name:"単位型と空型",summary:"単位値を作り、空型から結果を取り出す。最後は、矛盾に至る枝を空型の除去で閉じる。",meaning:"単位型 Unit は真 ⊤、型 ∅ は偽 ⊥ に対応します。矛盾を導いた枝では、空型の除去によって他の枝と同じ結論が得られます。",lessons:[
+      lesson(19,"unit","単位値を置く",[],top,["unit"],"単位型 Unit の値は ⋆ ひとつだけです。ツールから「単位値」を選んで置いてみよう。","単位値 ⋆ を編集領域に置きます。"),
+      lesson(20,"pair-with-unit","単位値を添える",[a],prod(A,top),["pair","unit"],"a と単位値 ⋆ で、型 A × Unit の対を作ろう。","対の1つ目に a、2つ目に ⋆ を置きます。"),
       lesson(21,"eliminate-empty","空の型を使う",[h("z",bottom)],A,["absurd"],"型 ∅ の変数 z から、型 A の式を作ろう。","空型の除去に z を置きます。空型 ∅ には値がなく、場合分けの枝はゼロ個です。"),
       lesson(22,"apply-negation","空型を返す関数を使う",[a,na],bottom,["apply"],"a と関数 n を使って、型 ∅ の式を作ろう。","n の型は A → ∅ です。引数に a を渡します。"),
       lesson(23,"through-empty","空型を経由する",[a,na],B,["apply","absurd"],"まず型 ∅ の式を作り、空型の除去で型 B の式を作ろう。","n(a) を空型の除去の中に置きます。"),
@@ -203,7 +203,7 @@
   }
   function show(t,ctx=0,logical=false,names=new Map()){
     const render=(part,precedence=0,scope=names)=>show(part,precedence,logical,scope);
-    if(!logical&&t===top)return "1";
+    if(!logical&&t===top)return "Unit";
     if(!logical&&t===bottom)return "∅";
     if(typeof t==="string")return t;
     if(t.tag==="bound")return names.get(t.id)??t.name;
