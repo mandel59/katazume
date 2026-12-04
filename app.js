@@ -87,11 +87,20 @@ function button(cls,txt,fn){const e=make("button",cls,txt);e.type="button";e.onc
 const S=Shapes,R=Rooms;
 let storage;
 try{storage=window.localStorage;}catch{}
-const progress=Kata.openProgress(storage,lessonOrder.map(i=>puzzles[i].id));
-const openBoard=i=>S.openBoard(progress.board(puzzles[i].id),i);
+let progress;
+function openBoard(i){
+ const id=puzzles[i].id,g=S.openBoard(progress.board(id),i);
+ const location=progress.location(id);
+ if(location){
+   g.view=S.get(g,location.view)?.op==="lambda"?location.view:null;
+   g.viewExplicit=location.viewExplicit;
+ }
+ return g;
+}
 const solved=i=>progress.solved(puzzles[i].id);
 let nodeProblems=new Map();
-let level=lessonOrder.find(i=>puzzles[i].id===progress.current),graph=openBoard(level),assessment,source=null,destination=null,dragging=null;
+let level,graph,assessment,source=null,destination=null,dragging=null;
+let navigation=0,retryStartup=false;
 let history=[],future=[];
 const room=()=>graph.view||null;
 const lookup=id=>S.get(graph,id);
@@ -99,7 +108,44 @@ const body=()=>S.root(graph,room());
 const typeFormula=t=>formula(t?show(t):"?");
 const labels={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.name])),pair:"対",apply:"適用",lambda:"関数",variable:"引数"};
 const glyphs={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.glyph])),pair:"⟨,⟩",fst:"π₁",snd:"π₂",apply:"@",lambda:"λ"};
-function save(){progress.save(puzzles[level].id,graph,assessment.ok);}
+function updateSaveNotice(){
+ const conflict=progress.conflict;
+ $("saveNotice").hidden=!conflict&&!progress.failed;
+ const lesson=conflict&&puzzles.find(p=>p?.id===conflict);
+ $("saveMessage").textContent=lesson?"「"+lesson.name+"」を別のタブでも編集しています。このタブの盤面は未保存です。":
+   progress.failed?"進捗を保存できません。タブを閉じると未保存の編集は失われます。":"";
+ $("saveAction").textContent=conflict?"盤面を選ぶ":"再試行";
+}
+$("saveAction").onclick=()=>{
+ const id=progress.conflict;
+ if(!id){
+   if(retryStartup)start();
+   else progress.retry().then(updateSaveNotice);
+   return;
+ }
+ const lesson=puzzles.find(p=>p?.id===id);
+ const list=modal("保存する盤面を選ぶ");
+ list.append(make("p","",lesson.name+"を複数のタブで編集しました。どちらの盤面を残しますか。"));
+ async function choose(keepDraft){
+   close();
+   document.body.inert=true;
+   const discarded=await progress.resolve(id,keepDraft);
+   document.body.inert=false;
+   if(discarded&&puzzles[level].id===id){
+     graph=openBoard(level);history=[];future=[];source=null;destination=null;render();
+   }
+   updateSaveNotice();
+ }
+ row(list,"このタブの盤面を保存","保存済みの盤面を、このタブの編集で置き換えます。",()=>choose(true));
+ row(list,"保存済みの盤面を使う","このタブの未保存の編集を破棄します。",()=>choose(false));
+};
+function save(){
+ retryStartup=false;
+ progress.save(puzzles[level].id,graph,assessment.ok).then(updateSaveNotice);
+}
+window.addEventListener("beforeunload",event=>{
+ if(progress?.unsaved){event.preventDefault();event.returnValue="";}
+});
 function record(before){history.push(before);if(history.length>100)history.shift();future=[];}
 function edit(work,message){
  const before=JSON.stringify(graph);
@@ -114,7 +160,11 @@ function restore(from,to){
  graph.view=chain.find(id=>lookup(id)?.op==="lambda")||null;
  source=null;destination=null;render();save();
 }
-function go(id){graph.view=id;graph.viewExplicit=true;destination=null;render();save();}
+function go(id){
+ retryStartup=false;
+ graph.view=id;graph.viewExplicit=true;destination=null;render();
+ progress.visit(puzzles[level].id,{view:id,viewExplicit:true}).then(updateSaveNotice);
+}
 function status(message,kind=""){
  const s=$("status");s.className=kind;s.replaceChildren(make("span","status-dot"),make("span","",message));
 }
@@ -132,8 +182,12 @@ function row(body,title,sub,fn,num="",mark=""){
  const b=button("dialog-row","",fn),c=make("span");if(num)b.append(make("span","num",num));
  c.append(make("strong","",title));if(sub)c.append(make("small","",sub));b.append(c);if(mark)b.append(make("span","mark",mark));body.append(b);
 }
-function selectLevel(i){
- close();if(i===level)return;
+async function selectLevel(i){
+ close();const visit=++navigation;
+ if(i===level)return;
+ retryStartup=false;
+ await progress.refresh(puzzles[i].id);
+ if(visit!==navigation)return;
  level=i;graph=openBoard(i);history=[];future=[];source=null;destination=null;enter();
 }
 function chooseLevel(){
@@ -632,7 +686,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape")clearPick();
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();if(e.shiftKey)restore(future,history);else restore(history,future);}
 });
-function enter(){
+function enter(remember=true){
  const chapter=chapterOf(level),part=partOf(chapter);
  $("partName").textContent="第"+(parts.indexOf(part)+1)+"部 "+part.name;
  const next=nextLesson();
@@ -641,7 +695,16 @@ function enter(){
  $("levelNo").textContent="課題 "+(chapter.lessons.indexOf(level)+1)+" / "+chapter.lessons.length;
  $("logicalGoal").replaceChildren(formula(sequent(puzzles[level],true)));$("correspondence").textContent=chapter.meaning;$("reading").open=false;
  $("levelName").textContent=puzzles[level].name;$("theorem").replaceChildren(formula(sequent(puzzles[level])));$("brief").textContent=puzzles[level].brief;
- $("extraTools").open=false;render();save();
+ $("extraTools").open=false;render();
+ if(remember)progress.visit(puzzles[level].id).then(updateSaveNotice);
 }
-enter();
+async function start(){
+ document.body.inert=true;
+ progress=await Kata.openProgress(storage,lessonOrder.map(i=>puzzles[i].id));
+ level=lessonOrder.find(i=>puzzles[i].id===progress.current);
+ retryStartup=progress.failed;
+ graph=openBoard(level);enter(false);updateSaveNotice();
+ document.body.inert=false;
+}
+start();
 

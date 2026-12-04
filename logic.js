@@ -552,9 +552,9 @@
     let count=0;
     const constraints=[],typeScopes=new Map();
     // Either a goal or a later use (such as application) can determine the quantified type.
-    const delayed=[],applications=[],scopeChecks=[];
+    const delayed=[],functionConstraints=[],scopeChecks=[];
     function finishInference({reportUnresolved}){
-      let pending=constraints.slice(),rules=delayed.splice(0),calls=applications.splice(0);
+      let pending=constraints.slice(),rules=delayed.splice(0),calls=functionConstraints.splice(0);
       while(pending.length||rules.length||calls.length){
         const before=pending.length+rules.length+calls.length;
         pending=pending.filter(entry=>{
@@ -624,6 +624,7 @@
         if(n.op==="apply"&&args[0].call)return args[0].call(args[1]);
         if(args[0]?.tag==="indexed"){
           const value=args[0];
+          if(n.op==="rewrite"&&value.name==="refl")return args[1];
           if((n.op==="fst"||n.op==="snd")&&value.name==="pair")return value.args[n.op==="fst"?0:1];
           if(n.op==="cases"&&(value.name==="inl"||value.name==="inr")){
             const branch=args[value.name==="inl"?1:2];
@@ -655,6 +656,12 @@
         catch(e){problems.push({node:id,message:e.message});}
         rule=null;return true;
       }
+      function checkDependentBody(fn){
+        binderNames.set(id,fn.param.name);
+        const body=instantiate(fn.body,fn.param,local);
+        unify(a,fn.domain);unify(b,body);
+        params.set(id,fn.domain);returns.set(id,body);
+      }
       switch(n.op){
         case "given":
           if(context.has(n.given))result=context.get(n.given);
@@ -669,10 +676,7 @@
             rule=()=>{
               const fn=prune(expected);
               if(fn.tag==="var")return false;
-              binderNames.set(id,fn.param.name);
-              const body=instantiate(fn.body,fn.param,local);
-              unify(a,fn.domain);unify(b,body);
-              params.set(id,fn.domain);returns.set(id,body);return true;
+              checkDependentBody(fn);return true;
             };
           }else result=arr(a,b);
           wants=[b];params.set(id,a);returns.set(id,b);
@@ -777,7 +781,7 @@
             }catch(e){problems.push({node:source,edge:{dest:id,i},message:e.message});}
             return true;
           };
-          if(!applyType(false))applications.push(applyType);
+          if(!applyType(false))functionConstraints.push(applyType);
         }
         refine();
         return term;
@@ -786,6 +790,24 @@
       if(local&&result.tag==="arr"){
         if(inferFirst&&occurs(local,b)){
           result=dependent("pi",n.label,a,param=>instantiate(b,local,param));labels.set(id,result);
+        }else if(expectedType?.tag==="var"){
+          // The enclosing expression may supply a dependent signature after this body.
+          const arrow=result;
+          result=expected;labels.set(id,result);
+          functionConstraints.push(useArrow=>{
+            const fn=prune(expected);
+            if(fn.tag==="var"&&!useArrow&&!occurs(local,b))return false;
+            try{
+              if(fn.tag==="pi"){
+                checkDependentBody(fn);
+              }else if(occurs(local,b)){
+                unify(expected,dependent("pi",n.label,a,param=>instantiate(b,local,param)));
+              }else{
+                unify(expected,arrow);scopeChecks.push({id,local,outside:[b]});
+              }
+            }catch(e){problems.push({node:id,edge,message:e.message});}
+            return true;
+          });
         }else scopeChecks.push({id,local,outside:[b]});
       }
       if(inferFirst)checkExpected();
