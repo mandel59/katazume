@@ -19,11 +19,11 @@ document.querySelectorAll("[data-icon]").forEach(i=>i.innerHTML='<svg viewBox="0
 function mathText(text){
  if(!/\p{Script=Greek}/u.test(text))return text;
  const run=document.createElement("span");
- for(const part of text.split(/(\p{Script=Greek})/u)){
+ for(const part of text.split(/(\p{Script=Greek}+)/u)){
    if(!part)continue;
    if(/\p{Script=Greek}/u.test(part)){
      const letter=document.createElement("i");
-     letter.className=part==="λ"?"greek lambda-letter":"greek";letter.textContent=part;run.append(letter);
+     letter.className="greek";letter.textContent=part;run.append(letter);
    }else run.append(part);
  }
  return run;
@@ -471,17 +471,30 @@ function palette(){
    b.title=labels[op]+(op==="lambda"||op==="unit"||op==="zero"?"を置く":"の枠を置く");$(offered.includes(op)?"palette":"moreTools").append(b);
  }
 }
+function markedTerm(text){
+ const mark=document.createElement("mark");
+ mark.textContent=text;
+ return mark;
+}
+document.addEventListener("copy",event=>{
+ const selection=document.getSelection();
+ if(!event.clipboardData||!selection||selection.isCollapsed||selection.rangeCount!==1)return;
+ const range=selection.getRangeAt(0);
+ if(!$("term").contains(range.commonAncestorContainer)&&!$("scratchTerm").contains(range.commonAncestorContainer))return;
+ event.clipboardData.setData("text/plain",range.toString());
+ event.preventDefault();
+});
 function renderProofTerm(){
  const {term,bodyRange,viewTerm}=assessment;
  const proof=$("term");
  if(bodyRange){
    const {start,end}=bodyRange;
-   const mark=make("mark","",term.slice(start,end));mark.title="編集中の本体";
-   proof.replaceChildren(mathText(term.slice(0,start)),mark,mathText(term.slice(end)));
- }else proof.replaceChildren(mathText(term));
+   const mark=markedTerm(term.slice(start,end));mark.title="編集中の本体";
+   proof.replaceChildren(term.slice(0,start),mark,term.slice(end));
+ }else proof.textContent=term;
  const scratch=$("scratchTermRow");
  scratch.hidden=!room()||!!bodyRange;
- $("scratchTerm").replaceChildren(...(scratch.hidden?[]:[make("mark","",viewTerm)]));
+ $("scratchTerm").replaceChildren(...(scratch.hidden?[]:[markedTerm(viewTerm)]));
 }
 function render(){
  cancelSwipe();
