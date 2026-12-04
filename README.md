@@ -24,6 +24,19 @@ node --test logic.test.cjs
 
 盤面や課題構成の設計は [DESIGN.md](DESIGN.md) にまとめています。
 
+## Cloudflare へのデプロイ
+
+Cloudflare Workers の静的アセット配信を使います。Node.js 22.12 以降を用意し、リポジトリのルートで以下を実行します。初回は `ryusei.dev` を管理する Cloudflare アカウントでログインしてください。
+
+```sh
+npx wrangler@4.171.0 login
+npx wrangler@4.171.0 deploy
+```
+
+公開先は `https://katazume.ryusei.dev` です。[wrangler.jsonc](wrangler.jsonc) にカスタムドメインを指定しているため、デプロイ時に Cloudflare が DNS レコードと HTTPS 証明書を設定します。対象アカウントで `ryusei.dev` のゾーンが有効であることが前提です。[Cloudflare のカスタムドメイン設定](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
+
+公開前に手元で動かすには `npx wrangler@4.171.0 dev` を、デプロイ設定の確認には `npx wrangler@4.171.0 deploy --dry-run` を使います。配信するファイルは [.assetsignore](.assetsignore) に列挙しています。
+
 ## ライセンス
 
 [MIT No Attribution（MIT-0）](LICENSE)

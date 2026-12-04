@@ -1,0 +1,11 @@
+# Only ship the files used by the game.
+*
+!/index.html
+!/style.css
+!/logo.svg
+!/logic.js
+!/rooms.js
+!/shapes.js
+!/progress.js
+!/app.js
+!/tutorial.js
