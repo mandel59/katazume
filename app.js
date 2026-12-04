@@ -115,7 +115,7 @@ $("help").onclick=()=>{
   ["削除する","配置した図形を選ぶと、作業台に「削除」が現れます。押すとその図形を削除します。選んだ図形や枠をもう一度押すと選択を解除できます。削除は「元に戻す」で取り消せます。"],
   ["コピーする","配置した図形を選び、作業台に現れる「ここにコピー」を押すと複製が一つ増えます。図形を直接ドラッグしてもコピーできます。中身も複製され、コピーした変数は同じ引数を指します。引数の一覧からも繰り返し置けます。"],
   ["外の項を持ち込む","関数の中で「外の作業台からコピー」を押し、持ち込みたい式を選びます。コピーが今の作業台に現れます。外の編集領域にある式は、先にその場所の作業台へコピーしておけます。"],
-  ["関数の中で組む","関数の「中を編集」で本体に入ります。この関数の引数は実線、外側の引数は二重線で表示します。階層名を押すと外に戻れます。"]
+  ["関数の中で組む","関数の「本体を編集」で本体に入ります。この関数の引数は実線、外側の引数は二重線で表示します。階層名を押すと外に戻れます。"]
  ])b.append(make("h3","",title),make("p","",description));
 };
 $("hint").onclick=()=>modalText("ヒント · "+puzzles[level].name,puzzles[level].hint);
@@ -426,7 +426,7 @@ function drawShape(id){
    summary.append(make("span","outline-label",hasError?"本体に型エラー":"本体"),preview);
    if(hasError)box.classList.add("body-error");
    box.append(summary);
-   box.append(button("open-room","中を編集",()=>go(id)));
+   box.append(button("open-room","本体を編集",()=>go(id)));
  }
  if(n.op==="cases"){
    const subject=make("div","case-subject"),branches=make("div","case-branches");
@@ -494,7 +494,7 @@ function render(){
    if(problem.node&&!nodeProblems.has(problem.node))nodeProblems.set(problem.node,problem);
  }
  $("nextLesson").hidden=!assessment.ok;
- const locations=[{id:null,label:"証明全体"},...R.ancestors(graph,room()).reverse().map(n=>({id:n.id,label:"λ"+n.label+" の中"}))];
+ const locations=[{id:null,label:"証明全体"},...R.ancestors(graph,room()).reverse().map(n=>({id:n.id,label:"λ"+n.label}))];
  const crumbs=$("crumbs");crumbs.replaceChildren();
  for(const item of locations){
    if(crumbs.childNodes.length)crumbs.append(make("span","crumb-sep","›"));
