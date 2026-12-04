@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 688 452" width="688" height="452" role="img" aria-labelledby="title desc">
+<title id="title">カタヅメのロゴマーク候補</title>
+<desc id="desc">3案を拡大図、ゲーム名と組み合わせたヘッダー、16ピクセルの単色表示で比較します。</desc>
+<defs><symbol id="piece" viewBox="0 0 48 48"><path d="M4 8h20v8H12v20h20V24h8v20H4z"/><path d="M28 4h16v16H28z"/></symbol>
+<symbol id="kana" viewBox="0 0 48 48"><path d="M4 12h26v7H4zM34 12h8l-3 26-5 5h-9v-7h7z"/><path d="M18 4h8l-3 16c-2 10-7 17-16 24l-5-6c8-6 12-12 14-20z"/></symbol>
+<symbol id="room" viewBox="0 0 48 48"><path d="M24 1 47 24l-7 7-5-5 2-2-13-13-13 13 13 13 7-7 5 5-12 12L1 24z"/><path d="m24 17 7 7-7 7-7-7z"/></symbol></defs>
+<rect width="688" height="452" rx="16" fill="#faf9fc"/>
+<g font-family="Yu Gothic,Meiryo,sans-serif" fill="#373145">
+<g font-size="13" fill="#625b70"><text x="34" y="40">マーク案</text><text x="298" y="40">ヘッダーでの表示</text><text x="609" y="40">16px</text></g>
+<g transform="translate(0 60)">
+<path d="M28 0h632" stroke="#dedbe5"/>
+<g fill="#5e4299"><use href="#piece" x="36" y="25" width="68" height="68"/><use href="#piece" x="296" y="44" width="37" height="37"/></g>
+<text x="128" y="68" font-weight="700" font-size="16">最後の一片</text>
+<text x="343" y="72" font-weight="700" font-size="26">カタヅメ</text>
+<g fill="#292333"><use href="#piece" x="616" y="53" width="16" height="16"/></g></g>
+<g transform="translate(0 188)">
+<path d="M28 0h632" stroke="#dedbe5"/>
+<g fill="#5e4299"><use href="#kana" x="36" y="25" width="68" height="68"/><use href="#kana" x="296" y="44" width="37" height="37"/></g>
+<text x="128" y="68" font-weight="700" font-size="16">角で書く「カ」</text>
+<text x="343" y="72" font-weight="700" font-size="26">カタヅメ</text>
+<g fill="#292333"><use href="#kana" x="616" y="53" width="16" height="16"/></g></g>
+<g transform="translate(0 316)">
+<path d="M28 0h632" stroke="#dedbe5"/>
+<g fill="#5e4299"><use href="#room" x="36" y="25" width="68" height="68"/><use href="#room" x="296" y="44" width="37" height="37"/></g>
+<text x="128" y="68" font-weight="700" font-size="16">奥の部屋</text>
+<text x="343" y="72" font-weight="700" font-size="26">カタヅメ</text>
+<g fill="#292333"><use href="#room" x="616" y="53" width="16" height="16"/></g></g>
+</g></svg>
