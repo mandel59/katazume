@@ -216,6 +216,7 @@ function chapterSection(chapter){
    return section;
 }
 $("levels").onclick=chooseLevel;
+$("about").onclick=()=>modal("アプリ情報").append($("aboutContent").content.cloneNode(true));
 $("hint").onclick=()=>modalText("ヒント · "+puzzles[level].name,puzzles[level].hint);
 function nextLesson(){return lessonOrder[lessonOrder.indexOf(level)+1];}
 $("nextLesson").onclick=()=>{

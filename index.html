@@ -11,7 +11,7 @@
 <div class="page-scroll">
 <header class="sitehead"><div class="shell nav">
 <div class="brand"><img src="logo.svg" alt="" width="37" height="37"><span>カタヅメ</span></div><span class="brand-sub">型パズル</span>
-<nav><button id="levels"><i data-icon="grid"></i><span>課題一覧</span></button><button id="help"><i data-icon="help"></i><span>遊び方</span></button></nav>
+<nav><button id="levels"><i data-icon="grid"></i><span>課題一覧</span></button><button id="help"><i data-icon="help"></i><span>遊び方</span></button><button id="about" type="button" aria-haspopup="dialog">アプリ情報</button></nav>
 </div></header>
 <main class="shell">
 <section class="mission"><div class="mission-label"><span class="tiny-orbit"></span><span id="partName"></span><span class="sep"></span><span id="chapterName"></span><span class="sep"></span><span id="levelNo"></span><span class="sep"></span><span id="levelName"></span></div><h1 id="theorem"></h1><p id="brief"></p><details id="reading"><summary>論理で読む</summary><div id="logicalGoal"></div><p id="correspondence"></p></details></section>
@@ -32,6 +32,16 @@
 </main>
 </div>
 <footer class="checkbar"><div id="saveNotice" class="shell save-notice" hidden><span id="saveMessage" role="status"></span><button type="button" id="saveAction"></button></div><div class="shell checkbar-inner"><div id="status" role="status" aria-live="polite"></div><button id="nextLesson" hidden>次の課題へ</button></div></footer>
+<template id="aboutContent">
+  <dl class="app-info">
+    <dt>開発リポジトリ</dt>
+    <dd><a href="https://github.com/mandel59/katazume" target="_blank" rel="noopener noreferrer">mandel59/katazume</a></dd>
+    <dt>開発者</dt>
+    <dd><a href="https://github.com/mandel59" target="_blank" rel="noopener noreferrer">Ryusei Yamaguchi（mandel59）</a></dd>
+    <dt>AIエージェント</dt>
+    <dd>GPT-6.2 Astra</dd>
+  </dl>
+</template>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="dialog-head"><h2 id="modalTitle"></h2><button id="close" aria-label="閉じる">×</button></div><div id="dialogBody"></div></dialog>
 </body></html>
 
