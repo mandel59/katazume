@@ -563,7 +563,7 @@ function renderProofTerm(){
 function render(){
  cancelSwipe();
  const lesson=puzzles[level];
- const analyze=()=>inspect(graph,lesson.type,room(),lesson.assumptions);
+ const analyze=()=>inspect(graph,lesson.type,room(),lesson.assumptions,lesson.theory);
  assessment=analyze();
  if(S.nameArguments(graph,assessment.params,lesson.assumptions,assessment.binderNames))assessment=analyze();
  nodeProblems.clear();

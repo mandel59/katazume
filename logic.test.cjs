@@ -756,7 +756,7 @@ test("addition and reflexivity compare values while preserving the puzzle equati
   const goal=puzzles[96].type;
   const check=(term,type=goal,assumptions=[])=>inspect(proofTree(term,assumptions),type,null,assumptions);
   const zero=["zero"],one=["succ",zero],two=["succ",one];
-  assert.equal(Kata.sequent(puzzles[96]),"⊢ 1 + 1 = 2");
+  assert.equal(Kata.show(goal),"1 + 1 = 2");
   for(const [number,printed] of [[two,"2"],[["add",one,one],"1 + 1"]]){
     const proof=check(["refl",number]);
     assert.equal(proof.ok,true,proof.error);
@@ -770,6 +770,24 @@ test("addition and reflexivity compare values while preserving the puzzle equati
   assert.equal(check(["refl",["unit"]]).ok,false);
   assert.equal(check(["refl",["add",["unit"],two]]).ok,false);
 });
+test("one plus one uses the two Peano addition axioms explicitly",()=>{
+  const lesson=puzzles[96],{type,assumptions,theory}=lesson;
+  const check=(term,goal=type)=>inspect(proofTree(term,assumptions),goal,null,assumptions,theory);
+  const zero=["zero"],one=["succ",zero],two=["succ",one];
+  const base=["apply","addZero",one],step=["apply",["apply","addSucc",one],zero];
+  assert.equal(Kata.show(check(step,null).labels.get("t0")),"1 + 1 = S (1 + 0)");
+  assert.equal(Kata.show(check(base,null).labels.get("t0")),"1 + 0 = 1");
+  const proof=check(["rewrite",base,step]);
+  assert.equal(proof.ok,true,proof.error);
+  assert.equal(proof.term,"subst(addZero 1, addSucc 1 0)");
+  for(const term of [base,step,["refl",two],["refl",["add",one,one]],["rewrite",["apply","addZero",zero],step]]){
+    assert.equal(check(term).ok,false);
+  }
+  const partial=check(["rewrite",null,step]);
+  assert.equal(partial.holes,1);
+  assert.equal(partial.error,undefined);
+});
+
 test("addition recurses on the right argument, including under a binder",()=>{
   const n=puzzles[64].type.param,zero=puzzles[96].type.args[0].args[0].args[0];
   const add=(a,b)=>({tag:"indexed",name:"add",args:[a,b]});

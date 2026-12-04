@@ -19,8 +19,8 @@
   const h=(label,type)=>({label,type});
   const plus=sum(A,B),both=prod(A,B),s=h("s",plus),p=h("p",both);
   const f=h("f",arr(A,B)),na=h("n",neg(A)),nb=h("m",neg(B));
-  function lesson(slot,id,name,assumptions,type,tools,brief,hint){
-    puzzles[slot]={id,name,assumptions,type,tools,brief,hint,names:["x","y","z"]};
+  function lesson(slot,id,name,assumptions,type,tools,brief,hint,theory){
+    puzzles[slot]={id,name,assumptions,type,tools,brief,hint,theory,names:["x","y","z"]};
     return slot;
   }
   const decision=t=>sum(t,neg(t)),R="R",cont=t=>arr(arr(t,R),R);
@@ -254,9 +254,13 @@
       lesson(83,"advance-from-any-number","任意の数から二歩進める",[h("step",stepFor(P))],every("n",Nat,n=>arr(P(n),P(succ(succ(n))))),["lambda","succ","apply"],
         "出発点 n と P n の証拠を受け取り、二歩先の証拠を作りましょう。",
         "一歩目の出発点は n です。二歩目では、一歩目で得た証拠に合う自然数を step に渡します。"),
-      lesson(96,"one-plus-one","1 + 1 = 2",[],eq(add(one,one),two,Nat),["refl","add","zero","succ"],
-        "1 は S 0、2 は S 1 です。「等号の反射性」は、同じ数に計算できる両辺を結びます。枠にはその数を置きましょう。",
-        "1 + 1 は 1 + S 0 です。これは S (1 + 0)、さらに S 1 と計算でき、2 になります。")
+      lesson(96,"peano-one-plus-one","1 + 1 = 2",[
+        h("addZero",every("n",Nat,n=>eq(add(n,zero),n,Nat))),
+        h("addSucc",every("n",Nat,n=>every("m",Nat,m=>eq(add(n,succ(m)),succ(add(n,m)),Nat))))
+      ],eq(add(one,one),two,Nat),["apply","rewrite","zero","succ","add"],
+        "1 は S 0、2 は S 1 です。この課題では、ペアノ算術の加法の公理 addZero と addSucc を使って、足し算を等号で書き換えます。",
+        "1 + 1 は 1 + S 0 なので、addSucc を 1 と 0 に使えます。得られた等式の右辺 S (1 + 0) の中で、addZero を使えるのはどの部分でしょうか。",
+        {reduceAddition:false})
     ]},
     {name:"任意の自然数まで進める",summary:"基底と帰納段階を用意して、任意の自然数について証明します。",meaning:"P 0 と、任意の n について P n から P (Nat.succ n) を導く証明があれば、帰納法が使えます。",lessons:[
       lesson(64,"induction","すべての自然数で示す",inductionData(),every("n",Nat,P),["induction"],"base と step を使って、任意の自然数について P を示しましょう。","base は P 0 の証拠です。step は、どの n についても P n の証拠から P (S n) の証拠を作れます。この二つが帰納法に必要な条件です。"),
@@ -448,7 +452,7 @@
     write(parts);
     return {term:chunks.join(""),bodyRange};
   }
-  function inspect(graph,goal,previewScope=undefined,assumptions=[]){
+  function inspect(graph,goal,previewScope=undefined,assumptions=[],{reduceAddition=true}={}){
     const context=new Map(assumptions.map(h=>[h.label,h.type]));
     const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
     const labels=new Map(),ports=new Map(),params=new Map(),returns=new Map();
@@ -483,7 +487,7 @@
     // recursively, while the goal and the rendered proof keep their spelling.
     function head(t){
       t=prune(t);
-      if(t?.tag!=="indexed"||t.name!=="add")return t;
+      if(!reduceAddition||t?.tag!=="indexed"||t.name!=="add")return t;
       const [left,right]=t.args,n=head(right);
       if(n?.tag==="object"&&n.id===zero.id)return head(left);
       if(n?.tag==="indexed"&&n.name==="S")return succ(add(left,n.args[0]));
@@ -612,7 +616,7 @@
             return branch.call?branch.call(value.args[0]):indexed("apply",branch,value.args[0]);
           }
         }
-        if(n.op==="add"&&args[1].tag==="var")return fresh();
+        if(reduceAddition&&n.op==="add"&&args[1].tag==="var")return fresh();
         return indexed(n.op==="succ"?"S":n.op,...args);
       }
       return quote(evaluate(id,new Map()));
