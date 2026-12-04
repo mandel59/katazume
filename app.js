@@ -49,10 +49,11 @@ function formula(text){
      math=document.createElementNS(ns,"math");
      math.setAttribute("aria-hidden","true");result.append(math);
    }
-   const tag=/^\p{L}/u.test(token)?"mi":/^[0-9]/.test(token)?"mn":"mo";
+   const uprightName=token==="∅"||token==="Unit"||token==="ℕ"||token==="S";
+   const tag=uprightName||/^\p{L}/u.test(token)?"mi":/^[0-9]/.test(token)?"mn":"mo";
    const element=document.createElementNS(ns,tag);
-   if(tag==="mi"&&(token==="Unit"||token==="ℕ"||token==="S"))element.setAttribute("mathvariant","normal");
-   if(tag==="mi"&&token.length>1&&token!=="Unit")element.classList.add("math-name");
+   if(uprightName)element.setAttribute("mathvariant","normal");
+   if(tag==="mi"&&token.length>1&&!uprightName)element.classList.add("math-name");
    if(token==="("||token===")"){
      depth+=token==="("?1:-1;
      element.setAttribute("stretchy","false");
