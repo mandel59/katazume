@@ -61,18 +61,32 @@
       bar.append(crumbs);
       work.append(bar);
     }
+    work.append(editingSurface(content, goalType, Boolean(crumbs)));
+    const example = make("div", "guide-board");
+    example.append(library, work);
+    return example;
+  }
+
+  function editingSurface(content, goalType, functionBody = false) {
     const surface = make("div", "surface");
     const head = make("div", "surface-head");
     const goal = make("span", "", "作る型　");
     goal.append(typeFormula(goalType));
     head.append(make("h2", "", "編集領域"), goal);
-    const field = make("div", crumbs ? "guide-field function-body" : "guide-field");
+    const field = make("div", functionBody ? "guide-field function-body" : "guide-field");
     field.append(content);
     surface.append(head, field);
-    work.append(surface);
-    const example = make("div", "guide-board");
-    example.append(library, work);
-    return example;
+    return surface;
+  }
+
+  function completedPairExample() {
+    const type = {tag:"prod", a:"B", b:"A"};
+    const pair = frame("pair", type, reference("b", "B"), reference("a", "A"));
+    const term = make("div", "termbar");
+    term.append($("termRow").firstElementChild.cloneNode(true), make("code", "", "⟨b, a⟩"));
+    const work = make("div", "work");
+    work.append(term, editingSurface(pair, type));
+    return diagram(work);
   }
 
   function functionCardExample() {
@@ -237,10 +251,10 @@
       },
       note: "上の図は課題の一例です。⊢ の左には課題で使える変数が並んでいます。a : A は「a の型は A」という意味です。右の B × A は、課題で作る目標の型です。全体として、これは「型Aの変数aと型Bの変数bを使って、B × Aの図形式を作りなさい」という課題を表しています。"
     }, {
-      title: "完成した図形式を読む",
-      text: "B × A は、1つ目が B 型、2つ目が A 型の対です。図では「対」の1つ目の枠に b、2つ目の枠に a が入っています。",
-      draw: () => diagram(labeled("編集領域の完成例", frame("pair", "B × A", reference("b", "B"), reference("a", "A")))),
-      note: "この対を式で書くと ⟨b, a⟩ です。枠全体の型が B × A なので、前のページの課題例の答えになります。a と b は、どちらを先に置いてもかまいません。"
+      title: "図形式と証明項を見比べる",
+      text: "編集領域で組み立てた図形式は、その上の「証明項」欄に文字で表示されます。",
+      draw: completedPairExample,
+      note: "編集領域の対は、1つ目が b、2つ目が a なので、証明項は ⟨b, a⟩ です。b の型は B、a の型は A なので、この対は前のページの課題例で求める型 B × A をもちます。"
     }, {
       title: "図形を置いてみる",
       text: "この練習盤で、変数 a を編集領域の空欄に置いてみましょう。図形と空欄はどちらから選んでも、図形を空欄までドラッグしても配置できます。スマートフォンでは指で滑らせます。",
