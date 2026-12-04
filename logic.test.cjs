@@ -788,6 +788,41 @@ test("one plus one uses the two Peano addition axioms explicitly",()=>{
   assert.equal(partial.error,undefined);
 });
 
+function checkArithmeticLesson(slot,term){
+  const {type,assumptions,theory}=puzzles[slot];
+  return inspect(proofTree(term,assumptions),type,null,assumptions,theory);
+}
+
+test("zero on the left uses induction on the right addend",()=>{
+  const zero=["zero"],base=["apply","addZero",zero];
+  const successor=["apply",["apply","addSucc",zero],"n"];
+  const step=body=>["lambda","n",["lambda","ih",body]];
+  const check=term=>checkArithmeticLesson(98,term);
+  const proof=check(["induction",base,step(["rewrite","ih",successor])]);
+  assert.equal(proof.ok,true,proof.error);
+  assert.equal(check(["induction",base,step(successor)]).ok,false);
+  assert.equal(check(["lambda","n",["refl","n"]]).ok,false);
+  const empty=check(["induction",null,null]);
+  assert.deepEqual(empty.ports.get("t0").map(t=>Kata.show(t)),[
+    "0 + 0 = 0","(n : ℕ) → ((0 + n = n) → (0 + S n = S n))"
+  ]);
+});
+
+test("right cancellation strips successors before using the induction hypothesis",()=>{
+  const base=["lambda","e",["rewrite",["apply","addZero","b"],["rewrite",["apply","addZero","a"],"e"]]];
+  const successor=x=>["apply",["apply","addSucc",x],"n"];
+  const expanded=["rewrite",successor("b"),["rewrite",successor("a"),"e"]];
+  const injective=["apply",["apply","succInj",["add","a","n"]],["add","b","n"]];
+  const smaller=["apply",injective,expanded];
+  const step=body=>["lambda","n",["lambda","ih",["lambda","e",body]]];
+  const check=term=>checkArithmeticLesson(99,term);
+  const proof=check(["induction",base,step(["apply","ih",smaller])]);
+  assert.equal(proof.ok,true,proof.error);
+  assert.equal(check(["induction",base,step(["apply","ih",expanded])]).ok,false);
+  assert.equal(check(["induction",base,step(smaller)]).ok,false);
+  assert.equal(check(["induction",["lambda","e","e"],step(["apply","ih",smaller])]).ok,false);
+});
+
 test("addition recurses on the right argument, including under a binder",()=>{
   const n=puzzles[64].type.param,zero=puzzles[96].type.args[0].args[0].args[0];
   const add=(a,b)=>({tag:"indexed",name:"add",args:[a,b]});

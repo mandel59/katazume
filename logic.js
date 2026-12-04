@@ -52,6 +52,11 @@
   const da=h("a",D),db=h("b",D),ca=constant("a"),cb=constant("b"),cc=constant("c");
   const implication=()=>every("x",D,x=>arr(P(x),Q(x)));
   const stepFor=predicate=>every("n",Nat,n=>arr(predicate(n),predicate(succ(n))));
+  const additionAxioms=[
+    h("addZero",every("n",Nat,n=>eq(add(n,zero),n,Nat))),
+    h("addSucc",every("n",Nat,n=>every("m",Nat,m=>eq(add(n,succ(m)),succ(add(n,m)),Nat))))
+  ];
+  const axiomaticAddition={reduceAddition:false};
   const inductionData=()=>[h("base",P(zero)),h("step",stepFor(P))];
   const parts=[{name:"命題論理",summary:"A や B を固定し、対・和・関数を使って証拠を組み立てます。",chapters:[
     {name:"変数と対",summary:"二つの値を対にまとめ、対から1つ目や2つ目の値を取り出します。",meaning:"A ∧ B の証拠は、A の証拠と B の証拠を収めた対です。",lessons:[
@@ -254,13 +259,10 @@
       lesson(83,"advance-from-any-number","任意の数から二歩進める",[h("step",stepFor(P))],every("n",Nat,n=>arr(P(n),P(succ(succ(n))))),["lambda","succ","apply"],
         "出発点 n と P n の証拠を受け取り、二歩先の証拠を作りましょう。",
         "一歩目の出発点は n です。二歩目では、一歩目で得た証拠に合う自然数を step に渡します。"),
-      lesson(96,"peano-one-plus-one","1 + 1 = 2",[
-        h("addZero",every("n",Nat,n=>eq(add(n,zero),n,Nat))),
-        h("addSucc",every("n",Nat,n=>every("m",Nat,m=>eq(add(n,succ(m)),succ(add(n,m)),Nat))))
-      ],eq(add(one,one),two,Nat),["apply","rewrite","zero","succ","add"],
+      lesson(96,"peano-one-plus-one","1 + 1 = 2",additionAxioms,eq(add(one,one),two,Nat),["apply","rewrite","zero","succ","add"],
         "1 は S 0、2 は S 1 です。この課題では、ペアノ算術の加法の公理 addZero と addSucc を使って、足し算を等号で書き換えます。",
         "1 + 1 は 1 + S 0 なので、addSucc を 1 と 0 に使えます。得られた等式の右辺 S (1 + 0) の中で、addZero を使えるのはどの部分でしょうか。",
-        {reduceAddition:false})
+        axiomaticAddition)
     ]},
     {name:"任意の自然数まで進める",summary:"基底と帰納段階を用意して、任意の自然数について証明します。",meaning:"P 0 と、任意の n について P n から P (Nat.succ n) を導く証明があれば、帰納法が使えます。",lessons:[
       lesson(64,"induction","すべての自然数で示す",inductionData(),every("n",Nat,P),["induction"],"base と step を使って、任意の自然数について P を示しましょう。","base は P 0 の証拠です。step は、どの n についても P n の証拠から P (S n) の証拠を作れます。この二つが帰納法に必要な条件です。"),
@@ -271,7 +273,12 @@
         "帰納段階で使える証拠は P n、欲しい証拠は P (S n) です。同じ n で f と g を使うと、Q n がその二つをつなぎます。"),
       lesson(80,"construct-induction-base","出発点の証拠を作る",[h("q",Q(zero)),h("f",arr(Q(zero),P(zero))),h("step",stepFor(P))],every("n",Nat,P),["induction","apply"],
         "Q 0 の証拠から基底を用意して、任意の n について P n を示しましょう。",
-        "帰納段階は step で用意できています。基底に必要な P 0 を返す関数が手元にあります。")
+        "帰納段階は step で用意できています。基底に必要な P 0 を返す関数が手元にあります。"),
+      lesson(98,"induct-zero-add","左から零を足す",additionAxioms,
+        every("n",Nat,n=>eq(add(zero,n),n,Nat)),["induction","lambda","apply","rewrite","zero"],
+        "どの自然数 n でも 0 + n = n になることを示しましょう。addZero が教えてくれるのは、右に 0 を足したときの等式です。",
+        "基底は 0 + 0 = 0 です。帰納段階で addSucc を使うと、右辺に S (0 + n) が現れます。その中で帰納法の仮定を使えるのはどこでしょうか。",
+        axiomaticAddition)
     ]},
     {name:"帰納法で対を引き継ぐ",summary:"次の段階で必要になる二つの証拠を、対にまとめて引き継ぎます。",meaning:"帰納法の仮定を二つの命題の論理積にすると、帰納段階で両方の証拠を使えます。",lessons:[
       lesson(65,"paired-induction","二つの性質を一緒に引き継ぐ",[h("p",P(zero)),h("q",Q(zero)),h("f",stepFor(P)),h("g",stepFor(Q))],every("n",Nat,n=>prod(P(n),Q(n))),["induction","lambda","apply","pair","fst","snd"],"帰納法の仮定として対を受け取り、次の自然数でも両方の性質を示しましょう。","基底は p と q の対です。帰納段階では n と仮定の対を順に受け取り、それぞれの成分を f と g で進めます。"),
@@ -282,12 +289,19 @@
         "連続する二項から次の一項を作れるとき、どの n でも連続する二項の証拠を返しましょう。",
         "次の対の1つ目は、今の対の2つ目です。次の対の2つ目を作るときだけ、今の二項を step に渡します。")
     ]},
-    {name:"発展：帰納法で引き継ぐものを選ぶ",summary:"否定、依存対、一行分の関数をそれぞれ帰納法の仮定にします。",meaning:"帰納法を適用する性質には、否定や存在量化、もう一つの自然数についての全称量化も含められます。",lessons:[
+    {name:"発展：帰納法で引き継ぐものを選ぶ",summary:"否定、等式を受け取る関数、依存対、一行分の関数をそれぞれ帰納法の仮定にします。",meaning:"帰納法を適用する性質には、否定や存在量化、もう一つの自然数についての全称量化も含められます。",lessons:[
       lesson(93,"induct-backward-refutation","逆向きの一歩で否定を引き継ぐ",
         [h("base",neg(P(zero))),h("back",every("n",Nat,n=>arr(P(succ(n)),P(n))))],
         every("n",Nat,n=>neg(P(n))),["induction","lambda","apply"],
         "一歩前の証拠を返す back を使って、すべての自然数で P の否定を示しましょう。",
         "帰納法で引き継ぐのは P n → Empty です。次の数で P が成り立つと仮定したら、back で何を帰納法の仮定に渡せるでしょうか。"),
+      lesson(99,"induct-add-right-cancel","両辺に足した数を消す",[
+        h("a",Nat),h("b",Nat),...additionAxioms,
+        h("succInj",every("x",Nat,x=>every("y",Nat,y=>arr(eq(succ(x),succ(y),Nat),eq(x,y,Nat)))))
+      ],every("n",Nat,n=>arr(eq(add(ca,n),add(cb,n),Nat),eq(ca,cb,Nat))),["induction","lambda","apply","rewrite","add"],
+        "a と b に同じ数 n を足して等しくなるなら、a = b であることを示しましょう。succInj は S x = S y の証拠から x = y の証拠を返します。",
+        "基底では、受け取った等式の両辺に addZero が使えます。帰納段階では、両辺を addSucc で書き換えてから succInj を使うと、一つ前の段階の等式が得られます。",
+        axiomaticAddition),
       lesson(94,"induct-dependent-witness","各段階で新しい個体を選ぶ",
         [h("seed",some("x",D,x=>relation(zero,x))),h("step",every("n",Nat,n=>every("x",D,x=>arr(relation(n,x),some("y",D,y=>relation(succ(n),y))))))],
         every("n",Nat,n=>some("x",D,x=>relation(n,x))),["induction","lambda","openWitness","apply"],
