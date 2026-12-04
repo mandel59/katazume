@@ -161,14 +161,16 @@
 
   const pages = [
     {
-      title: "課題の読み方",
-      text: "最初の課題を見てみましょう。⊢ の左には使える変数、右には作りたい型が書かれています。",
+      title: "目標の型に合わせて式を作る",
+      text: "使える変数とツールを組み合わせ、編集領域に式を一つ作ります。空欄がすべて埋まり、式全体が目標の型になればクリアです。",
       draw: () => {
-        const goal = make("div", "mission");
-        goal.append(make("div", "mission-formula", formula(sequent(puzzles[lessonOrder[0]]))));
-        return diagram(goal);
+        const task = make("div", "mission guide-task");
+        task.append(labeled("使える変数", formula("a : A, b : B")), formula("⊢"), labeled("目標の型", formula("B × A")));
+        const caption = make("p", "", "⊢ の左を読むと、a は A 型、b は B 型です。右の目標 B × A は、B 型の値と A 型の値の対です。そこで、1つ目の枠に b、2つ目の枠に a を置きます。");
+        const answer = frame("pair", "B × A", reference("b", "B"), reference("a", "A"));
+        return diagram(task, caption, labeled("編集領域の完成例", answer));
       },
-      note: "a : A は「a の型は A」と読みます。今回は、ちょうど目標の型を持つ a が手元にあります。"
+      note: "この図形を式で書くと ⟨b, a⟩ です。b と a の置き場所が合っていれば、どちらを先に置いても同じ答えになります。"
     }, {
       title: "図形を置いてみる",
       text: "この練習盤で、変数 a を編集領域の空欄に置いてみましょう。図形と空欄はどちらから選んでも、図形を空欄までドラッグしても配置できます。スマートフォンでは指で滑らせます。",
