@@ -401,6 +401,27 @@ test("names follow inferred types for ordinary functions and late placement",()=
   assert.equal(E.get(sumPair,sumPair.root).label,"p");
 });
 
+test("an unconstrained argument returns to its provisional name and keeps its references",()=>{
+  const g=E.blank(),fn=E.place(g,{op:"lambda"},bodySlot(null),1);
+  const arg=E.place(g,{op:"variable",bind:fn},bodySlot(fn),1);
+  const assumptions=[{label:"x",type:"D"}],goal={tag:"arr",a:"B",b:"B"};
+  function rename(){
+    const result=inspect(g,goal,null,assumptions);
+    return E.nameArguments(g,result.params,assumptions,result.binderNames);
+  }
+  assert.equal(rename(),true);
+  assert.equal(E.get(g,fn).label,"b");
+  assert.equal(E.nameArguments(g,new Map(),assumptions),false);
+  E.place(g,{id:fn},bench(null),1);
+  assert.equal(rename(),true);
+  assert.equal(E.get(g,fn).label,"y");
+  assert.equal(E.get(g,arg).bind,fn);
+  assert.equal(rename(),false);
+  E.place(g,{id:fn},bodySlot(null),1);
+  assert.equal(rename(),true);
+  assert.equal(inspect(g,goal,null,assumptions).term,"λb. b");
+});
+
 test("disjoint binders can both use a; nested binders keep distinct names",()=>{
   const g=proofTree(["pair",["lambda","lhs","lhs"],["lambda","rhs",["lambda","inner","rhs"]]],[]);
   const [l,r,inner]=g.nodes.filter(n=>n.op==="lambda");

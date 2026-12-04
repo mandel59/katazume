@@ -16,10 +16,11 @@
      for(const name of candidates)if(!used.has(name+suffix))return name+suffix;
    }
  }
+ const provisionalNames=["x","y","z"];
  function provisionalName(g,level,scope){
    const visible=R.ancestors(g,scope);
    const used=new Set([...visible.map(n=>n.label),...puzzles[level].assumptions.map(h=>h.label)]);
-   return availableName(used,["x","y","z"]);
+   return availableName(used,provisionalNames);
  }
  function resolved(type){
    while(type?.tag==="var"&&type.link)type=type.link;
@@ -29,7 +30,7 @@
    type=resolved(type);
    if(type==="⊤")return ["u"];
    if(type==="⊥")return ["z"];
-   if(type==="D")return ["x","y","z"];
+   if(type==="D")return provisionalNames;
    if(type==="ℕ")return ["n","m"];
    if(type?.tag==="pi")return ["f","g"];
    if(type?.tag==="indexed")return ["p","q"];
@@ -56,7 +57,9 @@
    function visit(scope){
      for(const fn of children.get(scope)||[]){
        const binder=binderNames.get(fn.id);
-       const candidates=binder?[binder]:argumentNames(params.get(fn.id))||[fn.label||"x","x","y","z"];
+       // Off-screen workbenches may be absent from this inference pass.
+       const fallback=params.has(fn.id)||!fn.label?provisionalNames:[fn.label,...provisionalNames];
+       const candidates=binder?[binder]:argumentNames(params.get(fn.id))||fallback;
        const label=availableName(visible,candidates);
        if(fn.label!==label){fn.label=label;changed=true;}
        visible.add(label);
