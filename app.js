@@ -425,13 +425,14 @@ function outline(id,bodyPreview=false,ancestors=new Set()){
  if(ancestors.has(id))return make("span","outline-hole","循環");
  const piece=make("span","outline-piece "+n.op);
  if(n.op==="given"||n.op==="variable")drawReference(piece,n);
- else if(n.op==="lambda")piece.append(lambdaIcon(n));
  else if(n.op==="apply")piece.append(make("span","tool-label",labels.apply));
  else if(bodyPreview){
-   const icon=make("span","outline-glyph",glyphs[n.op]);
-   icon.setAttribute("role","img");icon.setAttribute("aria-label",labels[n.op]);icon.title=labels[n.op];
+   const lambda=n.op==="lambda";
+   const icon=make("span","outline-glyph",lambda?lambdaIcon(n):glyphs[n.op]);
+   const title=lambda?labels.lambda+" "+nameOf(n):labels[n.op];
+   icon.setAttribute("role","img");icon.setAttribute("aria-label",title);icon.title=title;
    piece.append(icon);
- }
+ }else if(n.op==="lambda")piece.append(lambdaIcon(n));
  else piece.append(mathText(nameOf(n)));
  if(n.inputs.length){
    ancestors.add(id);
