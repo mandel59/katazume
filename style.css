@@ -43,6 +43,7 @@ i.greek{display:inline;font-style:italic}.glyph{display:inline-grid;place-items:
 [data-source],.expr{-webkit-touch-callout:none;user-select:none}
 [data-source].picked{outline:3px solid #8260b3;outline-offset:2px}.ready [data-target]{border-color:#8365af}.destination,.over{outline:3px solid #8565b4;outline-offset:2px;background:#eee6f9!important}
 #trash{margin-inline-start:auto;border-style:solid;border-color:#bea9a6;color:#79524e;background:#fbf6f5}#trash.over{outline-color:#985f58;background:#f4e3df!important}
+.termbar .lambda-letter{font-style:normal}
 .termbar mark{background:#eee5ff;color:#402071;border-bottom:2px solid #8964bb;border-radius:2px;font-weight:650;box-decoration-break:clone}
 dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(100dvh - 32px);overflow:hidden}
 #dialogBody{min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:-6px;padding:6px}

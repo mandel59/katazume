@@ -19,11 +19,11 @@ document.querySelectorAll("[data-icon]").forEach(i=>i.innerHTML='<svg viewBox="0
 function mathText(text){
  if(!/\p{Script=Greek}/u.test(text))return text;
  const run=document.createElement("span");
- for(const part of text.split(/(\p{Script=Greek}+)/u)){
+ for(const part of text.split(/(\p{Script=Greek})/u)){
    if(!part)continue;
    if(/\p{Script=Greek}/u.test(part)){
      const letter=document.createElement("i");
-     letter.className="greek";letter.textContent=part;run.append(letter);
+     letter.className=part==="λ"?"greek lambda-letter":"greek";letter.textContent=part;run.append(letter);
    }else run.append(part);
  }
  return run;
@@ -494,11 +494,15 @@ function render(){
    if(problem.node&&!nodeProblems.has(problem.node))nodeProblems.set(problem.node,problem);
  }
  $("nextLesson").hidden=!assessment.ok;
- const locations=[{id:null,label:"証明全体"},...R.ancestors(graph,room()).reverse().map(n=>({id:n.id,label:"λ"+n.label}))];
+ const locations=[null,...R.ancestors(graph,room()).reverse()];
  const crumbs=$("crumbs");crumbs.replaceChildren();
- for(const item of locations){
+ for(const fn of locations){
    if(crumbs.childNodes.length)crumbs.append(make("span","crumb-sep","›"));
-   const b=button("crumb",item.label,()=>go(item.id));if(item.id===room())b.setAttribute("aria-current","location");crumbs.append(b);
+   const id=fn?.id??null;
+   const b=button("crumb",fn?undefined:"証明全体",()=>go(id));
+   if(fn)b.append(lambdaIcon(fn));
+   if(id===room())b.setAttribute("aria-current","location");
+   crumbs.append(b);
  }
  const goalType=room()?assessment.returns.get(room())??null:lesson.type;
  $("localGoal").textContent="作る型　"+labelType(goalType);
