@@ -42,6 +42,11 @@ function formula(text){
      const before=text[index-1],after=text[index+token.length];
      if("⊢→×⊕+=∧∨".includes(after)||before==="."||(before===","&&depth===0)){
        result.append(token);math=null;
+     }else if(before==="⊢"){
+       // Match the HTML space before ⊢, but keep this space inside the goal’s unbreakable run.
+       const run=math.parentElement;
+       math=math.cloneNode(false);
+       run.append(token,math);
      }else{
        math.append(token);
        // MathML ignores literal whitespace between tokens. Keep a visible
@@ -69,7 +74,7 @@ function formula(text){
    }
    if("⊢→×⊕+=∧∨".includes(token)){
      element.setAttribute("lspace","0em");
-     element.setAttribute("rspace",token==="⊢"?"0.4em":"0.24em");
+     element.setAttribute("rspace",token==="⊢"?"0em":"0.24em");
    }
    element.textContent=token;
    math.append(element);
