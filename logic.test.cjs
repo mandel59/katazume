@@ -528,17 +528,31 @@ test("an unfinished expression defers unresolved quantifiers but reports known m
   const graph=proofTree(["lambda","x",["inst","x"]],[]);
   assert.match(inspect(graph,null).error,/全称型がまだ決まっていません/);
 });
-test("workbench holes defer errors only for their own expression",()=>{
+test("the workbench defers unknown quantified types but flags known mismatches",()=>{
   const g=E.blank();
   E.place(g,{op:"pair"},bodySlot(null),50);
-  E.place(g,{op:"inst"},bench(null),50);
+  const bad=E.place(g,{op:"inst"},bench(null),50);
+  E.place(g,{op:"given",given:"f"},cell(bad,0),50);
   const fn=E.place(g,{op:"lambda"},bench(null),50);
   const inst=E.place(g,{op:"inst"},bodySlot(fn),50);
   E.place(g,{op:"variable",bind:fn},cell(inst,0),50);
   const {type,assumptions}=puzzles[50],proof=inspect(g,type,null,assumptions);
   assert.equal(proof.holes,2);
   assert.deepEqual(proof.problems,[]);
-  assert.deepEqual(proof.scratchProblems.map(p=>p.node),[inst]);
+  assert.deepEqual(proof.scratchProblems.map(p=>p.node),[bad]);
+  assert.match(proof.scratchProblems[0].message,/全称型が必要/);
+});
+test("a dependent pair on the workbench waits for the destination type",()=>{
+  const level=58,{type,assumptions}=puzzles[level],g=E.blank();
+  const pair=E.place(g,{op:"witness"},bench(null),level);
+  E.place(g,{op:"given",given:"b"},cell(pair,0),level);
+  E.place(g,{op:"given",given:"q"},cell(pair,1),level);
+  const check=()=>inspect(g,type,null,assumptions);
+  const preview=check();
+  assert.deepEqual(preview.scratchProblems,[]);
+  assert.equal(Kata.show(preview.labels.get(pair)),"?");
+  E.place(g,{id:pair},bodySlot(null),level);
+  assert.equal(check().ok,true);
 });
 test("packing and specialization infer independent witnesses and print them",()=>{
   const check=(id,tree)=>{const p=puzzles[id];return inspect(proofTree(tree,p.assumptions),p.type,null,p.assumptions);};

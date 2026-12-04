@@ -494,7 +494,7 @@
     const constraints=[],typeScopes=new Map();
     // Either a goal or a later use (such as application) can determine the quantified type.
     const delayed=[],applications=[],scopeChecks=[];
-    function finishInference(){
+    function finishInference({reportUnresolved}){
       let pending=constraints.slice(),rules=delayed.splice(0),calls=applications.splice(0);
       while(pending.length||rules.length||calls.length){
         const before=pending.length+rules.length+calls.length;
@@ -518,7 +518,7 @@
         if(pending.length+rules.length+calls.length<before)continue;
         // Without a known dependent signature, infer an ordinary arrow.
         if(calls.length){calls.shift()(true);continue;}
-        if(!holes.size){
+        if(reportUnresolved&&!holes.size){
           for(const {id,op,kind} of pending)problems.push({node:id,message:"「"+ops[op].name+"」の"+(kind==="exists"?"存在型":"全称型")+"がまだ決まっていません。"});
           for(const rule of rules)problems.push({node:rule.node,message:"枠の型を決めるための情報が足りません。"});
         }
@@ -725,7 +725,7 @@
     let proof=["□"];
     try{proof=visit(graph.root,new Map(),goal,null);}
     catch(e){problems.push({message:e.message});}
-    finishInference();
+    finishInference({reportUnresolved:true});
     if(!holes.size&&!problems.length)typeArguments.forEach(completeWitness);
     const {term,bodyRange}=printTerm(proof,activeBody);
     const proofErrors=problems.slice(),proofHoles=new Set(holes);
@@ -755,7 +755,7 @@
           env.set(owner,structuredClone(params.get(owner)||fresh()));
         }
         path.clear();holes.clear();
-        try{visit(n.id,env,null,null,typeScopes.get(n.scope));finishInference();}catch{break;}
+        try{visit(n.id,env,null,null,typeScopes.get(n.scope));finishInference({reportUnresolved:false});}catch{break;}
       }
       result.scratchProblems=problems.slice(proofErrors.length);
       proofMaps.forEach((map,i)=>proved[i].forEach((v,k)=>map.set(k,v)));
