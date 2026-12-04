@@ -131,7 +131,8 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 .reference-role{font-size:12px;line-height:1.4;color:#494452}
 [data-origin] .type,.hole[data-kind] .slot-type{color:var(--badge)}
 .grip:has(>.reference-badge){flex-wrap:wrap}
-:is(.body-outline,#field.function-body) :is(.tool-label,.reference-role){
+.body-outline .tool-label,
+:is(.body-outline,#field.function-body) .reference-role{
   position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
 }
 .outline-piece[data-origin]{gap:4px;padding:3px 5px}
