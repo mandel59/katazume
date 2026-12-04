@@ -7,7 +7,6 @@ const icons={
  trash:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 2-2.5 2-2.5 4m0 2.5v.3"/>',
- blocks:'<path d="m12 2 8 4.5-8 4.5-8-4.5L12 2Zm-8 9 8 4.5 8-4.5M4 16l8 4.5 8-4.5"/>',
  work:'<rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M7 9v6a3 3 0 0 0 3 3h4"/>',
  undo:'<path d="M8 5 3 10l5 5M4 10h10a6 6 0 0 1 0 12" transform="translate(1 -2)"/>',
  redo:'<path d="m16 5 5 5-5 5m4-5H10a6 6 0 0 0 0 12" transform="translate(-1 -2)"/>',
