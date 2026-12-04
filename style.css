@@ -83,7 +83,7 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 /* References share their type badge everywhere. The left edge records scope. */
 [data-kind]{
   --badge:#555867;
-  --mark:none;--cut:none;--round:5px;--inset:none;
+  --cut:none;--round:5px;--inset:none;
   --wash:color-mix(in srgb,var(--badge) 9%,white);
   --rule:color-mix(in srgb,var(--badge) 53%,white);
 }
@@ -92,8 +92,8 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 [data-kind="C"]{--badge:#83591f;--cut:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
 [data-kind="R"]{--badge:#824258;--round:12px 3px}
 [data-kind="individual"]{--badge:#405d7b;--round:3px;--inset:inset 0 0 0 3px #ffffff38}
-[data-kind="natural"]{--badge:#506537;--round:11px 3px;--mark:"ℕ"}
-[data-kind="unit"]{--badge:#77621e;--mark:"1"}
+[data-kind="natural"]{--badge:#506537;--round:11px 3px}
+[data-kind="unit"]{--badge:#77621e}
 [data-kind="empty"]{--badge:#794f42}
 [data-kind="prod"]{--badge:#86506d}
 [data-kind="sigma"]{--badge:#316b68}
@@ -107,7 +107,7 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 [data-kind="predicate-Q"]{--badge:#585483}
 [data-kind="predicate-R"]{--badge:#824258}
 [data-kind="parameter"],[data-kind="named"]{--badge:#605a76;--round:3px;--inset:inset 0 -2px #ffffffb0}
-[data-kind="unknown"]{--badge:#686573;--mark:"?"}
+[data-kind="unknown"]{--badge:#686573}
 [data-origin]{
   background:var(--wash);border:1px solid var(--rule);border-radius:8px;
 }
@@ -115,12 +115,11 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 [data-origin="outer"]{border-inline-start:5px double var(--badge)}
 .value-source[data-origin]:hover{background:color-mix(in srgb,var(--badge) 15%,white);border-color:var(--badge)}
 .reference-badge{
-  display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 1 auto;
+  display:inline-flex;align-items:center;justify-content:center;flex:0 1 auto;
   min-width:30px;min-height:26px;max-width:100%;padding:2px 7px;
   border-radius:var(--round,5px);clip-path:var(--cut,none);box-shadow:var(--inset,none);background:var(--badge);
   color:white;font:italic 600 17px/1.15 Georgia,serif;overflow-wrap:anywhere;
 }
-.reference-badge::after{content:var(--mark);content:var(--mark) / "";font:normal 12px/1 Georgia,serif}
 .reference-role{font-size:12px;line-height:1.4;color:#494452}
 [data-origin] .type,.hole[data-kind] .slot-type{color:var(--badge)}
 .grip:has(>.reference-badge){flex-wrap:wrap}
