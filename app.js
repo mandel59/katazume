@@ -28,8 +28,46 @@ function mathText(text){
  }
  return run;
 }
+// Keep the type printer's spelling and grouping. Break long formulas before
+// infix operators and after commas or binder dots, including in narrow slots.
+function formula(text){
+ const result=document.createElement("span");
+ result.className="formula";
+ result.setAttribute("role","math");
+ result.setAttribute("aria-label",text);
+ const ns="http://www.w3.org/1998/Math/MathML";
+ let math,depth=0;
+ for(const {0:token,index} of text.matchAll(/[\p{L}]+|[0-9]+|\s+|./gu)){
+   if(/^\s+$/u.test(token)){
+     const before=text[index-1],after=text[index+token.length];
+     if("⊢→×+=∧∨".includes(after)||before==="."||(before===","&&depth===0)){
+       result.append(token);math=null;
+     }else math.append(token);
+     continue;
+   }
+   if(!math){
+     math=document.createElementNS(ns,"math");
+     math.setAttribute("aria-hidden","true");result.append(math);
+   }
+   const tag=/^\p{L}/u.test(token)?"mi":/^[0-9]/.test(token)?"mn":"mo";
+   const element=document.createElementNS(ns,tag);
+   if(tag==="mi"&&(token==="Unit"||token==="ℕ"||token==="S"))element.setAttribute("mathvariant","normal");
+   if(tag==="mi"&&token.length>1&&token!=="Unit")element.classList.add("math-name");
+   if(token==="("||token===")"){
+     depth+=token==="("?1:-1;
+     element.setAttribute("stretchy","false");
+   }
+   if("⊢→×+=∧∨".includes(token)){
+     element.setAttribute("lspace","0em");
+     element.setAttribute("rspace",token==="⊢"?"0.4em":"0.24em");
+   }
+   element.textContent=token;
+   math.append(element);
+ }
+ return result;
+}
 function make(tag,cls,txt){
- const e=document.createElement(tag); if(cls)e.className=cls;if(txt!==undefined)e.append(mathText(txt));return e;
+ const e=document.createElement(tag); if(cls)e.className=cls;if(txt!==undefined)e.append(typeof txt==="string"?mathText(txt):txt);return e;
 }
 function button(cls,txt,fn){const e=make("button",cls,txt);e.type="button";e.onclick=fn;return e;}
 const S=Shapes,R=Rooms;
@@ -44,7 +82,7 @@ let history=[],future=[];
 const room=()=>graph.view||null;
 const lookup=id=>S.get(graph,id);
 const body=()=>S.root(graph,room());
-const labelType=t=>t?show(t):"？";
+const typeFormula=t=>formula(t?show(t):"？");
 const labels={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.name])),pair:"対",apply:"適用",lambda:"関数",variable:"引数"};
 const glyphs={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.glyph])),pair:"⟨,⟩",fst:"π₁",snd:"π₂",apply:"@",lambda:"λ"};
 function save(){progress.save(puzzles[level].id,graph,assessment.ok);}
@@ -99,7 +137,7 @@ function chapterSection(chapter){
    const completed=chapter.lessons.filter(solved).length;
    summary.append(make("span","","第"+(chapters.indexOf(chapter)+1)+"章　"+chapter.name),make("small","",completed+" / "+chapter.lessons.length+" 問"));
    section.append(summary,make("p","chapter-meaning",chapter.summary));
-   chapter.lessons.forEach((id,j)=>row(section,puzzles[id].name,sequent(puzzles[id]),()=>selectLevel(id),
+   chapter.lessons.forEach((id,j)=>row(section,puzzles[id].name,formula(sequent(puzzles[id])),()=>selectLevel(id),
      String(j+1).padStart(2,"0"),solved(id)?"証明済み":id===level?"編集中":""));
    return section;
 }
@@ -314,7 +352,7 @@ function placementHole(destination,label,type){
  hole.type="button";hole.setAttribute("aria-label",label);
  if(type!==undefined){
    hole.dataset.kind=referenceKind(type);
-   hole.append(make("span","slot-type",labelType(type)));
+   hole.append(make("span","slot-type",typeFormula(type)));
  }
  return hole;
 }
@@ -364,7 +402,7 @@ function drawReference(el,n,surface=el){
  surface.dataset.kind=kind;
  surface.dataset.origin=origin;
  const badge=make("var","reference-badge",name);
- el.replaceChildren(badge,make("span","reference-role",role),make("span","type",labelType(type)));
+ el.replaceChildren(badge,make("span","reference-role",role),make("span","type",typeFormula(type)));
 }
 function lambdaIcon(n){
  const icon=make("span","","λ");
@@ -410,11 +448,12 @@ function drawShape(id){
    grip.append(icon,make("span","",labels[n.op]));
  }
  grip.title=name+" を移動またはコピー";head.append(grip);
- if(!reference)head.append(make("span","type",labelType(assessment.labels.get(id))));
+ if(!reference)head.append(make("span","type",typeFormula(assessment.labels.get(id))));
  const typeArg=assessment.typeArguments.get(id);
  if(typeArg){
    const caption={unpack:"開いた型",pack:"隠す型",inst:"具体化する型",poly:"任意の型"}[n.op];
-   head.append(make("small","type-argument",caption+" "+labelType(typeArg)));
+   const detail=make("small","type-argument",caption+" ");
+   detail.append(typeFormula(typeArg));head.append(detail);
  }
  box.append(head);
  markTypeProblem(head,id);
@@ -480,7 +519,9 @@ document.addEventListener("copy",event=>{
  const selection=document.getSelection();
  if(!event.clipboardData||!selection||selection.isCollapsed||selection.rangeCount!==1)return;
  const range=selection.getRangeAt(0);
- if(!$("term").contains(range.commonAncestorContainer)&&!$("scratchTerm").contains(range.commonAncestorContainer))return;
+ const node=range.commonAncestorContainer;
+ const el=node.nodeType===Node.ELEMENT_NODE?node:node.parentElement;
+ if(!el||(!el.closest(".formula,#term,#scratchTerm")&&!el.querySelector(":scope > .formula")))return;
  event.clipboardData.setData("text/plain",range.toString());
  event.preventDefault();
 });
@@ -518,7 +559,7 @@ function render(){
    crumbs.append(b);
  }
  const goalType=room()?assessment.returns.get(room())??null:lesson.type;
- $("localGoal").textContent="作る型　"+labelType(goalType);
+ $("localGoal").replaceChildren("作る型　",typeFormula(goalType));
  palette();
  const field=$("field");field.replaceChildren();dropDestinations.delete(field);field.ondragover=null;field.ondrop=null;
  if(body())field.append(drawShape(body()));
@@ -543,7 +584,7 @@ $("importTerm").onclick=()=>{
      const pick=button("dialog-row","",()=>{
        close();edit(()=>S.place(graph,{id:n.id,copy:true},{kind:"tray",room:inside},level),"この作業台にコピーしました。");
      });
-     pick.append(outline(n.id),make("span","type",labelType(assessment.labels.get(n.id))));
+     pick.append(outline(n.id),make("span","type",typeFormula(assessment.labels.get(n.id))));
      list.append(pick);
    }
  }
@@ -575,8 +616,8 @@ function enter(){
  $("nextLesson").textContent=next===undefined?"課題一覧へ":partOf(chapterOf(next))!==part?"次の部へ":chapterOf(next)===chapter?"次の課題へ":"次の章へ";
  $("chapterName").textContent="第"+(chapters.indexOf(chapter)+1)+"章 "+chapter.name;
  $("levelNo").textContent="課題 "+(chapter.lessons.indexOf(level)+1)+" / "+chapter.lessons.length;
- $("logicalGoal").textContent=sequent(puzzles[level],true);$("correspondence").textContent=chapter.meaning;$("reading").open=false;
- $("levelName").textContent=puzzles[level].name;$("theorem").textContent=sequent(puzzles[level]);$("brief").textContent=puzzles[level].brief;
+ $("logicalGoal").replaceChildren(formula(sequent(puzzles[level],true)));$("correspondence").textContent=chapter.meaning;$("reading").open=false;
+ $("levelName").textContent=puzzles[level].name;$("theorem").replaceChildren(formula(sequent(puzzles[level])));$("brief").textContent=puzzles[level].brief;
  $("extraTools").open=false;render();save();
 }
 enter();
