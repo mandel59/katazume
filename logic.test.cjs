@@ -373,7 +373,22 @@ const addedProofs=[
   ["induction",["pair","p","q"],["lambda","n",["lambda","ih",["pair",["apply",["apply","f","n"],["fst","ih"]],["apply",["apply","g","n"],["snd","ih"]]]]]],
   ["inst","h"],
   ["rewrite","d",["rewrite","e","p"]],
-  ["induction","base",["lambda","n",["lambda","ih",["apply",["apply","g","n"],["apply",["apply","f","n"],"ih"]]]]]
+  ["induction","base",["lambda","n",["lambda","ih",["apply",["apply","g","n"],["apply",["apply","f","n"],"ih"]]]]],
+  ["poly",["lambda","z",["pair","z","z"]]],
+  ["unpack","s",["lambda","z",["pair",["apply",["fst",["snd","z"]],["fst","z"]],["apply",["snd",["snd","z"]],["fst","z"]]]]],
+  ["poly",["lambda","u",["lambda","v",["cases","s","u","v"]]]],
+  ["poly",["lambda","h",["lambda","z",["apply","f",["apply","h","z"]]]]],
+  ["apply",["inst","h"],"f"],
+  ["lambda","x",["witness","x",["apply","h","x"]]],
+  ["openWitness","s",["lambda","x",["lambda","p",["apply",["apply","k","x"],"p"]]]],
+  ["rewrite","e","r"],
+  ["lambda","y",["lambda","x",["apply",["apply","h","x"],"y"]]],
+  ["lambda","x",["cases",["apply","h","x"],["lambda","p",["witness","a","p"]],["lambda","q",["witness","b","q"]]]],
+  ["apply",["apply","step",["zero"]],"base"],
+  ["induction",["apply","f","q"],"step"],
+  ["induction",["pair","p","q"],["lambda","n",["lambda","ih",["pair",["apply",["apply","g","n"],["snd","ih"]],["apply",["apply","f","n"],["fst","ih"]]]]]],
+  ["induction",["pair","p","q"],["lambda","n",["lambda","ih",["pair",["snd","ih"],["apply",["apply",["apply","step","n"],["fst","ih"]],["snd","ih"]]]]]],
+  ["lambda","n",["lambda","p",["apply",["apply","step",["succ","n"]],["apply",["apply","step","n"],"p"]]]]
 ];
 addedProofs.forEach((term,k)=>test("chapter proof · "+puzzles[k+10].name,()=>{
   const lesson=puzzles[k+10],g=proofTree(term,lesson.assumptions);

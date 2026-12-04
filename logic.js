@@ -119,48 +119,105 @@
       lesson(39,"double-negated-excluded-middle","二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A + (A → ∅) を受け取ると ∅ を返す関数から、型 ∅ の式を作りましょう。","引数の関数に右タグで作った値を渡します。その中の A → ∅ を作るには、同じ関数に今度は左タグで作った値を渡します。")
     ]}
   ]},{name:"二階命題論理",summary:"命題そのものを量化します。型の側では、∃X は型を隠す包み、∀X はどの型でも使える値です。",chapters:[
-    {name:"存在型の包み",summary:"存在型の包みを開いて中身を使い、自分で包みを作り、別の包みへ詰め直します。",meaning:"∃X. P(X) では命題 X 自体を量化します。型の側では、選んだ型とその型についての証拠を包み、開いた場所で中身を使います。",lessons:[
-      lesson(46,"open-package","隠れた型の値を使う",[h("p",packageOf(A))],A,["unpack","lambda","fst","snd","apply"],"p の中には、ある型 X の値と、同じ X を受け取って A を返す関数が入っています。包みを開いて A を取り出しましょう。","p の中の型 X が何かは分かりません。それでも、対の1つ目は X の値で、2つ目の関数はその X を受け取って A を返します。"),
-      lesson(47,"make-package","値と関数を一緒に包む",[a,h("f",arr(A,B))],packageOf(B),["pack","pair"],"a と f を一つの対にして包みましょう。目標の X に当てはまる型は中身から決まります。","包みに隠す型 X は自分で決められます。a の型と f が受け取る型に共通するのは何でしょうか。"),
-      lesson(48,"map-package","行き先を変えて包み直す",[h("p",packageOf(A)),f],packageOf(B),["unpack","pack","lambda","pair","fst","snd","apply"],"包みの値を利用し、今度は B を取り出せる包みを作りましょう。","p を開くと、対の2つ目は隠れた型から A を返す関数です。その後に f をつなげば、1つ目を再び包めます。")
-    ]},
-    {name:"多相関数の使い方と作り方",summary:"多相の値を必要な型で使い、次にどの型でも働く式を作ります。最後は包みの中で型を選びます。",meaning:"∀X. P(X) は任意の型 T で P(T) の証拠を与えます。逆に、任意に選んだ型で同じ証明が成り立てば、全称型の値を作れます。",lessons:[
+    {name:"多相の値を使う",summary:"多相の値を使うたびに、目標に合う型を選びます。",meaning:"全称型の値は、必要な型に具体化して使えます。",lessons:[
       lesson(66,"specialize-input","入力の型を選ぶ",[h("h",all("X",x=>arr(x,B)))],arr(A,B),["inst"],
         "どの型の値からでも B を返せる h を使って、A → B の関数を作りましょう。",
         "h はどの型 X を選んでも B を返します。目標の関数が受け取る値の型に合わせるには、X に何を選べばよいでしょうか。"),
       lesson(49,"specialize-result","結果の型を選ぶ",[h("run",runner),f],B,["inst","apply"],"∀X は型 X を選べるという意味です。「型を具体化」で run の結果型を B にして、処理 f を渡しましょう。","run の結果は X で、引数には A → X が必要です。f の型 A → B と見比べると、X に使う型が分かります。"),
       lesson(50,"specialize-twice","同じ値を二つの型で使う",[h("run",runner),f,h("g",arr(A,C))],prod(B,C),["inst","apply","pair"],"run に異なる処理を渡して、B と C を対にしましょう。","対の両側で run を具体化し、一方には f、もう一方には g を渡します。"),
-      lesson(51,"church-sum","二つの処理から和を取り戻す",[h("s",choice)],plus,["inst","apply","lambda","inl","inr"],"s は二つの処理を受け取り、どちらかで結果を作ります。結果が A + B になる処理を渡しましょう。","s を具体化して二度適用します。最初の関数は A に左タグを、次の関数は B に右タグを付けます。"),
+      lesson(73,"specialize-pair-input","対を入力にする処理を変える",[h("h",all("X",x=>arr(arr(x,C),arr(x,R)))),h("f",arr(both,C))],arr(both,R),["inst","apply"],
+        "対を受け取る f を利用して、同じ対から R を返す関数を作りましょう。",
+        "h は処理の入力型 X を保ったまま、結果を C から R に変えます。f の入力型をひとまとまりとして考えましょう。")
+    ]},
+    {name:"どの型でも働く関数を作る",summary:"任意の型の値を、複製・合成・交換する関数を作ります。",meaning:"型について何も仮定せずに証明できれば、型を全称量化できます。",lessons:[
       lesson(52,"polymorphic-identity","どの型の値もそのまま返す",[],all("X",x=>arr(x,x)),["poly","lambda"],"「型を抽象化」の中で、どの型 X に対しても X → X を作りましょう。","X がどの型かは決まっていません。それでも、受け取った X の値をそのまま返せば X → X になります。"),
-      lesson(53,"polymorphic-swap","二つの型を選べる対の交換",[],all("X",x=>all("Y",y=>arr(prod(x,y),prod(y,x)))),["poly","lambda","pair","fst","snd"],"対の成分の型をそれぞれ任意に選べる交換関数を作りましょう。","X と Y がどの型でも、対の1つ目は X、2つ目は Y です。Y × X を作る順番は、具体的な型に左右されません。"),
+      lesson(69,"polymorphic-duplicate","どの型の値でも二つにする",[],all("X",x=>arr(x,prod(x,x))),["poly","lambda","pair"],
+        "任意の型 X の値を受け取り、X × X の対を返しましょう。",
+        "X の中身は分かりませんが、受け取った値は何度でも使えます。"),
+      lesson(72,"polymorphic-postcompose","どの入力型でも処理をつなぐ",[f],all("X",x=>arr(arr(x,A),arr(x,B))),["poly","lambda","apply"],
+        "A を B に変える f を使い、どんな X についても X → A を X → B に変えましょう。",
+        "X の値から直接 B を作る必要はありません。受け取った関数で A を作れば f が使えます。"),
+      lesson(53,"polymorphic-swap","二つの型を選べる対の交換",[],all("X",x=>all("Y",y=>arr(prod(x,y),prod(y,x)))),["poly","lambda","pair","fst","snd"],"対の成分の型をそれぞれ任意に選べる交換関数を作りましょう。","X と Y がどの型でも、対の1つ目は X、2つ目は Y です。Y × X を作る順番は、具体的な型に左右されません。")
+    ]},
+    {name:"型を隠して渡す",summary:"値と処理を包み、隠れた型の関係を使って結果を作ります。",meaning:"存在型を開くと、具体的な型の名前を知らなくても、その型と一緒に与えられた証拠を使えます。",lessons:[
+      lesson(47,"make-package","値と関数を一緒に包む",[a,h("f",arr(A,B))],packageOf(B),["pack","pair"],"a と f を一つの対にして包みましょう。目標の X に当てはまる型は中身から決まります。","包みに隠す型 X は自分で決められます。a の型と f が受け取る型に共通するのは何でしょうか。"),
+      lesson(46,"open-package","隠れた型の値を使う",[h("p",packageOf(A))],A,["unpack","lambda","fst","snd","apply"],"p の中には、ある型 X の値と、同じ X を受け取って A を返す関数が入っています。包みを開いて A を取り出しましょう。","p の中の型 X が何かは分かりません。それでも、対の1つ目は X の値で、2つ目の関数はその X を受け取って A を返します。"),
+      lesson(70,"reuse-hidden-value","隠れた値を二つの処理で使う",[h("s",exists(x=>prod(x,prod(arr(x,A),arr(x,B)))))],prod(A,B),["unpack","lambda","pair","fst","snd","apply"],
+        "一つの包みにある値と二つの関数を使って、A × B の対を作りましょう。",
+        "二つの関数が受け取るのは、どちらも同じ隠れた型の値です。一方は A を、もう一方は B を返します。"),
+      lesson(48,"map-package","行き先を変えて包み直す",[h("p",packageOf(A)),f],packageOf(B),["unpack","pack","lambda","pair","fst","snd","apply"],"包みの値を利用し、今度は B を取り出せる包みを作りましょう。","p を開くと、対の2つ目は隠れた型から A を返す関数です。その後に f をつなげば、1つ目を再び包めます。")
+    ]},
+    {name:"処理を渡して結果を得る",summary:"和や包みを、呼び手が選ぶ型の結果に変えます。",meaning:"和の場合分けと存在型の除去は、可能な中身を扱う処理から共通の結論を導きます。",lessons:[
+      lesson(71,"encode-tagged-choice","和を二つの処理で表す",[s],choice,["poly","lambda","cases"],
+        "A + B の値から、左と右の処理を受け取って結果を返す多相の値を作りましょう。",
+        "結果の型は呼び手が選びます。s のタグを調べると、その型の結果を返せる処理がどちらか分かります。"),
+      lesson(51,"church-sum","二つの処理から和を取り戻す",[h("s",choice)],plus,["inst","apply","lambda","inl","inr"],"s は二つの処理を受け取り、どちらかで結果を作ります。結果が A + B になる処理を渡しましょう。","s を具体化して二度適用します。最初の関数は A に左タグを、次の関数は B に右タグを付けます。"),
       lesson(54,"polymorphic-package","包みの中で処理の型を選ぶ",[h("p",packageOf(A))],all("R",t=>arr(all("X",x=>arr(packageBody(x,A),t)),t)),["poly","lambda","unpack","inst","apply"],"隠れた型の値を扱える処理を受け取り、p の中身を渡しましょう。結果の型は呼び手が選びます。","型を抽象化し、処理を引数として受け取ります。p を開いた中でその処理を具体化し、中身の対を渡します。")
     ]}
   ]},{name:"述語論理",summary:"個体を選ぶと、その個体についての証拠が必要になります。D は個体の型、P(a) は a についての命題です。",chapters:[
-    {name:"個体を選んで適用する",summary:"個体を渡したとき、返り値の型がどう変わるかを確かめます。",meaning:"「すべての個体 x : D について P(x)」の証拠が、盤面の関数 (x : D) → P(x) です。b に適用すると P(b) が得られます。",lessons:[
+    {name:"個体をそろえる",summary:"個体を受け取る関数を使い、証拠の型に現れる個体をそろえます。",meaning:"全称命題の証拠から、選んだ個体についての証拠が得られます。",lessons:[
       lesson(55,"apply-predicate","どの個体について示すか",[da,db,h("h",every("x",D,P))],P(cb),["apply"],"(x : D) → P(x) は、個体 x を受け取る関数の型です。「適用」で a か b を h に渡して P(b) を作りましょう。","h に渡した個体が、そのまま結果の P(x) の x に入ります。目標の P(b) に合わせるには、どの個体が必要でしょうか。"),
       lesson(56,"chain-predicate","同じ個体で証拠をつなぐ",[da,h("p",P(ca)),h("h",implication())],Q(ca),["apply"],"手元の証拠 p を使えるように、h の個体を選びましょう。","h に a を渡すと P(a) → Q(a) が得られます。その関数に p を渡します。"),
-      lesson(57,"pair-predicates","任意の個体で対を作る",[h("h",every("x",D,P)),h("g",every("x",D,Q))],every("x",D,x=>prod(P(x),Q(x))),["lambda","pair","apply"],"どの個体が届いても、その個体についての二つの証拠を返しましょう。","関数の中で h と g に同じ引数を渡し、結果を対にします。")
+      lesson(57,"pair-predicates","任意の個体で対を作る",[h("h",every("x",D,P)),h("g",every("x",D,Q))],every("x",D,x=>prod(P(x),Q(x))),["lambda","pair","apply"],"どの個体が届いても、その個体についての二つの証拠を返しましょう。","関数の中で h と g に同じ引数を渡し、結果を対にします。"),
+      lesson(77,"exchange-individuals","二つの個体を逆順に受け取る",[h("h",every("x",D,x=>every("y",D,y=>relation(x,y))))],every("y",D,y=>every("x",D,x=>relation(x,y))),["lambda","apply"],
+        "二つの個体を逆順に受け取り、元と同じ順の関係 R(x, y) を示しましょう。",
+        "最初に受け取るのは R の2つ目の個体です。h が先に必要とする個体は、次の引数から得られます。")
     ]},
-    {name:"依存対と等号",summary:"個体とその証拠を一緒に扱い、等しい個体の間で証拠を移します。",meaning:"∃x : D. P(x) を示すには、個体 b と、P(b) の証拠を組にします。このとき選んだ b を、存在を示す witness（証人）と呼びます。等号は個体についての証拠を書き換える根拠になります。",lessons:[
+    {name:"個体と証拠を組にする",summary:"個体とその証拠を依存対にし、中身を使って結果を作ります。",meaning:"存在命題の証拠は、選んだ個体と、その個体が条件を満たす証拠を持ちます。",lessons:[
       lesson(58,"make-dependent-pair","証拠に合う個体を選ぶ",[da,db,h("q",P(cb))],some("x",D,P),["witness"],"(x : D) × P(x) は、左に置いた個体で右の型が決まる依存対です。q はどの個体についての証拠でしょうか。","選んだ個体が x なら、組にする証拠の型は P(x) です。手元の q の型は P(b) なので、組になる個体を特定できます。"),
-      lesson(59,"map-dependent-pair","同じ個体で証拠を変える",[h("s",some("x",D,P)),h("h",implication())],some("x",D,Q),["openWitness","lambda","witness","apply"],"s を開いて個体と P の証拠を受け取り、同じ個体と Q の証拠で依存対を作りましょう。","s の中の個体を x とすると、その証拠の型は P(x) です。h に同じ x を渡せば、P(x) から Q(x) を作れます。"),
-      lesson(60,"share-witness","同じ個体をどの入力にも使う",[h("s",some("y",D,y=>every("x",D,x=>relation(x,y))))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","openWitness","witness","apply"],"s に入っている y を使い、どの x に対しても y と R(x, y) の証拠を組にしましょう。","外の関数で x を受け取ります。s を開いて得た関数に x を渡し、s に入っていた個体とその結果で依存対を作ります。"),
+      lesson(75,"consume-dependent-pair","個体と証拠を一緒に使う",[h("s",some("x",D,P)),h("k",every("x",D,x=>arr(P(x),A)))],A,["openWitness","lambda","apply"],
+        "s の個体と証拠を使って A の値を作りましょう。",
+        "k は個体を受け取ると、その個体についての証拠を待ちます。s の二つの中身はちょうどこの関係です。"),
+      lesson(59,"map-dependent-pair","同じ個体で証拠を変える",[h("s",some("x",D,P)),h("h",implication())],some("x",D,Q),["openWitness","lambda","witness","apply"],"s を開いて個体と P の証拠を受け取り、同じ個体と Q の証拠で依存対を作りましょう。","s の中の個体を x とすると、その証拠の型は P(x) です。h に同じ x を渡せば、P(x) から Q(x) を作れます。")
+    ]},
+    {name:"等号で証拠を運ぶ",summary:"等しい個体の間で、一つの性質や二項関係の証拠を書き換えます。",meaning:"等号の証拠を使うと、命題に現れる個体を等しい個体で置き換えられます。",lessons:[
       lesson(61,"substitute-equality","等号で証拠を運ぶ",[da,db,h("e",eq(ca,cb)),h("p",P(ca))],P(cb),["rewrite"],"a = b を使って a についての証拠を b についての証拠にしましょう。","p が示すのは P(a) で、目標は P(b) です。e は a = b の証拠なので、P の引数を a から b に書き換えられます。"),
       lesson(67,"chain-equalities","二つの等号で証拠を運ぶ",[da,db,h("c",D),h("e",eq(ca,cb)),h("d",eq(cb,cc)),h("p",P(ca))],P(cc),["rewrite"],
         "a = b と b = c を使って、P(a) の証拠から P(c) の証拠を作りましょう。",
-        "目標の P(c) に届く等号は b = c です。その等号で運ぶための P(b) は、手元のどの証拠から作れるでしょうか。")
+        "目標の P(c) に届く等号は b = c です。その等号で運ぶための P(b) は、手元のどの証拠から作れるでしょうか。"),
+      lesson(76,"transport-relation","関係の片側を書き換える",[da,db,h("c",D),h("e",eq(ca,cb)),h("r",relation(ca,cc))],relation(cb,cc),["rewrite"],
+        "R(a, c) の証拠を、同じ c を相手とする R(b, c) の証拠に変えましょう。",
+        "元の型と目標を比べると、変わるのは1つ目の個体だけです。e はその二つの個体を結んでいます。")
+    ]},
+    {name:"個体を選ぶ順序",summary:"各入力に応じて相手を選ぶ場合と、すべての入力で同じ相手を使う場合を考えます。",meaning:"∀x. ∃y. R(x, y) では、y を選ぶときに x を使えます。∃y. ∀x. R(x, y) では、すべての x に同じ y が使えます。",lessons:[
+      lesson(74,"diagonal-witness","入力自身を相手に選ぶ",[h("h",every("x",D,x=>relation(x,x)))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","witness","apply"],
+        "各 x に対して、R(x, y) が成り立つ相手 y を返しましょう。",
+        "h から得られるのは R(x, x) の証拠です。この証拠と組になる y はどの個体でしょうか。"),
+      lesson(78,"choose-witness-by-tag","タグに合わせて相手を選ぶ",[da,db,h("h",every("x",D,x=>sum(relation(x,ca),relation(x,cb))))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","apply","cases","witness"],
+        "各 x について二つの候補 a、b から相手を選び、証拠と組にしましょう。",
+        "h に x を渡した結果を場合分けします。各枝で受け取る証拠の型を見ると、組にする相手が分かります。"),
+      lesson(60,"share-witness","同じ個体をどの入力にも使う",[h("s",some("y",D,y=>every("x",D,x=>relation(x,y))))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","openWitness","witness","apply"],"s に入っている y を使い、どの x に対しても y と R(x, y) の証拠を組にしましょう。","外の関数で x を受け取ります。s を開いて得た関数に x を渡し、s に入っていた個体とその結果で依存対を作ります。")
     ]}
   ]},{name:"自然数論",summary:"自然数 0 と後者 S(n) を使い、有限回の適用からすべての自然数についての証明へ進みます。",chapters:[
-    {name:"後者と数学的帰納法",summary:"一歩ずつ進む関数を作り、その一歩を任意の自然数まで繰り返します。",meaning:"P(0) と、任意の n で P(n) から P(S(n)) を作る方法があれば、帰納法で ∀n : ℕ. P(n) が得られます。",lessons:[
+    {name:"自然数を一歩ずつ進める",summary:"出発点の数と証拠をそろえて、一歩先や二歩先の証拠を作ります。",meaning:"P(n) から P(S(n)) へのステップは、出発点を選んで有限回使えます。",lessons:[
       lesson(62,"successor-instance","零の次の数を選ぶ",[h("h",every("n",Nat,P))],P(succ(zero)),["zero","succ","apply"],"自然数 0 の後者 S(0) を作り、その数についての証拠を取り出しましょう。","h は任意の自然数 n について P(n) を返します。目標の P(S(0)) では、n に当たる数は何でしょうか。"),
+      lesson(79,"first-induction-step","零から一歩進める",inductionData(),P(succ(zero)),["apply","zero"],
+        "P(0) の証拠を使って P(S(0)) の証拠を作りましょう。",
+        "step に渡す自然数と証拠は対応しています。base はどの数についての証拠でしょうか。"),
       lesson(63,"two-steps","二歩進める",inductionData(),P(succ(succ(zero))),["zero","succ","apply"],"P(0) から始めて、二度ステップを使いましょう。","step に 0 と base を順に渡します。次は S(0) と、今作った証拠を渡します。"),
-      lesson(64,"induction","すべての自然数で示す",inductionData(),every("n",Nat,P),["induction"],"前問と同じ材料から、今度は任意の自然数について P を示しましょう。","base は P(0) の証拠です。step は、どの n についても P(n) の証拠から P(S(n)) の証拠を作れます。この二つが帰納法に必要な条件です。"),
+      lesson(83,"advance-from-any-number","任意の数から二歩進める",[h("step",stepFor(P))],every("n",Nat,n=>arr(P(n),P(succ(succ(n))))),["lambda","succ","apply"],
+        "出発点 n と P(n) の証拠を受け取り、二歩先の証拠を作りましょう。",
+        "一歩目の出発点は n です。二歩目では、一歩目で得た証拠に合う自然数を step に渡します。")
+    ]},
+    {name:"任意の自然数まで進める",summary:"基底と帰納段階を用意して、任意の自然数について証明します。",meaning:"P(0) と、任意の n について P(n) から P(S(n)) を導く証明があれば、帰納法が使えます。",lessons:[
+      lesson(64,"induction","すべての自然数で示す",inductionData(),every("n",Nat,P),["induction"],"base と step を使って、任意の自然数について P を示しましょう。","base は P(0) の証拠です。step は、どの n についても P(n) の証拠から P(S(n)) の証拠を作れます。この二つが帰納法に必要な条件です。"),
       lesson(68,"compose-induction-step","二つの関数で一歩進める",[
         h("base",P(zero)),h("f",every("n",Nat,n=>arr(P(n),Q(n)))),h("g",every("n",Nat,n=>arr(Q(n),P(succ(n)))))
       ],every("n",Nat,P),["induction","lambda","apply"],
         "各 n で使える f と g をつないで帰納段階を作り、すべての自然数について P を示しましょう。",
         "帰納段階で使える証拠は P(n)、欲しい証拠は P(S(n)) です。同じ n で f と g を使うと、Q(n) がその二つをつなぎます。"),
-      lesson(65,"paired-induction","二つの性質を一緒に引き継ぐ",[h("p",P(zero)),h("q",Q(zero)),h("f",stepFor(P)),h("g",stepFor(Q))],every("n",Nat,n=>prod(P(n),Q(n))),["induction","lambda","apply","pair","fst","snd"],"帰納法の仮定として対を受け取り、次の自然数でも両方の性質を示しましょう。","基底は p と q の対です。帰納段階では n と仮定の対を順に受け取り、それぞれの成分を f と g で進めます。")
+      lesson(80,"construct-induction-base","出発点の証拠を作る",[h("q",Q(zero)),h("f",arr(Q(zero),P(zero))),h("step",stepFor(P))],every("n",Nat,P),["induction","apply"],
+        "Q(0) の証拠から基底を用意して、任意の n について P(n) を示しましょう。",
+        "帰納段階は step で用意できています。基底に必要な P(0) を返す関数が手元にあります。")
+    ]},
+    {name:"帰納法で対を引き継ぐ",summary:"次の段階で必要になる二つの証拠を、対にまとめて引き継ぎます。",meaning:"帰納法の仮定を二つの命題の論理積にすると、帰納段階で両方の証拠を使えます。",lessons:[
+      lesson(65,"paired-induction","二つの性質を一緒に引き継ぐ",[h("p",P(zero)),h("q",Q(zero)),h("f",stepFor(P)),h("g",stepFor(Q))],every("n",Nat,n=>prod(P(n),Q(n))),["induction","lambda","apply","pair","fst","snd"],"帰納法の仮定として対を受け取り、次の自然数でも両方の性質を示しましょう。","基底は p と q の対です。帰納段階では n と仮定の対を順に受け取り、それぞれの成分を f と g で進めます。"),
+      lesson(81,"cross-induction","互いの証拠で次へ進む",[h("p",P(zero)),h("q",Q(zero)),h("f",every("n",Nat,n=>arr(P(n),Q(succ(n))))),h("g",every("n",Nat,n=>arr(Q(n),P(succ(n)))))],every("n",Nat,n=>prod(P(n),Q(n))),["induction","lambda","pair","apply","fst","snd"],
+        "P と Q が互いの次の証拠を作るとき、両方を対にして引き継ぎましょう。",
+        "次の P に必要なのは今の Q、次の Q に必要なのは今の P です。対のどちらを f と g に渡すか考えましょう。"),
+      lesson(82,"consecutive-induction","連続する二項を引き継ぐ",[h("p",P(zero)),h("q",P(succ(zero))),h("step",every("n",Nat,n=>arr(P(n),arr(P(succ(n)),P(succ(succ(n)))))))],every("n",Nat,n=>prod(P(n),P(succ(n)))),["induction","lambda","pair","apply","fst","snd"],
+        "連続する二項から次の一項を作れるとき、どの n でも連続する二項の証拠を返しましょう。",
+        "次の対の1つ目は、今の対の2つ目です。次の対の2つ目を作るときだけ、今の二項を step に渡します。")
     ]}
   ]}];
   const chapters=parts.flatMap(part=>part.chapters);
