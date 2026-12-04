@@ -74,6 +74,18 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 
 
 .mission-label{flex-wrap:wrap}.mission h1{overflow-wrap:anywhere}#levelName{user-select:all}#reading{width:fit-content;max-width:100%;margin-top:9px;font-size:13px;color:#dfd7ef}#reading summary,.chapter-list summary{cursor:pointer}#logicalGoal{margin:7px 0 3px;font:20px Georgia,serif;color:white}
+#modal:has(.part-list){max-width:min(640px,calc(100% - 16px))}
+.chapter-list .dialog-row>.num,.chapter-list .dialog-row>.mark{flex:none;white-space:nowrap}
+.chapter-list .dialog-row>.num+span{min-width:0}
+@media(max-width:480px){
+  #modal:has(.part-list){padding:14px}
+  .chapter-list .dialog-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:baseline}
+  .chapter-list .dialog-row>.num+span{display:contents}
+  .chapter-list .dialog-row strong{grid-column:2;grid-row:1}
+  .chapter-list .dialog-row .mark{grid-column:3;grid-row:1}
+  .chapter-list .dialog-row small{grid-column:2/-1;grid-row:2}
+  .chapter-list .dialog-row:not(:has(.mark)) strong{grid-column:2/-1}
+}
 .part-list+.part-list{margin-top:22px}.part-list h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;margin:0 0 8px}.part-list h3 small{font-size:12px;font-weight:400;color:var(--muted)}
 .chapter-list{border:1px solid #d9d3e3;border-radius:8px;padding:8px 10px;margin:8px 0}.chapter-list summary{font-weight:650;padding:5px}.chapter-list summary small{float:right;font-weight:400;color:#655775}.part-summary,.chapter-list .chapter-meaning{font-size:13px;line-height:1.6;margin:8px 2px}.chapter-list .dialog-row{margin:4px 0}
 .inl,.inr{--edge:#527e83;--pale:#ecf6f5}.cases,.expr.cases{--edge:#8c769b;--pale:#f8f3fa}.case-subject{padding-bottom:7px;border-bottom:1px dashed #bcaeca}.unit,.atom.unit{--t:#fbebae;--edge:#a89248;--pale:#fcf6de}.atom.unit{background:#fbecb8;border:2px solid #ab9143;border-radius:20px}.absurd .glyph{width:auto;padding-inline:4px}.absurd,.expr.absurd{--edge:#8b645c;--pale:#f8efec}.expr.absurd{border-style:double;border-width:3px}
