@@ -101,11 +101,11 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 [data-kind="arr"],[data-kind="pi"]{--badge:#70548d;--round:3px 12px 12px 3px}
 [data-kind="forall"]{--badge:#635588}
 [data-kind="exists"]{--badge:#316b68}
-[data-kind="equality"]{--badge:#815a39;--mark:"="}
-[data-kind^="predicate"]{--badge:#435e78;--round:10px 3px;--mark:"·"}
-[data-kind="predicate-P"]{--badge:#376652;--mark:"P"}
-[data-kind="predicate-Q"]{--badge:#585483;--mark:"Q"}
-[data-kind="predicate-R"]{--badge:#824258;--mark:"R"}
+[data-kind="equality"]{--badge:#815a39}
+[data-kind^="predicate"]{--badge:#435e78;--round:10px 3px}
+[data-kind="predicate-P"]{--badge:#376652}
+[data-kind="predicate-Q"]{--badge:#585483}
+[data-kind="predicate-R"]{--badge:#824258}
 [data-kind="parameter"],[data-kind="named"]{--badge:#605a76;--round:3px;--inset:inset 0 -2px #ffffffb0}
 [data-kind="unknown"]{--badge:#686573;--mark:"?"}
 [data-origin]{
