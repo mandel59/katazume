@@ -495,13 +495,14 @@ function render(){
    if(crumbs.childNodes.length)crumbs.append(make("span","crumb-sep","›"));
    const b=button("crumb",item.label,()=>go(item.id));if(item.id===room())b.setAttribute("aria-current","location");crumbs.append(b);
  }
- $("localGoal").textContent="作る型　"+labelType(room()?assessment.returns.get(room()):puzzles[level].type);
+ const goalType=room()?assessment.returns.get(room())??null:lesson.type;
+ $("localGoal").textContent="作る型　"+labelType(goalType);
  palette();
  const field=$("field");field.replaceChildren();dropDestinations.delete(field);field.ondragover=null;field.ondrop=null;
  if(body())field.append(drawShape(body()));
  else{
    const d={kind:"body",room:room()};
-   field.append(placementHole(d,room()?"関数の本体に図形を置く":"編集領域に図形を置く"));dropEvents(field,()=>d);
+   field.append(placementHole(d,room()?"関数の本体に図形を置く":"編集領域に図形を置く",goalType));dropEvents(field,()=>d);
  }
  $("importTerm").hidden=!room();
  const parts=S.tray(graph,room()).map(n=>drawShape(n.id));
