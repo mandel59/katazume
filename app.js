@@ -419,18 +419,23 @@ function markTypeProblem(el,id){
  el.append(make("small","problem-detail",problem.message));
 }
 // This miniature has no drop targets or controls. Editing requires entering the room.
-function outline(id,ancestors=new Set()){
+function outline(id,bodyPreview=false,ancestors=new Set()){
  if(!id){const hole=make("span","outline-hole","□");hole.setAttribute("aria-label","空欄");return hole;}
  const n=lookup(id);
  if(ancestors.has(id))return make("span","outline-hole","循環");
  const piece=make("span","outline-piece "+n.op);
  if(n.op==="given"||n.op==="variable")drawReference(piece,n);
  else if(n.op==="lambda")piece.append(lambdaIcon(n));
- else if(n.op==="apply")piece.append(make("span","apply-label",labels.apply));
+ else if(n.op==="apply")piece.append(make("span","tool-label",labels.apply));
+ else if(bodyPreview){
+   const icon=make("span","outline-glyph",glyphs[n.op]);
+   icon.setAttribute("role","img");icon.setAttribute("aria-label",labels[n.op]);icon.title=labels[n.op];
+   piece.append(icon);
+ }
  else piece.append(mathText(nameOf(n)));
  if(n.inputs.length){
    ancestors.add(id);
-   for(const child of n.inputs)piece.append(outline(child,ancestors));
+   for(const child of n.inputs)piece.append(outline(child,bodyPreview,ancestors));
    ancestors.delete(id);
  }
  markTypeProblem(piece,id);
@@ -448,7 +453,7 @@ function drawShape(id){
  }else{
    const icon=make("strong","");
    icon.append(n.op==="lambda"?lambdaIcon(n):mathText(glyphs[n.op]));
-   grip.append(icon,make("span",n.op==="apply"?"apply-label":"",labels[n.op]));
+   grip.append(icon,make("span","tool-label",labels[n.op]));
  }
  grip.title=name+" を移動またはコピー";head.append(grip);
  if(!reference)head.append(make("span","type",typeFormula(assessment.labels.get(id))));
@@ -463,7 +468,7 @@ function drawShape(id){
  if(n.op==="lambda"){
    box.classList.add("function-overview");
    const summary=make("div","body-outline");
-   const preview=outline(n.inputs[0]);
+   const preview=outline(n.inputs[0],true);
    const hasError=preview.matches(".node-error")||preview.querySelector(".node-error");
    summary.append(make("span","outline-label",hasError?"本体に型エラー":"本体"),preview);
    if(hasError)box.classList.add("body-error");
