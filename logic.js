@@ -58,7 +58,7 @@
   ];
   const axiomaticAddition={reduceAddition:false};
   const inductionData=()=>[h("base",P(zero)),h("step",stepFor(P))];
-  const parts=[{name:"命題論理",summary:"A や B を固定し、対・和・関数を使って証拠を組み立てます。",chapters:[
+  const parts=[{name:"命題論理",summary:"A や B を固定し、対・直和・関数を使って証拠を組み立てます。",chapters:[
     {name:"変数と対",summary:"二つの値を対にまとめ、対から1つ目や2つ目の値を取り出します。",meaning:"A ∧ B の証拠は、A の証拠と B の証拠を収めた対です。",lessons:[
       lesson(7,"use-variable","変数を使う",[a],A,[],
         "⊢ の左は使える変数とその型、右は作る型です。a : A は「変数 a の型は A」という意味です。a を編集領域に置きましょう。",
@@ -77,12 +77,12 @@
       5,
       6
     ]},
-    {name:"和型と場合分け",summary:"値に左タグか右タグをつけ、場合分けで中の値を取り出します。",meaning:"A ∨ B の証拠は、どちらの証拠を持つかをタグで区別した和型 A ⊕ B の値です。",lessons:[
-      lesson(14,"inject-left","和の左側に入れる",[a],plus,["inl"],"左タグで、型 A の値 a から型 A ⊕ B の値を作りましょう。","a の型は A です。A ⊕ B の左側に対応するので、a に左タグをつけられます。"),
-      lesson(15,"inject-right","和の右側に入れる",[b],plus,["inr"],"今度は右タグで、型 B の値 b から同じ型 A ⊕ B の値を作りましょう。","b の型は B です。A ⊕ B のどちらのタグが B に対応するでしょうか。"),
+    {name:"直和型と場合分け",summary:"値に左タグか右タグをつけ、場合分けで中の値を取り出します。",meaning:"A ∨ B の証拠は、どちらの証拠を持つかをタグで区別した直和型 A ⊕ B の値です。",lessons:[
+      lesson(14,"inject-left","直和の左側に入れる",[a],plus,["inl"],"左タグで、型 A の値 a から型 A ⊕ B の値を作りましょう。","a の型は A です。A ⊕ B の左側に対応するので、a に左タグをつけられます。"),
+      lesson(15,"inject-right","直和の右側に入れる",[b],plus,["inr"],"今度は右タグで、型 B の値 b から同じ型 A ⊕ B の値を作りましょう。","b の型は B です。A ⊕ B のどちらのタグが B に対応するでしょうか。"),
       lesson(16,"merge-branches","どちらでも同じ型",[s,h("f",arr(A,C)),h("g",arr(B,C))],C,["cases"],"届いたタグに応じて、それぞれの方法で C を作りましょう。","s のタグが左なら A、右なら B が得られます。f と g のうち、それぞれを C に変えられるのはどちらでしょうか。"),
       lesson(17,"fold-same-sum","同じ型の二つの入口",[h("s",sum(A,A))],A,["cases","lambda"],"どちらのタグがついていても、中の値の型は A です。場合分けで取り出しましょう。","s がどちらのタグでも、中の値は A です。どちらの枝でも、受け取った値をそのまま返せます。"),
-      lesson(18,"swap-sum","和の左右を交換する",[s],sum(B,A),["cases","lambda","inl","inr"],"中の値を保ったまま、左右タグを入れ替えましょう。","左の枝では A の値を右タグに、右の枝では B の値を左タグに入れます。")
+      lesson(18,"swap-sum","直和の左右を交換する",[s],sum(B,A),["cases","lambda","inl","inr"],"中の値を保ったまま、左右タグを入れ替えましょう。","左の枝では A の値を右タグに、右の枝では B の値を左タグに入れます。")
     ]},
     {name:"単位型と空型",summary:"単位値を作り、空型から結果を取り出します。最後は、矛盾に至る枝を空型の除去で閉じます。",meaning:"単位型 Unit は真 True、型 Empty は偽 False に対応します。矛盾を導いた枝では、空型の除去によって他の枝と同じ結論が得られます。",lessons:[
       lesson(19,"unit","単位値を置く",[],top,["unit"],"単位型 Unit の値は ⋆ ひとつだけです。ツールから「単位値」を選んで置いてみましょう。","Unit の値は ⋆ ひとつだけです。変数がなくても、この値を使えます。"),
@@ -100,18 +100,18 @@
       lesson(28,"uncurry","引数を対で受け取る",[h("f",arr(A,arr(B,C)))],arr(both,C),["lambda","apply","fst","snd"],"二つの値を順に受け取る f を、対を受け取る関数に変えましょう。","対の1つ目を f に渡すと B → C が返ります。その関数に2つ目を渡します。"),
       lesson(31,"pair-functions","二つの関数で対を返す",[h("p",prod(arr(A,B),arr(A,C)))],arr(A,prod(B,C)),["lambda","pair","apply","fst","snd"],"対 p に入った二つの関数に、同じ引数を渡しましょう。","p の1つ目は A から B を、2つ目は A から C を作ります。同じ引数を両方の関数に渡せます。")
     ]},
-    {name:"和の分配と入れ子",summary:"和と対の分配を両方向に試し、入れ子の枝の中で値を使います。",meaning:"連言と選言の分配を両方向に示せます。選言の除去では、各枝で受け取った証拠を使って共通の結論を作ります。",lessons:[
-      lesson(26,"distribute-pair","和の両側に対を作る",[h("p",prod(A,sum(B,C)))],sum(prod(A,B),prod(A,C)),["fst","snd","cases","lambda","pair","inl","inr"],"対の1つ目を、和の左右どちらの枝でも使いましょう。","p の2つ目で場合分けします。各枝で1つ目と引数を対にし、元の側のタグをつけます。"),
+    {name:"直和の分配と入れ子",summary:"直和と対の分配を両方向に試し、入れ子の枝の中で値を使います。",meaning:"連言と選言の分配を両方向に示せます。選言の除去では、各枝で受け取った証拠を使って共通の結論を作ります。",lessons:[
+      lesson(26,"distribute-pair","直和の両側に対を作る",[h("p",prod(A,sum(B,C)))],sum(prod(A,B),prod(A,C)),["fst","snd","cases","lambda","pair","inl","inr"],"対の1つ目を、直和の左右どちらの枝でも使いましょう。","p の2つ目で場合分けします。各枝で1つ目と引数を対にし、元の側のタグをつけます。"),
       lesson(29,"factor-pair","共通の成分をくくり出す",[h("s",sum(both,prod(A,C)))],prod(A,sum(B,C)),["cases","lambda","pair","fst","snd","inl","inr"],"二種類の対から、共通の A とタグ付きの残りの成分を取り出しましょう。","s で場合分けします。各枝で対の1つ目をそのまま使い、2つ目に元の枝のタグをつけます。"),
-      lesson(30,"split-sum-function","和を受け取る関数を分ける",[h("f",arr(plus,C))],prod(arr(A,C),arr(B,C)),["pair","lambda","apply","inl","inr"],"f を使い、A を受け取る関数と B を受け取る関数を対にしましょう。","対に二つの関数を置きます。それぞれの引数に左タグか右タグをつければ、どちらも f に渡せます。"),
+      lesson(30,"split-sum-function","直和を受け取る関数を分ける",[h("f",arr(plus,C))],prod(arr(A,C),arr(B,C)),["pair","lambda","apply","inl","inr"],"f を使い、A を受け取る関数と B を受け取る関数を対にしましょう。","対に二つの関数を置きます。それぞれの引数に左タグか右タグをつければ、どちらも f に渡せます。"),
       lesson(34,"combine-sums","二つのタグを別々に読む",[h("f",arr(A,C)),h("g",arr(B,C))],arr(prod(plus,plus),prod(C,C)),["lambda","pair","fst","snd","cases"],"対の二つの成分は別々のタグを持ちます。それぞれを C に変えましょう。","入力の対には、別々のタグを持てる二つの値があります。それぞれで場合分けをすれば、同じ f と g で二つの C を作れます。"),
-      lesson(32,"reassociate-sum","三つの行き先を組み替える",[h("s",sum(plus,C))],sum(A,sum(B,C)),["cases","lambda","inl","inr"],"二重のタグが表す A、B、C の行き先を保ったまま、和の括り方を変えましょう。","外側が左なら、中身はまだ A ⊕ B です。もう一度場合分けし、B と C はどちらも結果の右側に入れます。"),
+      lesson(32,"reassociate-sum","三つの行き先を組み替える",[h("s",sum(plus,C))],sum(A,sum(B,C)),["cases","lambda","inl","inr"],"二重のタグが表す A、B、C の行き先を保ったまま、直和の括り方を変えましょう。","外側が左なら、中身はまだ A ⊕ B です。もう一度場合分けし、B と C はどちらも結果の右側に入れます。"),
       lesson(33,"function-from-branches","枝から関数を返す",[s],arr(C,sum(prod(A,C),prod(B,C))),["cases","lambda","pair","inl","inr"],"どちらの枝でも、あとから受け取る C と枝の中の値を対にしましょう。","場合分けの各枝から C を受け取る関数を返せます。その本体では枝の引数と自分の引数を両方使えます。")
     ]},
-    {name:"否定を組み立てる",summary:"空型を返す関数を組み、和の否定を成分ごとの否定に分け、最後に二重否定を導入します。",meaning:"¬A は A → Empty に対応します。否定を示すときは、A の証拠を受け取って矛盾へ導く関数を作ります。",lessons:[
+    {name:"否定を組み立てる",summary:"空型を返す関数を組み、直和の否定を成分ごとの否定に分け、最後に二重否定を導入します。",meaning:"¬A は A → Empty に対応します。否定を示すときは、A の証拠を受け取って矛盾へ導く関数を作ります。",lessons:[
       lesson(25,"compose-negation","空型まで関数をつなぐ",[f,nb],neg(A),["lambda","apply"],"f : A → B と m : B → Empty を使って、A → Empty の関数を作りましょう。","A を受け取る関数の中で f を使い、得た B に m を適用します。"),
-      lesson(27,"negate-sum","和から空型への関数",[na,nb],neg(plus),["lambda","cases"],"どちらのタグを受け取っても Empty を返す関数を作りましょう。","A ⊕ B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも Empty を返します。"),
-      lesson(36,"split-negation","和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"和から Empty を返す一つの関数を、左右それぞれから Empty を返す二つの関数に変えましょう。","各関数の引数にタグをつけると n が使えます。二つの関数を対にします。"),
+      lesson(27,"negate-sum","直和から空型への関数",[na,nb],neg(plus),["lambda","cases"],"どちらのタグを受け取っても Empty を返す関数を作りましょう。","A ⊕ B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも Empty を返します。"),
+      lesson(36,"split-negation","直和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"直和から Empty を返す一つの関数を、左右それぞれから Empty を返す二つの関数に変えましょう。","各関数の引数にタグをつけると n が使えます。二つの関数を対にします。"),
       lesson(24,"introduce-double-negation","関数を引数に取る",[a],neg(neg(A)),["lambda","apply"],"a を使って、型 A → Empty の関数を受け取り Empty を返す関数を作りましょう。","引数は A → Empty の関数です。その関数に何を渡せば、目標の Empty が得られるでしょうか。")
     ]},
     {name:"判定を使う",summary:"A の値か A → Empty の関数が与えられたとき、枝ごとに証明を組み立てます。",meaning:"判定は A ∨ ¬A の証拠です。判定できる命題 A には二重否定除去が使え、二つの判定から関数型の判定も作れます。",lessons:[
@@ -126,11 +126,11 @@
       lesson(45,"pair-continuations","別々に届く二つの値を対にする",[h("u",cont(A)),h("v",cont(B))],cont(both),["lambda","apply","pair"],"A と B を受け取る処理を組み合わせ、対を待っている関数に渡しましょう。","u に渡す関数の中で v を使うと、さらに内側の関数では A と B の両方が見えます。"),
       lesson(39,"double-negated-excluded-middle","二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A ⊕ (A → Empty) を受け取ると Empty を返す関数から、型 Empty の式を作りましょう。","引数の関数に右タグで作った値を渡します。その中の A → Empty を作るには、同じ関数に今度は左タグで作った値を渡します。")
     ]},
-    {name:"発展：仮定の使い道を組み立てる",summary:"和の枝を絞り、否定の仮定を使い、値を選ぶための関数を組み立てます。",meaning:"同じ仮定は複数の場所で使えます。仮定した関数を、別の関数の本体でも利用できます。",lessons:[
-      lesson(84,"resolve-tagged-alternatives","二つの和から候補を絞る",
+    {name:"発展：仮定の使い道を組み立てる",summary:"直和の枝を絞り、否定の仮定を使い、値を選ぶための関数を組み立てます。",meaning:"同じ仮定は複数の場所で使えます。仮定した関数を、別の関数の本体でも利用できます。",lessons:[
+      lesson(84,"resolve-tagged-alternatives","二つの直和から候補を絞る",
         [s,h("t",sum(neg(A),C))],
         sum(B,C),["cases","lambda","absurd","apply","inr","inl"],
-        "二つの和を組み合わせ、B か C の値を返しましょう。",
+        "二つの直和を組み合わせ、B か C の値を返しましょう。",
         "s から B が得られれば結論は決まります。A が得られたとき、t のどちらの枝で矛盾が起きるでしょうか。"),
       lesson(85,"shift-double-negation-through-arrow","二重否定を関数の外へ出す",
         [h("h",arr(A,neg(neg(B))))],
@@ -172,14 +172,14 @@
         "二つの関数が受け取るのは、どちらも同じ隠れた型の値です。一方は A を、もう一方は B を返します。"),
       lesson(48,"map-package","行き先を変えてカプセルを作り直す",[h("p",packageOf(A)),f],packageOf(B),["unpack","pack","lambda","pair","fst","snd","apply"],"カプセルの中の値を使って、今度は B を取り出せるカプセルを作りましょう。","p を開くと、対の2つ目は隠れた型から A を返す関数です。その関数に f をつなげると、1つ目の値と一緒に新しいカプセルに入れられます。")
     ]},
-    {name:"処理を渡して結果を得る",summary:"和やカプセルを、呼び手が選ぶ型の結果に変えます。",meaning:"和の場合分けと存在型の除去は、可能な中身を扱う処理から共通の結論を導きます。",lessons:[
-      lesson(71,"encode-tagged-choice","和を二つの処理で表す",[s],choice,["poly","lambda","cases"],
+    {name:"処理を渡して結果を得る",summary:"直和やカプセルを、呼び手が選ぶ型の結果に変えます。",meaning:"直和の場合分けと存在型の除去は、可能な中身を扱う処理から共通の結論を導きます。",lessons:[
+      lesson(71,"encode-tagged-choice","直和を二つの処理で表す",[s],choice,["poly","lambda","cases"],
         "A ⊕ B の値から、左と右の処理を受け取って結果を返す多相の値を作りましょう。",
         "結果の型は呼び手が選びます。s のタグを調べると、その型の結果を返せる処理がどちらか分かります。"),
-      lesson(51,"church-sum","二つの処理から和を取り戻す",[h("s",choice)],plus,["inst","apply","lambda","inl","inr"],"s は二つの処理を受け取り、どちらかで結果を作ります。結果が A ⊕ B になる処理を渡しましょう。","s を具体化して二度適用します。最初の関数は A に左タグを、次の関数は B に右タグを付けます。"),
+      lesson(51,"church-sum","二つの処理から直和を取り戻す",[h("s",choice)],plus,["inst","apply","lambda","inl","inr"],"s は二つの処理を受け取り、どちらかで結果を作ります。結果が A ⊕ B になる処理を渡しましょう。","s を具体化して二度適用します。最初の関数は A に左タグを、次の関数は B に右タグを付けます。"),
       lesson(54,"polymorphic-package","カプセルの中で処理の型を選ぶ",[h("p",packageOf(A))],all("R",t=>arr(all("X",x=>arr(packageBody(x,A),t)),t)),["poly","lambda","unpack","inst","apply"],"隠れた型の値を扱える処理を受け取り、p の中身を渡しましょう。結果の型は呼び手が選びます。","型を抽象化し、処理を引数として受け取ります。p を開いた中でその処理を具体化し、中身の対を渡します。")
     ]},
-    {name:"発展：型を隠す位置を変える",summary:"多相関数・カプセル・和を組み合わせ、型を選ぶ場所を変えます。",meaning:"全称量化と存在量化の順序に注意すると、どの型を自分で選び、どの型を任意に扱うべきかが分かります。",lessons:[
+    {name:"発展：型を隠す位置を変える",summary:"多相関数・カプセル・直和を組み合わせ、型を選ぶ場所を変えます。",meaning:"全称量化と存在量化の順序に注意すると、どの型を自分で選び、どの型を任意に扱うべきかが分かります。",lessons:[
       lesson(87,"decode-hidden-package","処理を受け取る関数からカプセルを戻す",
         [h("run",all("R",r=>arr(all("X",x=>arr(packageBody(x,A),r)),r)))],
         packageOf(A),["apply","inst","poly","lambda","pack"],
@@ -193,7 +193,7 @@
       lesson(89,"choose-polymorphic-branch","型を選ぶ前にタグを決める",
         [h("h",all("X",x=>sum(arr(x,A),arr(x,B))))],
         sum(all("X",x=>arr(x,A)),all("X",x=>arr(x,B))),["cases","inst","lambda","inl","poly","apply","unit","inr"],
-        "型を選ぶとタグが分かる値から、多相関数を中に持つ和を作りましょう。",
+        "型を選ぶとタグが分かる値から、多相関数を中に持つ直和を作りましょう。",
         "h を値のある型で一度使うと、A か B を取り出せます。Unit には ⋆ があります。得られた値を、どんな入力にも返せないでしょうか。")
     ]}
   ]},{name:"述語論理",summary:"個体を選ぶと、その個体についての証拠が必要になります。D は個体の型、P a は a についての命題です。",chapters:[

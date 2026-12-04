@@ -386,7 +386,7 @@ function referenceKind(type){
  return type.tag;
 }
 const valueKinds={
- arr:"関数",pi:"依存関数",prod:"対",sigma:"依存対",sum:"和型の値",
+ arr:"関数",pi:"依存関数",prod:"対",sigma:"依存対",sum:"直和型の値",
  forall:"多相の値",exists:"カプセル",individual:"個体",natural:"自然数",
  unit:"単位値",empty:"空型の項",equality:"等号の証拠"
 };
