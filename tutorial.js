@@ -90,30 +90,45 @@
     return diagram(boardExample("引数", source, reference("a", "A", "local"), "A", crumbs));
   }
 
-  function practice(lesson) {
+  function emptyPair(type) {
+    const holes = [type.a, type.b].map((part, i) => {
+      const hole = holeButton(ops.pair.ins[i] + "の空欄、型 " + show(part), part);
+      hole.disabled = true;
+      return hole;
+    });
+    return frame("pair", type, ...holes);
+  }
+
+  function practice(lesson, {placePair = false} = {}) {
     const box = diagram();
     const feedback = make("div", "guide-feedback");
     feedback.setAttribute("role", "status");
-    const variables = new Map();
+    const sources = new Map();
+    const placed = [];
+    const pieceName = placePair ? "ツール" : "図形";
+    const initialPrompt = pieceName + "と空欄を一つずつ選びます。";
     const library = document.createDocumentFragment();
-    const pair = lesson.type.tag === "prod";
-    const types = pair ? [lesson.type.a, lesson.type.b] : [lesson.type];
+    const fillPair = !placePair && lesson.type.tag === "prod";
+    const types = fillPair ? [lesson.type.a, lesson.type.b] : [lesson.type];
     const targets = types.map((type, i) => {
-      const label = pair ? ops.pair.ins[i] : "編集領域";
+      const label = fillPair ? ops.pair.ins[i] : "編集領域";
       const hole = holeButton(label + "の空欄、型 " + show(type), type);
       hole.classList.add("guide-target");
       hole.onclick = () => choose(hole);
       return hole;
     });
     let selected = null;
-    for (const variable of lesson.assumptions) {
+    const pieces = placePair ? [{label:labels.pair, type:lesson.type}] : lesson.assumptions;
+    for (const piece of pieces) {
       let dropped = false;
-      const source = button("guide-source", "", e => {
+      const source = placePair ? toolButton("pair") : sourceView(make("button"), piece.label, piece.type, "given");
+      source.type = "button";
+      source.classList.add("guide-source");
+      source.onclick = e => {
         if (!e.detail || !dropped) choose(source);
-      });
-      sourceView(source, variable.label, variable.type, "given");
-      source.setAttribute("aria-label", "変数 " + variable.label + "、型 " + show(variable.type));
-      variables.set(source, variable);
+      };
+      if (!placePair) source.setAttribute("aria-label", "変数 " + piece.label + "、型 " + show(piece.type));
+      sources.set(source, piece);
       library.append(source);
 
       // Capture the moving token; hit-test the actual hole under the finger.
@@ -139,22 +154,22 @@
       source.onlostpointercapture = () => targets.forEach(t => t.classList.remove("guide-over"));
     }
 
-    const field = pair ? frame("pair", lesson.type, ...targets) : make("div");
-    if (!pair) field.append(targets[0]);
+    const field = fillPair ? frame("pair", lesson.type, ...targets) : make("div");
+    if (!fillPair) field.append(targets[0]);
     const reset = button("guide-reset", "もう一度試す", () => {
       start();
-      variables.keys().next().value.focus();
+      sources.keys().next().value.focus();
     });
     function start() {
       selected = null;
-      field.querySelectorAll(".expr.given").forEach(token => token.remove());
-      for (const control of [...variables.keys(), ...targets]) {
+      placed.splice(0).forEach(token => token.remove());
+      for (const control of [...sources.keys(), ...targets]) {
         control.hidden = control.disabled = false;
         control.setAttribute("aria-pressed", "false");
       }
       box.classList.remove("guide-complete");
       reset.hidden = true;
-      feedback.textContent = "図形と空欄を一つずつ選びます。";
+      feedback.textContent = initialPrompt;
     }
     function select(item) {
       selected?.setAttribute("aria-pressed", "false");
@@ -162,18 +177,18 @@
       selected?.setAttribute("aria-pressed", "true");
     }
     function choose(item) {
-      const isSource = variables.has(item);
-      if (selected && variables.has(selected) !== isSource) {
+      const isSource = sources.has(item);
+      if (selected && sources.has(selected) !== isSource) {
         if (isSource) place(item, selected);
         else place(selected, item);
         return;
       }
       select(selected === item ? null : item);
-      feedback.textContent = !selected ? "図形と空欄を一つずつ選びます。" : isSource
-        ? "この図形を置く空欄を選びます。" : "ここに置く図形を選びます。";
+      feedback.textContent = !selected ? initialPrompt : isSource
+        ? "この" + pieceName + "を置く空欄を選びます。" : "ここに置く" + pieceName + "を選びます。";
     }
     function place(source, target) {
-      const {label, type} = variables.get(source);
+      const {label, type} = sources.get(source);
       const expected = types[targets.indexOf(target)];
       select(null);
       if (type !== expected) {
@@ -182,7 +197,9 @@
       }
       const moveFocus = box.contains(document.activeElement);
       target.hidden = true;
-      target.after(reference(label, type));
+      const token = placePair ? emptyPair(type) : reference(label, type);
+      target.after(token);
+      placed.push(token);
       reset.hidden = false;
       const remaining = targets.find(t => !t.hidden);
       if (remaining) {
@@ -191,16 +208,17 @@
         return;
       }
       box.classList.add("guide-complete");
-      for (const control of [...variables.keys(), ...targets]) {
+      for (const control of [...sources.keys(), ...targets]) {
         control.disabled = true;
         control.removeAttribute("aria-pressed");
       }
-      feedback.textContent = pair ? "証明が完成しました。対 ⟨a, b⟩ の型は A × B です。"
+      if (placePair) feedback.textContent = "対の枠を置きました。1つ目は A 型、2つ目は B 型の空欄です。";
+      else feedback.textContent = fillPair ? "証明が完成しました。対 ⟨a, b⟩ の型は A × B です。"
         : "証明が完成しました。a の型は目標と同じ A です。";
       if (moveFocus) reset.focus({preventScroll:true});
     }
 
-    box.append(boardExample("変数", library, field, lesson.type), feedback, reset);
+    box.append(boardExample(placePair ? "ツール" : "変数", library, field, lesson.type), feedback, reset);
     start();
     return box;
   }
@@ -225,6 +243,11 @@
       text: "この練習盤で、変数 a を編集領域の空欄に置いてみましょう。図形と空欄はどちらから選んでも、図形を空欄までドラッグしても配置できます。スマートフォンでは指で滑らせます。",
       draw: () => practice(puzzles[7]),
       note: "編集領域に置いた式が答えです。実際の課題では、証明が完成すると「次の課題へ」が現れます。"
+    }, {
+      title: "ツールを置いてみる",
+      text: "目標は A × B です。「ツール」から「対」を選び、編集領域の空欄に置いてみましょう。",
+      draw: () => practice(puzzles[9], {placePair:true}),
+      note: "対を置くと、枠の中に二つの空欄ができます。次のページで、それぞれに値を入れてみましょう。"
     }, {
       title: "二つの図形で対を作る",
       text: "目標は A × B です。この練習盤には「対」の枠が置いてあります。二つの空欄に変数を置いて、対を完成させましょう。",

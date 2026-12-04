@@ -495,6 +495,13 @@ function drawShape(id){
  };
  return box;
 }
+function toolButton(op){
+ const b=make("button","palette-row "+op);
+ b.type="button";
+ b.append(make("span","glyph"+(op==="lambda"||op==="unit"||op==="zero"?"":" glyph-frame"),glyphs[op]),make("span","",labels[op]));
+ b.title=labels[op]+(op==="lambda"||op==="unit"||op==="zero"?"を置く":"の枠を置く");
+ return b;
+}
 function palette(){
  const lesson=puzzles[level];
  $("hypotheses").hidden=!lesson.assumptions.length;$("givens").replaceChildren();
@@ -519,9 +526,8 @@ function palette(){
    if(introduced.some(id=>puzzles[id].tools?.includes(op)))tools.push(op);
  }
  for(const op of tools){
-   const b=sourceButton(button("palette-row "+op,"",()=>{}),{op});
-   b.append(make("span","glyph"+(op==="lambda"||op==="unit"||op==="zero"?"":" glyph-frame"),glyphs[op]),make("span","",labels[op]));
-   b.title=labels[op]+(op==="lambda"||op==="unit"||op==="zero"?"を置く":"の枠を置く");$(offered.includes(op)?"palette":"moreTools").append(b);
+   const b=sourceButton(toolButton(op),{op});
+   $(offered.includes(op)?"palette":"moreTools").append(b);
  }
 }
 function markedTerm(text){
