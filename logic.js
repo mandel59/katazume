@@ -203,6 +203,8 @@
   }
   function show(t,ctx=0,logical=false,names=new Map()){
     const render=(part,precedence=0,scope=names)=>show(part,precedence,logical,scope);
+    // In type notation every compound operand shows its grouping.
+    const operand=(part,precedence=0,scope=names)=>render(part,logical?precedence:Infinity,scope);
     if(!logical&&t===top)return "Unit";
     if(!logical&&t===bottom)return "∅";
     if(typeof t==="string")return t;
@@ -210,7 +212,11 @@
     if(t.tag==="hidden"||t.tag==="object")return t.name;
     if(t.tag==="indexed"){
       const args=t.args.map(arg=>render(arg));
-      return t.name==="="?args.join(" = "):t.name+"("+args.join(", ")+")";
+      if(t.name==="="){
+        const equation=args.join(" = ");
+        return !logical&&ctx>0?"("+equation+")":equation;
+      }
+      return t.name+"("+args.join(", ")+")";
     }
     if(indexedBinder(t)||quantified(t)){
       const scope=new Map(names).set(t.param.id,null),used=new Set();
@@ -221,11 +227,11 @@
       const binder=t.domain?name+" : "+render(t.domain):name;
       if(indexedBinder(t)&&!logical){
         const pair=t.tag==="sigma";
-        const text="("+binder+")"+(pair?" × ":" → ")+render(t.body,pair?4:0,scope);
+        const text="("+binder+")"+(pair?" × ":" → ")+operand(t.body,0,scope);
         return ctx>(pair?3:1)?"("+text+")":text;
       }
       const symbol=t.tag==="forall"||t.tag==="pi"?"∀":"∃";
-      const text=symbol+binder+". "+render(t.body,0,scope);
+      const text=symbol+binder+". "+operand(t.body,0,scope);
       return ctx>0?"("+text+")":text;
     }
     if(t.tag==="var")return t.link?render(t.link,ctx):"？";
@@ -233,7 +239,7 @@
     if(logical&&t.tag==="arr"&&tail===bottom)return "¬"+render(t.a,4);
     const p=t.tag==="arr"?1:t.tag==="sum"?2:3;
     const symbol=t.tag==="arr"?" → ":t.tag==="sum"?(logical?" ∨ ":" + "):(logical?" ∧ ":" × ");
-    const s=render(t.a,p+1)+symbol+render(t.b,p===1?p:p+1);
+    const s=operand(t.a,p+1)+symbol+operand(t.b,p===1?p:p+1);
     return p<ctx?"("+s+")":s;
   }
   // Keep child terms as separate pieces until the full expression is printed.
