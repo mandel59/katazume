@@ -76,9 +76,12 @@
   }
 
   function functionCardExample() {
-    const {box} = shapeShell({op:"lambda", label:"a"}, {tag:"arr", a:"A", b:"A"}, make("span", "grip"));
+    const type = {tag:"arr", a:"A", b:"A"};
+    const tool = toolButton("lambda");
+    tool.inert = true;
+    const {box} = shapeShell({op:"lambda", label:"a"}, type, make("span", "grip"));
     addFunctionBody(box, outline(null), make("span", "open-room", "本体を編集"));
-    return diagram(labeled("編集領域に「関数」を置いたところ", box));
+    return diagram(boardExample("ツール", tool, box, type));
   }
 
   function functionBodyExample() {
@@ -260,7 +263,7 @@
       note: "「ここにコピー」と「削除」は、置いた図形を選ぶと現れます。間違えて動かしたり消したりしたら「元に戻す」で一手戻せます。"
     }, {
       title: "関数を置く",
-      text: "「関数」を置くと、引数の名前と、本体を入れる空欄が表示されます。図の A → A は、この関数が A 型の値を受け取って A 型の値を返すことを表します。",
+      text: "ツール欄の「関数」を編集領域に置くと、引数の名前と、本体を入れる空欄が表示されます。図の A → A は、この関数が A 型の値を受け取って A 型の値を返すことを表します。",
       draw: functionCardExample,
       note: "λa の a は、受け取る値につく名前です。「本体」の空欄には、何を返すかを表す式が入ります。「本体を編集」を選ぶと、関数の中に入れます。"
     }, {
