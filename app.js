@@ -556,30 +556,5 @@ function enter(){
  $("levelName").textContent=puzzles[level].name;$("theorem").textContent=sequent(puzzles[level]);$("brief").textContent=puzzles[level].brief;
  $("extraTools").open=false;render();save();
 }
-function sculpture(){
- const c=$("sculpture"),w=c.clientWidth,h=c.clientHeight,ratio=Math.min(devicePixelRatio||1,2);if(!w||!h)return;
- c.width=Math.round(w*ratio);c.height=Math.round(h*ratio);const ctx=c.getContext("2d");if(!ctx)return;ctx.scale(ratio,ratio);
- const cx=w*(w<650?.88:.795),cy=h*.49,unit=h*.37;
- const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,h*2.1);glow.addColorStop(0,"#393451");glow.addColorStop(1,"#19182e");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
- function ellipse(a,b,rot,col,dash=[]){ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.strokeStyle=col;ctx.setLineDash(dash);ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(0,0,a,b,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
- ellipse(unit*3.5,unit*.89,-.24,"#aaa2d252",[3,5]);ellipse(unit*3.0,unit*1.02,-.24,"#b5aad757");ellipse(unit*2.35,unit*1.55,.43,"#a599cc26");
- const faces=[],tau=2*Math.PI,segments=60,sides=9;
- function point(u,v){
-  const r=1.02+.13*Math.cos(3*u)+.41*Math.cos(v+u*2),x=r*Math.cos(u),y=r*Math.sin(u),z=.4*Math.sin(v+u*2)+.23*Math.sin(u*3);
-  const yy=y*.67-z*.74,zz=y*.74+z*.67;
-  return {x:cx+(x*.88+yy*.47)*unit*1.23,y:cy+(-x*.47+yy*.88)*unit*1.23,z:zz};
- }
- for(let i=0;i<segments;i++)for(let j=0;j<sides;j++){
-  const u=i*tau/segments,v=j*tau/sides,p=[point(u,v),point(u+tau/segments,v),point(u+tau/segments,v+tau/sides),point(u,v+tau/sides)];
-  faces.push({p,z:p.reduce((s,q)=>s+q.z,0)/4,u,v});
- }
- faces.sort((a,b)=>a.z-b.z);ctx.lineWidth=.65;
- for(const {p,u,v,z} of faces){const light=Math.max(0,Math.min(1,.48+.32*Math.cos(v+2*u-1)+.19*Math.sin(u)+z*.12));const hue=245+22*Math.cos(u-.6);
-  ctx.fillStyle="hsl("+hue+" 45% "+(23+light*55)+"%)";ctx.strokeStyle="hsla(251,90%,88%,"+(.32+light*.36)+")";
-  ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();ctx.fill();ctx.stroke();
- }
- for(const [dx,dy] of [[-2.35,-.43],[2.17,.47],[2.69,-.87],[-1.52,1.04]]){const x=cx+dx*unit,y=cy+dy*unit;ctx.strokeStyle="#d8ccef";ctx.beginPath();ctx.moveTo(x-3,y);ctx.lineTo(x+3,y);ctx.moveTo(x,y-3);ctx.lineTo(x,y+3);ctx.stroke();}
-}
-enter();sculpture();
-new ResizeObserver(sculpture).observe($("sculpture"));
+enter();
 
