@@ -46,7 +46,7 @@
   }
   const every=(name,domain,build)=>dependent("pi",name,domain,build);
   const some=(name,domain,build)=>dependent("sigma",name,domain,build);
-  const da=h("a",D),db=h("b",D),ca=constant("a"),cb=constant("b");
+  const da=h("a",D),db=h("b",D),ca=constant("a"),cb=constant("b"),cc=constant("c");
   const implication=()=>every("x",D,x=>arr(P(x),Q(x)));
   const stepFor=predicate=>every("n",Nat,n=>arr(predicate(n),predicate(succ(n))));
   const inductionData=()=>[h("base",P(zero)),h("step",stepFor(P))];
@@ -125,6 +125,9 @@
       lesson(48,"map-package","行き先を変えて包み直す",[h("p",packageOf(A)),f],packageOf(B),["unpack","pack","lambda","pair","fst","snd","apply"],"包みの値を利用し、今度は B を取り出せる包みを作りましょう。","p を開くと、対の2つ目は隠れた型から A を返す関数です。その後に f をつなげば、1つ目を再び包めます。")
     ]},
     {name:"多相関数の使い方と作り方",summary:"多相の値を必要な型で使い、次にどの型でも働く式を作ります。最後は包みの中で型を選びます。",meaning:"∀X. P(X) は任意の型 T で P(T) の証拠を与えます。逆に、任意に選んだ型で同じ証明が成り立てば、全称型の値を作れます。",lessons:[
+      lesson(66,"specialize-input","入力の型を選ぶ",[h("h",all("X",x=>arr(x,B)))],arr(A,B),["inst"],
+        "どの型の値からでも B を返せる h を使って、A → B の関数を作りましょう。",
+        "h はどの型 X を選んでも B を返します。目標の関数が受け取る値の型に合わせるには、X に何を選べばよいでしょうか。"),
       lesson(49,"specialize-result","結果の型を選ぶ",[h("run",runner),f],B,["inst","apply"],"∀X は型 X を選べるという意味です。「型を具体化」で run の結果型を B にして、処理 f を渡しましょう。","run の結果は X で、引数には A → X が必要です。f の型 A → B と見比べると、X に使う型が分かります。"),
       lesson(50,"specialize-twice","同じ値を二つの型で使う",[h("run",runner),f,h("g",arr(A,C))],prod(B,C),["inst","apply","pair"],"run に異なる処理を渡して、B と C を対にしましょう。","対の両側で run を具体化し、一方には f、もう一方には g を渡します。"),
       lesson(51,"church-sum","二つの処理から和を取り戻す",[h("s",choice)],plus,["inst","apply","lambda","inl","inr"],"s は二つの処理を受け取り、どちらかで結果を作ります。結果が A + B になる処理を渡しましょう。","s を具体化して二度適用します。最初の関数は A に左タグを、次の関数は B に右タグを付けます。"),
@@ -142,13 +145,21 @@
       lesson(58,"make-dependent-pair","証拠に合う個体を選ぶ",[da,db,h("q",P(cb))],some("x",D,P),["witness"],"(x : D) × P(x) は、左に置いた個体で右の型が決まる依存対です。q はどの個体についての証拠でしょうか。","選んだ個体が x なら、組にする証拠の型は P(x) です。手元の q の型は P(b) なので、組になる個体を特定できます。"),
       lesson(59,"map-dependent-pair","同じ個体で証拠を変える",[h("s",some("x",D,P)),h("h",implication())],some("x",D,Q),["openWitness","lambda","witness","apply"],"s を開いて個体と P の証拠を受け取り、同じ個体と Q の証拠で依存対を作りましょう。","s の中の個体を x とすると、その証拠の型は P(x) です。h に同じ x を渡せば、P(x) から Q(x) を作れます。"),
       lesson(60,"share-witness","同じ個体をどの入力にも使う",[h("s",some("y",D,y=>every("x",D,x=>relation(x,y))))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","openWitness","witness","apply"],"s に入っている y を使い、どの x に対しても y と R(x, y) の証拠を組にしましょう。","外の関数で x を受け取ります。s を開いて得た関数に x を渡し、s に入っていた個体とその結果で依存対を作ります。"),
-      lesson(61,"substitute-equality","等号で証拠を運ぶ",[da,db,h("e",eq(ca,cb)),h("p",P(ca))],P(cb),["rewrite"],"a = b を使って a についての証拠を b についての証拠にしましょう。","p が示すのは P(a) で、目標は P(b) です。e は a = b の証拠なので、P の引数を a から b に書き換えられます。")
+      lesson(61,"substitute-equality","等号で証拠を運ぶ",[da,db,h("e",eq(ca,cb)),h("p",P(ca))],P(cb),["rewrite"],"a = b を使って a についての証拠を b についての証拠にしましょう。","p が示すのは P(a) で、目標は P(b) です。e は a = b の証拠なので、P の引数を a から b に書き換えられます。"),
+      lesson(67,"chain-equalities","二つの等号で証拠を運ぶ",[da,db,h("c",D),h("e",eq(ca,cb)),h("d",eq(cb,cc)),h("p",P(ca))],P(cc),["rewrite"],
+        "a = b と b = c を使って、P(a) の証拠から P(c) の証拠を作りましょう。",
+        "目標の P(c) に届く等号は b = c です。その等号で運ぶための P(b) は、手元のどの証拠から作れるでしょうか。")
     ]}
   ]},{name:"自然数論",summary:"自然数 0 と後者 S(n) を使い、有限回の適用からすべての自然数についての証明へ進みます。",chapters:[
     {name:"後者と数学的帰納法",summary:"一歩ずつ進む関数を作り、その一歩を任意の自然数まで繰り返します。",meaning:"P(0) と、任意の n で P(n) から P(S(n)) を作る方法があれば、帰納法で ∀n : ℕ. P(n) が得られます。",lessons:[
       lesson(62,"successor-instance","零の次の数を選ぶ",[h("h",every("n",Nat,P))],P(succ(zero)),["zero","succ","apply"],"自然数 0 の後者 S(0) を作り、その数についての証拠を取り出しましょう。","h は任意の自然数 n について P(n) を返します。目標の P(S(0)) では、n に当たる数は何でしょうか。"),
       lesson(63,"two-steps","二歩進める",inductionData(),P(succ(succ(zero))),["zero","succ","apply"],"P(0) から始めて、二度ステップを使いましょう。","step に 0 と base を順に渡します。次は S(0) と、今作った証拠を渡します。"),
       lesson(64,"induction","すべての自然数で示す",inductionData(),every("n",Nat,P),["induction"],"前問と同じ材料から、今度は任意の自然数について P を示しましょう。","base は P(0) の証拠です。step は、どの n についても P(n) の証拠から P(S(n)) の証拠を作れます。この二つが帰納法に必要な条件です。"),
+      lesson(68,"compose-induction-step","二つの関数で一歩進める",[
+        h("base",P(zero)),h("f",every("n",Nat,n=>arr(P(n),Q(n)))),h("g",every("n",Nat,n=>arr(Q(n),P(succ(n)))))
+      ],every("n",Nat,P),["induction","lambda","apply"],
+        "各 n で使える f と g をつないで帰納段階を作り、すべての自然数について P を示しましょう。",
+        "帰納段階で使える証拠は P(n)、欲しい証拠は P(S(n)) です。同じ n で f と g を使うと、Q(n) がその二つをつなぎます。"),
       lesson(65,"paired-induction","二つの性質を一緒に引き継ぐ",[h("p",P(zero)),h("q",Q(zero)),h("f",stepFor(P)),h("g",stepFor(Q))],every("n",Nat,n=>prod(P(n),Q(n))),["induction","lambda","apply","pair","fst","snd"],"帰納法の仮定として対を受け取り、次の自然数でも両方の性質を示しましょう。","基底は p と q の対です。帰納段階では n と仮定の対を順に受け取り、それぞれの成分を f と g で進めます。")
     ]}
   ]}];

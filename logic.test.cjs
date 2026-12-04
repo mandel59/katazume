@@ -370,7 +370,10 @@ const addedProofs=[
   ["apply","h",["succ",["zero"]]],
   ["apply",["apply","step",["succ",["zero"]]],["apply",["apply","step",["zero"]],"base"]],
   ["induction","base","step"],
-  ["induction",["pair","p","q"],["lambda","n",["lambda","ih",["pair",["apply",["apply","f","n"],["fst","ih"]],["apply",["apply","g","n"],["snd","ih"]]]]]]
+  ["induction",["pair","p","q"],["lambda","n",["lambda","ih",["pair",["apply",["apply","f","n"],["fst","ih"]],["apply",["apply","g","n"],["snd","ih"]]]]]],
+  ["inst","h"],
+  ["rewrite","d",["rewrite","e","p"]],
+  ["induction","base",["lambda","n",["lambda","ih",["apply",["apply","g","n"],["apply",["apply","f","n"],"ih"]]]]]
 ];
 addedProofs.forEach((term,k)=>test("chapter proof · "+puzzles[k+10].name,()=>{
   const lesson=puzzles[k+10],g=proofTree(term,lesson.assumptions);
