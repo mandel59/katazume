@@ -512,7 +512,7 @@ function render(){
    const d={kind:"body",room:room()};
    field.append(placementHole(d,room()?"関数の本体に図形を置く":"編集領域に図形を置く",goalType));dropEvents(field,()=>d);
  }
- $("importTerm").hidden=!room();
+ $("importTerm").hidden=S.outerTrays(graph,room()).length===0;
  const parts=S.tray(graph,room()).map(n=>drawShape(n.id));
  const tray={kind:"tray",room:room()};
  $("parts").replaceChildren(...parts,placementHole(tray,"作業台に図形を追加"),copyHole,trashHole);
@@ -521,8 +521,8 @@ function render(){
 }
 $("importTerm").onclick=()=>{
  const inside=room(),groups=S.outerTrays(graph,inside);
+ if(!groups.length)return;
  const list=modal("外の作業台からコピー");
- if(!groups.length)list.append(make("p","","外の作業台に持ち込める式がありません。外に戻って、使いたい式を作業台に置いてください。"));
  for(const group of groups){
    list.append(make("h3","",group.room?"λ"+lookup(group.room).label+" の作業台":"証明全体の作業台"));
    for(const n of group.items){
