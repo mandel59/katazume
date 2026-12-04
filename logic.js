@@ -370,7 +370,7 @@
       const text=symbol+binder+". "+operand(t.body,0,scope);
       return ctx>0?"("+text+")":text;
     }
-    if(t.tag==="var")return t.link?render(t.link,ctx):"？";
+    if(t.tag==="var")return t.link?render(t.link,ctx):"?";
     let tail=t.b;while(tail?.tag==="var"&&tail.link)tail=tail.link;
     if(logical&&t.tag==="arr"&&tail===bottom)return "¬"+render(t.a,4);
     const p=t.tag==="arr"?1:t.tag==="sum"?2:3;

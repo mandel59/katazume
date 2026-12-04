@@ -49,7 +49,7 @@ function formula(text){
      math=document.createElementNS(ns,"math");
      math.setAttribute("aria-hidden","true");result.append(math);
    }
-   const uprightName=token==="∅"||token==="Unit"||token==="ℕ"||token==="S";
+   const uprightName=token==="?"||token==="∅"||token==="Unit"||token==="ℕ"||token==="S";
    const tag=uprightName||/^\p{L}/u.test(token)?"mi":/^[0-9]/.test(token)?"mn":"mo";
    const element=document.createElementNS(ns,tag);
    if(uprightName)element.setAttribute("mathvariant","normal");
@@ -83,7 +83,7 @@ let history=[],future=[];
 const room=()=>graph.view||null;
 const lookup=id=>S.get(graph,id);
 const body=()=>S.root(graph,room());
-const typeFormula=t=>formula(t?show(t):"？");
+const typeFormula=t=>formula(t?show(t):"?");
 const labels={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.name])),pair:"対",apply:"適用",lambda:"関数",variable:"引数"};
 const glyphs={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.glyph])),pair:"⟨,⟩",fst:"π₁",snd:"π₂",apply:"@",lambda:"λ"};
 function save(){progress.save(puzzles[level].id,graph,assessment.ok);}
