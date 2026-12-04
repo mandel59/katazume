@@ -223,10 +223,9 @@ test("corrects an old automatic first visit and keeps explicit or edited rooms",
 });
 
 test("introductory sequents use their declared assumptions directly",()=>{
-  const [one,choose,pair]=Kata.lessonOrder;
-  assert.deepEqual([one,choose,pair].map(i=>Kata.sequent(puzzles[i])),["a : A ⊢ A","a : A, b : B ⊢ A","a : A, b : B ⊢ A × B"]);
-  assert.equal(new Set(Kata.lessonOrder).size,puzzles.length);
-  for(const i of [one,choose,pair]){
+  const [one,pair]=Kata.lessonOrder;
+  assert.deepEqual([one,pair].map(i=>Kata.sequent(puzzles[i])),["a : A ⊢ A","a : A, b : B ⊢ A × B"]);
+  for(const i of [one,pair]){
     const p=puzzles[i],g=E.starter(i);
     if(i===pair){
       const tuple=E.place(g,{op:"pair"},bodySlot(null),i);
@@ -242,7 +241,8 @@ test("assumption types come from the sequent and survive copying and nesting",()
   const i=Kata.lessonOrder[1],p=puzzles[i],g=E.starter(i);
   const bad=E.place(g,{op:"given",given:"b"},bodySlot(null),i);
   E.get(g,bad).type="A";
-  assert.equal(inspect(g,p.type,null,p.assumptions).ok,false);
+  assert.equal(inspect(g,"A",null,p.assumptions).ok,false);
+  assert.equal(inspect(g,"B",null,p.assumptions).ok,true);
   assert.throws(()=>E.place(g,{op:"given",given:"c"},bench(null),i),/変数/);
   E.place(g,{id:bad},bench(null),i);
   const fn=E.place(g,{op:"lambda"},bodySlot(null),i);
@@ -622,8 +622,10 @@ test("chapter membership and logic reading cover the curriculum",()=>{
       }
     }
   }
-  assert.equal(Kata.lessonOrder.length,puzzles.length);
-  assert.deepEqual([...Kata.lessonOrder].sort((a,b)=>a-b),puzzles.map((_,i)=>i));
+  assert.deepEqual([...Kata.lessonOrder].sort((a,b)=>a-b),Object.keys(puzzles).map(Number));
+  const ids=Kata.lessonOrder.map(i=>puzzles[i].id);
+  assert.ok(ids.every(id=>typeof id==="string"&&id.length));
+  assert.equal(new Set(ids).size,ids.length);
   assert.equal(Kata.sequent(puzzles[22]),"a : A, n : A → 0 ⊢ 0");
   assert.equal(Kata.sequent(puzzles[22],true),"A, ¬A ⊢ ⊥");
   assert.equal(Kata.sequent(puzzles[24]),"a : A ⊢ (A → 0) → 0");
@@ -632,4 +634,62 @@ test("chapter membership and logic reading cover the curriculum",()=>{
   assert.equal(Kata.sequent(puzzles[20],true),"A ⊢ A ∧ ⊤");
   assert.equal(Kata.sequent(puzzles[27],true),"¬A, ¬B ⊢ ¬(A ∨ B)");
   assert.equal(Kata.sequent(puzzles[26],true),"A ∧ (B ∨ C) ⊢ A ∧ B ∨ A ∧ C");
+});
+
+require("./progress.js");
+function testStorage(){
+  const data=new Map();
+  return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
+}
+test("legacy progress migrates by historical ID even when the current lesson was removed",()=>{
+  const ids=Kata.lessonOrder.map(i=>puzzles[i].id);
+  const board=E.starter(60);
+  for(const version of [1,2,3]){
+    const storage=testStorage();
+    storage.setItem("kata-orbit:"+version,JSON.stringify({
+      current:8,sequentLessons:version===3,boards:{7:E.blank(),8:E.blank(),60:board},solved:[7,8,65]
+    }));
+    const progress=Kata.openProgress(storage,ids);
+    assert.equal(progress.current,"make-pair");
+    assert.deepEqual(progress.board("share-witness"),board);
+    assert.equal(progress.solved("paired-induction"),true);
+    assert.equal(progress.solved("make-pair"),false);
+    progress.save(progress.current,E.blank(),false);
+    assert.equal(JSON.parse(storage.getItem("kata-orbit:4")).current,progress.current);
+    assert.deepEqual(Kata.openProgress(storage,ids).board("share-witness"),board);
+  }
+});
+test("stage records survive additions, removals, reordering and stale tabs",()=>{
+  const storage=testStorage(),ids=["first","second","third"];
+  const initial=Kata.openProgress(storage,ids),other=Kata.openProgress(storage,ids);
+  const draft={...E.blank(),viewExplicit:true};
+  initial.save("first",draft,true);
+  other.save("second",E.blank(),false);
+  assert.deepEqual(other.board("first"),draft);
+  other.save("first",draft,false);
+  const expanded=Kata.openProgress(storage,["new","third","first","second"]);
+  assert.equal(expanded.current,"first");
+  assert.ok(expanded.solved("first"));
+  assert.deepEqual(expanded.board("first"),draft);
+  assert.deepEqual(expanded.board("second"),E.blank());
+  assert.equal(expanded.board("new"),undefined);
+  assert.equal(Kata.openProgress(storage,["second","third"]).current,"second");
+  expanded.save("second",draft,true);
+  assert.equal(Kata.openProgress(storage,["first"]).current,"first");
+});
+test("interrupted legacy migration retries without replacing already migrated boards",()=>{
+  const storage=testStorage(),ids=["use-variable","make-pair"];
+  storage.setItem("kata-orbit:3",JSON.stringify({current:9,sequentLessons:true,boards:{7:E.blank(),9:E.blank()},solved:[7]}));
+  const partial={getItem:storage.getItem,setItem:(key,value)=>{
+    if(key.endsWith(":make-pair"))throw Error("quota");
+    storage.setItem(key,value);
+  }};
+  const first=Kata.openProgress(partial,ids),edited={...E.blank(),serial:5};
+  assert.equal(first.current,"make-pair");
+  first.save("use-variable",edited,false);
+  assert.equal(storage.getItem("kata-orbit:4"),null);
+  const retry=Kata.openProgress(storage,ids);
+  assert.deepEqual(retry.board("use-variable"),edited);
+  assert.ok(retry.solved("use-variable"));
+  assert.deepEqual(retry.board("make-pair"),E.blank());
 });

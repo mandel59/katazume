@@ -88,14 +88,14 @@
    if(puzzles[level].assumptions.length||puzzles[level].type.tag!=="arr")return g;
    const fn=create(g,"lambda",null,{label:puzzles[level].names[0]});
    g.root=fn.id;
-   if(level===0){
+   if(puzzles[level].id==="swap-pair"){
      fn.inputs[0]=create(g,"pair",fn.id).id;
      for(const op of ["fst","snd"]){
        const part=create(g,op,fn.id);
        part.inputs[0]=create(g,"variable",fn.id,{bind:fn.id}).id;
      }
    }
-   if(level===6)fn.inputs[0]=create(g,"lambda",fn.id,{label:"y"}).id;
+   if(puzzles[level].id==="keep-first")fn.inputs[0]=create(g,"lambda",fn.id,{label:"y"}).id;
    return g;
  }
  // Expand each old wire use into an occurrence. Keep the previous storage

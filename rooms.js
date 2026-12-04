@@ -9,12 +9,12 @@
   function starter(level,mobile=false){
     const label=puzzles[level].names[0];
     const nodes=[node("l","lambda",0,70,null,[],{label}),node("v","variable",0,76,"l",[],{bind:"l"})];
-    if(level===0){
+    if(puzzles[level].id==="swap-pair"){
       nodes[0].inputs[0]="c";
       nodes.push(node("p","fst",mobile?211:202,0,"l",["v"]),node("q","snd",mobile?211:202,147,"l",["v"]),
         node("c","pair",mobile?0:404,mobile?211:63,"l"));
     }
-    if(level===6){
+    if(puzzles[level].id==="keep-first"){
       nodes[0].inputs[0]="inner";
       nodes.push(node("inner","lambda",210,75,"l",[],{label:"y"}));
     }

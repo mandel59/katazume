@@ -32,17 +32,14 @@ function make(tag,cls,txt){
  const e=document.createElement(tag); if(cls)e.className=cls;if(txt!==undefined)e.append(mathText(txt));return e;
 }
 function button(cls,txt,fn){const e=make("button",cls,txt);e.type="button";e.onclick=fn;return e;}
-const S=Shapes,R=Rooms,KEY="kata-orbit:3";
-let memory={current:lessonOrder[0],boards:{},solved:[],sequentLessons:true};
-try{
- const raw=localStorage.getItem(KEY)||localStorage.getItem("kata-orbit:2")||localStorage.getItem("kata-orbit:1");
- if(raw){const m=JSON.parse(raw);if(m.boards&&Array.isArray(m.solved)&&puzzles[m.current]){
-   memory={...m,current:m.sequentLessons?m.current:lessonOrder[0],sequentLessons:true};
- }}
-}catch{}
-const openBoard=i=>S.openBoard(memory.boards[i],i);
+const S=Shapes,R=Rooms;
+let storage;
+try{storage=window.localStorage;}catch{}
+const progress=Kata.openProgress(storage,lessonOrder.map(i=>puzzles[i].id));
+const openBoard=i=>S.openBoard(progress.board(puzzles[i].id),i);
+const solved=i=>progress.solved(puzzles[i].id);
 let nodeProblems=new Map();
-let level=memory.current,graph=openBoard(level),assessment,source=null,destination=null,dragging=null;
+let level=lessonOrder.find(i=>puzzles[i].id===progress.current),graph=openBoard(level),assessment,source=null,destination=null,dragging=null;
 let history=[],future=[];
 const room=()=>graph.view||null;
 const lookup=id=>S.get(graph,id);
@@ -50,7 +47,7 @@ const body=()=>S.root(graph,room());
 const labelType=t=>t?show(t):"？";
 const labels={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.name])),pair:"対",apply:"適用",lambda:"関数",variable:"引数"};
 const glyphs={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.glyph])),pair:"⟨,⟩",fst:"π₁",snd:"π₂",apply:"@",lambda:"λ"};
-function save(){memory.current=level;memory.boards[level]=graph;try{localStorage.setItem(KEY,JSON.stringify(memory));}catch{}}
+function save(){progress.save(puzzles[level].id,graph,assessment.ok);}
 function record(before){history.push(before);if(history.length>100)history.shift();future=[];}
 function edit(work,message){
  const before=JSON.stringify(graph);
@@ -85,25 +82,25 @@ function row(body,title,sub,fn,num="",mark=""){
 }
 function selectLevel(i){
  close();if(i===level)return;
- save();level=i;graph=openBoard(i);history=[];future=[];source=null;destination=null;enter();
+ level=i;graph=openBoard(i);history=[];future=[];source=null;destination=null;enter();
 }
 function chooseLevel(){
  const b=modal("課題一覧");
  parts.forEach((part,i)=>{
    const group=make("section","part-list"),ids=part.chapters.flatMap(ch=>ch.lessons);
    const heading=make("h3","","第"+(i+1)+"部　"+part.name);
-   heading.append(make("small","",ids.filter(id=>memory.solved.includes(id)).length+" / "+ids.length+" 問"));
+   heading.append(make("small","",ids.filter(solved).length+" / "+ids.length+" 問"));
    group.append(heading,make("p","part-summary",part.summary),...part.chapters.map(chapterSection));b.append(group);
  });
 }
 function chapterSection(chapter){
    const section=make("details","chapter-list"),summary=make("summary");
    section.open=chapter.lessons.includes(level);
-   const completed=chapter.lessons.filter(id=>memory.solved.includes(id)).length;
+   const completed=chapter.lessons.filter(solved).length;
    summary.append(make("span","","第"+(chapters.indexOf(chapter)+1)+"章　"+chapter.name),make("small","",completed+" / "+chapter.lessons.length+" 問"));
    section.append(summary,make("p","chapter-meaning",chapter.summary));
    chapter.lessons.forEach((id,j)=>row(section,puzzles[id].name,sequent(puzzles[id]),()=>selectLevel(id),
-     String(j+1).padStart(2,"0"),memory.solved.includes(id)?"証明済み":id===level?"編集中":""));
+     String(j+1).padStart(2,"0"),solved(id)?"証明済み":id===level?"編集中":""));
    return section;
 }
 $("levels").onclick=chooseLevel;
@@ -492,7 +489,6 @@ function render(){
    if(problem.node&&!nodeProblems.has(problem.node))nodeProblems.set(problem.node,problem);
  }
  $("nextLesson").hidden=!assessment.ok;
- if(assessment.ok&&!memory.solved.includes(level))memory.solved.push(level);
  const locations=[{id:null,label:"証明全体"},...R.ancestors(graph,room()).reverse().map(n=>({id:n.id,label:"λ"+n.label+" の中"}))];
  const crumbs=$("crumbs");crumbs.replaceChildren();
  for(const item of locations){

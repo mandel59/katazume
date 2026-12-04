@@ -5,36 +5,23 @@
   const prod = (a,b) => ({tag:"prod",a,b});
   const A="A", B="B", C="C";
   const puzzles = [
-    ["対の交換",arr(prod(A,B),prod(B,A)),"対から左右の値を取り出し、逆の順番に組み直そう。","作業台の「第2射影」を対の第1成分に、「第1射影」を第2成分に入れます。",["x"]],
-    ["恒等関数",arr(A,A),"受け取った値を、そのまま返す関数をつくろう。","関数を開き、その関数の引数を編集領域に一つ置きます。",["x"]],
-    ["値の複製",arr(A,prod(A,A)),"ひとつの値から、同じ値を二つ持つ対をつくろう。","対の枠に引数を置き、もう一つの成分にも同じ引数を置きます。",["x"]],
-    ["関数の合成",arr(arr(B,C),arr(arr(A,B),arr(A,C))),"二つの関数を順に使い、A から C への関数をつくろう。","三つの引数を受け取ります。一番内側の本体で、A の値を A → B の関数に渡し、その結果を B → C の関数に渡します。",["f","g","x"]],
-    ["カリー化",arr(arr(prod(A,B),C),arr(A,arr(B,C))),"対を取る関数を、引数をひとつずつ取る関数に変えよう。","適用の関数には、対を受け取る外側の引数を置きます。渡す対は、型 A と型 B の引数から作ります。",["f","x","y"]],
-    ["対に入った関数",arr(prod(arr(A,B),A),B),"ひとつの対から関数と引数を取り出し、適用しよう。","適用の枠に、第1射影で取り出した関数と、第2射影で取り出した引数を置きます。",["x"]],
-    ["最初の引数を覚える",arr(A,arr(B,A)),"二つの引数を順に受け取り、最初の値を返そう。","内側の関数を開き、その編集領域に外側の関数の引数を置きます。",["x","y"]]
-  ].map(([name,type,brief,hint,names])=>({name,type,brief,hint,names,assumptions:[]}));
+    ["swap-pair","対の交換",arr(prod(A,B),prod(B,A)),"対から左右の値を取り出し、逆の順番に組み直そう。","作業台の「第2射影」を対の第1成分に、「第1射影」を第2成分に入れます。",["x"]],
+    ["identity","恒等関数",arr(A,A),"受け取った値を、そのまま返す関数をつくろう。","関数を開き、その関数の引数を編集領域に一つ置きます。",["x"]],
+    ["duplicate","値の複製",arr(A,prod(A,A)),"ひとつの値から、同じ値を二つ持つ対をつくろう。","対の枠に引数を置き、もう一つの成分にも同じ引数を置きます。",["x"]],
+    ["compose","関数の合成",arr(arr(B,C),arr(arr(A,B),arr(A,C))),"二つの関数を順に使い、A から C への関数をつくろう。","三つの引数を受け取ります。一番内側の本体で、A の値を A → B の関数に渡し、その結果を B → C の関数に渡します。",["f","g","x"]],
+    ["curry","カリー化",arr(arr(prod(A,B),C),arr(A,arr(B,C))),"対を取る関数を、引数をひとつずつ取る関数に変えよう。","適用の関数には、対を受け取る外側の引数を置きます。渡す対は、型 A と型 B の引数から作ります。",["f","x","y"]],
+    ["apply-paired-function","対に入った関数",arr(prod(arr(A,B),A),B),"ひとつの対から関数と引数を取り出し、適用しよう。","適用の枠に、第1射影で取り出した関数と、第2射影で取り出した引数を置きます。",["x"]],
+    ["keep-first","最初の引数を覚える",arr(A,arr(B,A)),"二つの引数を順に受け取り、最初の値を返そう。","内側の関数を開き、その編集領域に外側の関数の引数を置きます。",["x","y"]]
+  ].map(([id,name,type,brief,hint,names])=>({id,name,type,brief,hint,names,assumptions:[]}));
   const a={label:"a",type:A},b={label:"b",type:B};
-  const introductions=[
-    {name:"変数を使う",assumptions:[a],type:A,tools:[],
-     brief:"⊢ の左は使える変数とその型、右は作る型です。a : A は「変数 a の型は A」という意味です。a を編集領域に置こう。",
-     hint:"「変数」の a を選んで、編集領域を押します。"},
-    {name:"変数を選ぶ",assumptions:[a,b],type:A,tools:[],
-     brief:"a の型は A、b の型は B です。目標の型に合う変数を選ぼう。",
-     hint:"右辺は A です。型 A の変数 a を置きます。"},
-    {name:"対をつくる",assumptions:[a,b],type:prod(A,B),tools:["pair"],
-     brief:"A と B の図形を、ひとつの対にまとめよう。",
-     hint:"対の枠を置き、第1成分に A、第2成分に B の図形を入れます。"}
-  ];
-  // Saved progress uses permanent puzzle indices. Display order is independent.
-  const introIds=introductions.map(p=>puzzles.push({...p,names:["x","y"]})-1);
   const sum=(a,b)=>({tag:"sum",a,b});
   const top="⊤",bottom="⊥",neg=t=>arr(t,bottom);
   const h=(label,type)=>({label,type});
   const plus=sum(A,B),both=prod(A,B),s=h("s",plus),p=h("p",both);
   const f=h("f",arr(A,B)),na=h("n",neg(A)),nb=h("m",neg(B));
-  function lesson(id,name,assumptions,type,tools,brief,hint){
-    puzzles[id]={name,assumptions,type,tools,brief,hint,names:["x","y","z"]};
-    return id;
+  function lesson(slot,id,name,assumptions,type,tools,brief,hint){
+    puzzles[slot]={id,name,assumptions,type,tools,brief,hint,names:["x","y","z"]};
+    return slot;
   }
   const decision=t=>sum(t,neg(t)),R="R",cont=t=>arr(arr(t,R),R);
   let binderId=0;
@@ -65,99 +52,104 @@
   const inductionData=()=>[h("base",P(zero)),h("step",stepFor(P))];
   const parts=[{name:"命題論理",summary:"A や B を固定し、対・和・関数を使って証拠を組み立てます。",chapters:[
     {name:"変数と対",summary:"値を対にまとめ、射影で成分を取り出す。",meaning:"A ∧ B の証拠は、A の証拠と B の証拠を収めた対。",lessons:[
-      ...introIds,
-      lesson(10,"対から一つ目を取り出す",[p],A,["fst"],"対 p から型 A の値を取り出そう。","第1射影の枠に、変数 p を入れます。"),
-      lesson(11,"対から二つ目を取り出す",[p],B,["fst","snd"],"同じ対を使って、今度は B を取り出そう。","第2射影は、対の第2成分を返します。"),
-      lesson(12,"同じ変数を二度使う",[a],prod(A,A),["pair"],"同じ値を二度使い、対を作ろう。","a を対に入れてコピーするか、「変数」からもう一度 a を置きます。")
+      lesson(7,"use-variable","変数を使う",[a],A,[],
+        "⊢ の左は使える変数とその型、右は作る型です。a : A は「変数 a の型は A」という意味です。a を編集領域に置こう。",
+        "「変数」の a を選んで、編集領域を押します。"),
+      lesson(9,"make-pair","対をつくる",[a,b],prod(A,B),["pair"],
+        "A と B の図形を、ひとつの対にまとめよう。",
+        "対の枠を置き、第1成分に A、第2成分に B の図形を入れます。"),
+      lesson(10,"first-projection","対から一つ目を取り出す",[p],A,["fst"],"対 p から型 A の値を取り出そう。","第1射影の枠に、変数 p を入れます。"),
+      lesson(11,"second-projection","対から二つ目を取り出す",[p],B,["fst","snd"],"同じ対を使って、今度は B を取り出そう。","第2射影は、対の第2成分を返します。"),
+      lesson(12,"reuse-value","同じ変数を二度使う",[a],prod(A,A),["pair"],"同じ値を二度使い、対を作ろう。","a を対に入れてコピーするか、「変数」からもう一度 a を置きます。")
     ]},
     {name:"関数",summary:"引数から本体を組み立て、関数を別の値に適用する。",meaning:"A → B の証拠は、A の証拠を受け取って B の証拠を返す関数。",lessons:[
       1,
-      lesson(13,"関数を適用する",[f,a],B,["apply"],"関数 f に a を渡して、型 B の値を作ろう。","適用の関数に f、引数に a を置きます。"),
+      lesson(13,"apply-function","関数を適用する",[f,a],B,["apply"],"関数 f に a を渡して、型 B の値を作ろう。","適用の関数に f、引数に a を置きます。"),
       2,
       5,
       6
     ]},
     {name:"和型と場合分け",summary:"和の値に印をつけ、場合分けで左右の値を取り出す。",meaning:"A ∨ B の証拠は、どちらの証拠を持つかを印で区別した和型 A + B の値。",lessons:[
-      lesson(14,"和の左側に入れる",[a],plus,["inl"],"第1入射で、型 A の値 a から型 A + B の値を作ろう。","第1入射の枠に a を置きます。A は A + B の左側の型です。"),
-      lesson(15,"和の右側に入れる",[b],plus,["inr"],"今度は第2入射で、型 B の値 b から同じ型 A + B の値を作ろう。","第2入射の枠に b を置きます。B は A + B の右側の型です。"),
-      lesson(16,"どちらでも同じ型",[s,h("f",arr(A,C)),h("g",arr(B,C))],C,["cases"],"届いた印に応じて、それぞれの方法で C を作ろう。","場合分けに s を置きます。「左なら」に f、「右なら」に g を置くと、どちらも C を返します。"),
-      lesson(17,"同じ型の二つの入口",[h("s",sum(A,A))],A,["cases","lambda"],"どちらの印の中にも A があります。印を外して取り出そう。","各場合を扱う関数を置き、その中で受け取った引数を返します。片方の関数をコピーしても解けます。"),
-      lesson(18,"和の左右を交換する",[s],sum(B,A),["cases","lambda","inl","inr"],"中の値を保ったまま、左右の印を入れ替えよう。","左の枝では A の値を第2入射に、右の枝では B の値を第1入射に入れます。")
+      lesson(14,"inject-left","和の左側に入れる",[a],plus,["inl"],"第1入射で、型 A の値 a から型 A + B の値を作ろう。","第1入射の枠に a を置きます。A は A + B の左側の型です。"),
+      lesson(15,"inject-right","和の右側に入れる",[b],plus,["inr"],"今度は第2入射で、型 B の値 b から同じ型 A + B の値を作ろう。","第2入射の枠に b を置きます。B は A + B の右側の型です。"),
+      lesson(16,"merge-branches","どちらでも同じ型",[s,h("f",arr(A,C)),h("g",arr(B,C))],C,["cases"],"届いた印に応じて、それぞれの方法で C を作ろう。","場合分けに s を置きます。「左なら」に f、「右なら」に g を置くと、どちらも C を返します。"),
+      lesson(17,"fold-same-sum","同じ型の二つの入口",[h("s",sum(A,A))],A,["cases","lambda"],"どちらの印の中にも A があります。印を外して取り出そう。","各場合を扱う関数を置き、その中で受け取った引数を返します。片方の関数をコピーしても解けます。"),
+      lesson(18,"swap-sum","和の左右を交換する",[s],sum(B,A),["cases","lambda","inl","inr"],"中の値を保ったまま、左右の印を入れ替えよう。","左の枝では A の値を第2入射に、右の枝では B の値を第1入射に入れます。")
     ]},
     {name:"単位型と空型",summary:"単位値を作り、空型から結果を取り出す。最後は、矛盾に至る枝を空型の除去で閉じる。",meaning:"型 1 は真 ⊤、型 0 は偽 ⊥ に対応します。矛盾を導いた枝では、空型の除去によって他の枝と同じ結論が得られます。",lessons:[
-      lesson(19,"単位値を置く",[],top,["unit"],"型 1 の値は ⋆ だけです。編集領域に置いてみよう。","単位値 ⋆ を編集領域に置きます。"),
-      lesson(20,"単位値を添える",[a],prod(A,top),["pair","unit"],"a と単位値 ⋆ で、型 A × 1 の対を作ろう。","対の第1成分に a、第2成分に ⋆ を置きます。"),
-      lesson(21,"空の型を使う",[h("z",bottom)],A,["absurd"],"型 0 の変数 z から、型 A の式を作ろう。","空型の除去に z を置きます。空型 0 には値がなく、場合分けの枝はゼロ個です。"),
-      lesson(22,"空型を返す関数を使う",[a,na],bottom,["apply"],"a と関数 n を使って、型 0 の式を作ろう。","n の型は A → 0 です。引数に a を渡します。"),
-      lesson(23,"空型を経由する",[a,na],B,["apply","absurd"],"まず型 0 の式を作り、空型の除去で型 B の式を作ろう。","n(a) を空型の除去の中に置きます。"),
-      lesson(35,"空型に至る枝を閉じる",[s,h("p",prod(neg(A),arr(B,C)))],C,["cases","lambda","fst","snd","apply","absurd"],"対 p の中の関数は片方が 0、もう片方が C を返します。両方の枝を C に揃えよう。","右の枝は p の第2成分で処理できます。左の枝で第1成分を適用したら、型 0 の式を空型の除去に入れます。")
+      lesson(19,"unit","単位値を置く",[],top,["unit"],"型 1 の値は ⋆ だけです。編集領域に置いてみよう。","単位値 ⋆ を編集領域に置きます。"),
+      lesson(20,"pair-with-unit","単位値を添える",[a],prod(A,top),["pair","unit"],"a と単位値 ⋆ で、型 A × 1 の対を作ろう。","対の第1成分に a、第2成分に ⋆ を置きます。"),
+      lesson(21,"eliminate-empty","空の型を使う",[h("z",bottom)],A,["absurd"],"型 0 の変数 z から、型 A の式を作ろう。","空型の除去に z を置きます。空型 0 には値がなく、場合分けの枝はゼロ個です。"),
+      lesson(22,"apply-negation","空型を返す関数を使う",[a,na],bottom,["apply"],"a と関数 n を使って、型 0 の式を作ろう。","n の型は A → 0 です。引数に a を渡します。"),
+      lesson(23,"through-empty","空型を経由する",[a,na],B,["apply","absurd"],"まず型 0 の式を作り、空型の除去で型 B の式を作ろう。","n(a) を空型の除去の中に置きます。"),
+      lesson(35,"close-empty-branch","空型に至る枝を閉じる",[s,h("p",prod(neg(A),arr(B,C)))],C,["cases","lambda","fst","snd","apply","absurd"],"対 p の中の関数は片方が 0、もう片方が C を返します。両方の枝を C に揃えよう。","右の枝は p の第2成分で処理できます。左の枝で第1成分を適用したら、型 0 の式を空型の除去に入れます。")
     ]},
     {name:"対と関数の組み替え",summary:"引数を再利用し、対で受け取る関数と順に受け取る関数を行き来する。",meaning:"A ∧ B → C と A → (B → C) は互いに変換できます。引数をどう受け渡すかは、証明の組み立て方に対応します。",lessons:[
       0,
       3,
-      lesson(43,"一つの引数を二通りに使う",[h("f",arr(A,arr(B,C))),h("g",arr(A,B))],arr(A,C),["lambda","apply"],"受け取った A を使って、f に二つの引数を渡そう。","f に A を渡すと B → C ができます。同じ A から g で B を作れます。"),
+      lesson(43,"share-argument","一つの引数を二通りに使う",[h("f",arr(A,arr(B,C))),h("g",arr(A,B))],arr(A,C),["lambda","apply"],"受け取った A を使って、f に二つの引数を渡そう。","f に A を渡すと B → C ができます。同じ A から g で B を作れます。"),
       4,
-      lesson(28,"引数を対で受け取る",[h("f",arr(A,arr(B,C)))],arr(both,C),["lambda","apply","fst","snd"],"二つの値を順に受け取る f を、対を受け取る関数に変えよう。","対の第1成分を f に渡すと B → C が返ります。その関数に第2成分を渡します。"),
-      lesson(31,"二つの関数で対を返す",[h("p",prod(arr(A,B),arr(A,C)))],arr(A,prod(B,C)),["lambda","pair","apply","fst","snd"],"対 p に入った二つの関数に、同じ引数を渡そう。","本体に B × C の対を置きます。左右の適用では p から取り出す関数だけが違います。")
+      lesson(28,"uncurry","引数を対で受け取る",[h("f",arr(A,arr(B,C)))],arr(both,C),["lambda","apply","fst","snd"],"二つの値を順に受け取る f を、対を受け取る関数に変えよう。","対の第1成分を f に渡すと B → C が返ります。その関数に第2成分を渡します。"),
+      lesson(31,"pair-functions","二つの関数で対を返す",[h("p",prod(arr(A,B),arr(A,C)))],arr(A,prod(B,C)),["lambda","pair","apply","fst","snd"],"対 p に入った二つの関数に、同じ引数を渡そう。","本体に B × C の対を置きます。左右の適用では p から取り出す関数だけが違います。")
     ]},
     {name:"和の分配と入れ子",summary:"和と対の分配を両方向に試し、入れ子の枝の中で値を使う。",meaning:"連言と選言の分配を両方向に示せます。選言の除去では、各枝で受け取った証拠を使って共通の結論を作ります。",lessons:[
-      lesson(26,"和の両側に対を作る",[h("p",prod(A,sum(B,C)))],sum(prod(A,B),prod(A,C)),["fst","snd","cases","lambda","pair","inl","inr"],"対の第1成分を、和の左右どちらの枝でも使おう。","p の第2成分で場合分けします。各枝で第1成分と引数を対にし、元の側の印をつけます。"),
-      lesson(29,"共通の成分をくくり出す",[h("s",sum(both,prod(A,C)))],prod(A,sum(B,C)),["cases","lambda","pair","fst","snd","inl","inr"],"二種類の対から、共通の A と印付きの残りの成分を取り出そう。","s で場合分けします。各枝で対の第1成分をそのまま使い、第2成分に元の枝の印をつけます。"),
-      lesson(30,"和を受け取る関数を分ける",[h("f",arr(plus,C))],prod(arr(A,C),arr(B,C)),["pair","lambda","apply","inl","inr"],"f を使い、A を受け取る関数と B を受け取る関数を対にしよう。","対に二つの関数を置きます。それぞれの引数に左か右の印をつければ、どちらも f に渡せます。"),
-      lesson(34,"二つの印を別々に読む",[h("f",arr(A,C)),h("g",arr(B,C))],arr(prod(plus,plus),prod(C,C)),["lambda","pair","fst","snd","cases"],"対の二つの成分は別々の印を持ちます。それぞれを C に変えよう。","結果の各成分に場合分けを置きます。調べる値を第1射影と第2射影に分け、枝には共通の f と g を使います。"),
-      lesson(32,"三つの行き先を組み替える",[h("s",sum(plus,C))],sum(A,sum(B,C)),["cases","lambda","inl","inr"],"二重の印が表す A、B、C の行き先を保ったまま、和の括り方を変えよう。","外側が左なら、中身はまだ A + B です。もう一度場合分けし、B と C はどちらも結果の右側に入れます。"),
-      lesson(33,"枝から関数を返す",[s],arr(C,sum(prod(A,C),prod(B,C))),["cases","lambda","pair","inl","inr"],"どちらの枝でも、あとから受け取る C と枝の中の値を対にしよう。","場合分けの各枝から C を受け取る関数を返せます。その本体では枝の引数と自分の引数を両方使えます。")
+      lesson(26,"distribute-pair","和の両側に対を作る",[h("p",prod(A,sum(B,C)))],sum(prod(A,B),prod(A,C)),["fst","snd","cases","lambda","pair","inl","inr"],"対の第1成分を、和の左右どちらの枝でも使おう。","p の第2成分で場合分けします。各枝で第1成分と引数を対にし、元の側の印をつけます。"),
+      lesson(29,"factor-pair","共通の成分をくくり出す",[h("s",sum(both,prod(A,C)))],prod(A,sum(B,C)),["cases","lambda","pair","fst","snd","inl","inr"],"二種類の対から、共通の A と印付きの残りの成分を取り出そう。","s で場合分けします。各枝で対の第1成分をそのまま使い、第2成分に元の枝の印をつけます。"),
+      lesson(30,"split-sum-function","和を受け取る関数を分ける",[h("f",arr(plus,C))],prod(arr(A,C),arr(B,C)),["pair","lambda","apply","inl","inr"],"f を使い、A を受け取る関数と B を受け取る関数を対にしよう。","対に二つの関数を置きます。それぞれの引数に左か右の印をつければ、どちらも f に渡せます。"),
+      lesson(34,"combine-sums","二つの印を別々に読む",[h("f",arr(A,C)),h("g",arr(B,C))],arr(prod(plus,plus),prod(C,C)),["lambda","pair","fst","snd","cases"],"対の二つの成分は別々の印を持ちます。それぞれを C に変えよう。","結果の各成分に場合分けを置きます。調べる値を第1射影と第2射影に分け、枝には共通の f と g を使います。"),
+      lesson(32,"reassociate-sum","三つの行き先を組み替える",[h("s",sum(plus,C))],sum(A,sum(B,C)),["cases","lambda","inl","inr"],"二重の印が表す A、B、C の行き先を保ったまま、和の括り方を変えよう。","外側が左なら、中身はまだ A + B です。もう一度場合分けし、B と C はどちらも結果の右側に入れます。"),
+      lesson(33,"function-from-branches","枝から関数を返す",[s],arr(C,sum(prod(A,C),prod(B,C))),["cases","lambda","pair","inl","inr"],"どちらの枝でも、あとから受け取る C と枝の中の値を対にしよう。","場合分けの各枝から C を受け取る関数を返せます。その本体では枝の引数と自分の引数を両方使えます。")
     ]},
     {name:"否定を組み立てる",summary:"空型を返す関数を組み、和の否定を成分ごとの否定に分け、最後に二重否定を導入する。",meaning:"¬A は A → 0 に対応します。否定を示すときは、A の証拠を受け取って矛盾へ導く関数を作ります。",lessons:[
-      lesson(25,"空型まで関数をつなぐ",[f,nb],neg(A),["lambda","apply"],"f : A → B と m : B → 0 を使って、A → 0 の関数を作ろう。","A を受け取る関数の中で f を使い、得た B に m を適用します。"),
-      lesson(27,"和から空型への関数",[na,nb],neg(plus),["lambda","cases"],"どちらの印を受け取っても 0 を返す関数を作ろう。","A + B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも 0 を返します。"),
-      lesson(36,"和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"和から 0 を返す一つの関数を、左右それぞれから 0 を返す二つの関数に変えよう。","各関数の引数に印をつけると n が使えます。二つの関数を対にします。"),
-      lesson(24,"関数を引数に取る",[a],neg(neg(A)),["lambda","apply"],"a を使って、型 A → 0 の関数を受け取り 0 を返す関数を作ろう。","関数を置くと、受け取る引数の型は A → 0 です。その引数を a に適用します。")
+      lesson(25,"compose-negation","空型まで関数をつなぐ",[f,nb],neg(A),["lambda","apply"],"f : A → B と m : B → 0 を使って、A → 0 の関数を作ろう。","A を受け取る関数の中で f を使い、得た B に m を適用します。"),
+      lesson(27,"negate-sum","和から空型への関数",[na,nb],neg(plus),["lambda","cases"],"どちらの印を受け取っても 0 を返す関数を作ろう。","A + B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも 0 を返します。"),
+      lesson(36,"split-negation","和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"和から 0 を返す一つの関数を、左右それぞれから 0 を返す二つの関数に変えよう。","各関数の引数に印をつけると n が使えます。二つの関数を対にします。"),
+      lesson(24,"introduce-double-negation","関数を引数に取る",[a],neg(neg(A)),["lambda","apply"],"a を使って、型 A → 0 の関数を受け取り 0 を返す関数を作ろう。","関数を置くと、受け取る引数の型は A → 0 です。その引数を a に適用します。")
     ]},
     {name:"判定を使う",summary:"A の値か A → 0 の関数が与えられたとき、枝ごとに証明を組み立てる。",meaning:"判定は A ∨ ¬A の証拠です。判定できる命題 A には二重否定除去が使え、二つの判定から関数型の判定も作れます。",lessons:[
-      lesson(40,"判定を使って値を取り出す",[h("d",decision(A)),h("u",neg(neg(A)))],A,["cases","lambda","apply","absurd"],"d の判定と u を使って、型 A の値を取り出そう。","d の左の枝では引数を返せます。右の枝では引数を u に渡すと 0 が得られます。"),
-      lesson(41,"対が作れない理由を選ぶ",[h("n",neg(both)),h("d",decision(A))],sum(neg(A),neg(B)),["cases","lambda","apply","pair","inl","inr"],"A × B からは 0 が得られます。A と B のどちらから 0 を作れるか、印を付けて返そう。","A がある枝で B を受け取れば、対を n に渡せます。もう一方の枝では A → 0 がすでにあります。"),
-      lesson(42,"関数を作れるか判定する",[h("d",decision(A)),h("e",decision(B))],decision(arr(A,B)),["cases","lambda","apply","absurd","inl","inr"],"A と B の判定から、A → B の判定を組み立てよう。","A → 0 がある枝では、A から 0 を経由して B を返せます。A がある枝で B → 0 が得られたら、仮に A → B を受け取ると何ができるでしょう。")
+      lesson(40,"decide-double-negation","判定を使って値を取り出す",[h("d",decision(A)),h("u",neg(neg(A)))],A,["cases","lambda","apply","absurd"],"d の判定と u を使って、型 A の値を取り出そう。","d の左の枝では引数を返せます。右の枝では引数を u に渡すと 0 が得られます。"),
+      lesson(41,"decide-negated-product","対が作れない理由を選ぶ",[h("n",neg(both)),h("d",decision(A))],sum(neg(A),neg(B)),["cases","lambda","apply","pair","inl","inr"],"A × B からは 0 が得られます。A と B のどちらから 0 を作れるか、印を付けて返そう。","A がある枝で B を受け取れば、対を n に渡せます。もう一方の枝では A → 0 がすでにあります。"),
+      lesson(42,"decide-implication","関数を作れるか判定する",[h("d",decision(A)),h("e",decision(B))],decision(arr(A,B)),["cases","lambda","apply","absurd","inl","inr"],"A と B の判定から、A → B の判定を組み立てよう。","A → 0 がある枝では、A から 0 を経由して B を返せます。A がある枝で B → 0 が得られたら、仮に A → B を受け取ると何ができるでしょう。")
     ]},
     {name:"継続を渡す",summary:"A を受け取った後の処理を A → R として先に作り、(A → R) → R の関数に渡す。",meaning:"R が空型なら (A → R) → R は二重否定です。三重否定から始め、一般の結果型 R で同じ組み方を使い、最後に排中律の二重否定を示します。",lessons:[
-      lesson(37,"三重の関数をほどく",[h("t",neg(neg(neg(A))))],neg(A),["lambda","apply"],"A を受け取ったら、t に渡す関数をその場で組み立てよう。","t が求めるのは (A → 0) → 0 です。その関数の引数に、外側で受け取った A を渡します。"),
-      lesson(38,"二重の関数越しに写す",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"f を使って、(A → 0) → 0 から (B → 0) → 0 を作ろう。","外側で B → 0 を受け取ります。これと f をつないで A → 0 を作れば、u に渡せます。"),
-      lesson(44,"二段の受け渡しを一段にする",[h("u",cont(cont(A)))],cont(A),["lambda","apply"],"A → R を受け取ったら、u に処理を渡して R を返そう。","u に渡す関数には (A → R) → R が届きます。そこで、外側で受け取った A → R が使えます。"),
-      lesson(45,"別々に届く二つの値を対にする",[h("u",cont(A)),h("v",cont(B))],cont(both),["lambda","apply","pair"],"A と B を受け取る処理を組み合わせ、対を待っている関数に渡そう。","u に渡す関数の中で v を使うと、さらに内側の関数では A と B の両方が見えます。"),
-      lesson(39,"二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A + (A → 0) を受け取ると 0 を返す関数から、型 0 の式を作ろう。","引数の関数に第2入射で作った値を渡します。その中の A → 0 を作るには、同じ関数に今度は第1入射で作った値を渡します。")
+      lesson(37,"triple-negation","三重の関数をほどく",[h("t",neg(neg(neg(A))))],neg(A),["lambda","apply"],"A を受け取ったら、t に渡す関数をその場で組み立てよう。","t が求めるのは (A → 0) → 0 です。その関数の引数に、外側で受け取った A を渡します。"),
+      lesson(38,"map-double-negation","二重の関数越しに写す",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"f を使って、(A → 0) → 0 から (B → 0) → 0 を作ろう。","外側で B → 0 を受け取ります。これと f をつないで A → 0 を作れば、u に渡せます。"),
+      lesson(44,"flatten-continuation","二段の受け渡しを一段にする",[h("u",cont(cont(A)))],cont(A),["lambda","apply"],"A → R を受け取ったら、u に処理を渡して R を返そう。","u に渡す関数には (A → R) → R が届きます。そこで、外側で受け取った A → R が使えます。"),
+      lesson(45,"pair-continuations","別々に届く二つの値を対にする",[h("u",cont(A)),h("v",cont(B))],cont(both),["lambda","apply","pair"],"A と B を受け取る処理を組み合わせ、対を待っている関数に渡そう。","u に渡す関数の中で v を使うと、さらに内側の関数では A と B の両方が見えます。"),
+      lesson(39,"double-negated-excluded-middle","二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A + (A → 0) を受け取ると 0 を返す関数から、型 0 の式を作ろう。","引数の関数に第2入射で作った値を渡します。その中の A → 0 を作るには、同じ関数に今度は第1入射で作った値を渡します。")
     ]}
   ]},{name:"二階命題論理",summary:"命題そのものを量化します。型の側では、∃X は型を隠す包み、∀X はどの型でも使える値です。",chapters:[
     {name:"存在型の包み",summary:"存在型の包みを開いて中身を使い、自分で包みを作り、別の包みへ詰め直す。",meaning:"∃X. P(X) では命題 X 自体を量化します。型の側では、選んだ型とその型についての証拠を包み、開いた場所で中身を使います。",lessons:[
-      lesson(46,"隠れた型の値を使う",[h("p",packageOf(A))],A,["unpack","lambda","fst","snd","apply"],"p の中には、ある型 X の値と、同じ X を受け取って A を返す関数が入っています。包みを開いて A を取り出そう。","「包みを開く」の「包み」に p を置き、「中身を使う関数」に関数を置きます。その引数は対です。第2成分の関数に第1成分の値を渡します。"),
-      lesson(47,"値と関数を一緒に包む",[a,h("f",arr(A,B))],packageOf(B),["pack","pair"],"a と f を一つの対にして包もう。目標の X に当てはまる型は中身から決まります。","「包みを作る」の中に対を置きます。値 a と、同じ型を入力に取る f を並べます。"),
-      lesson(48,"行き先を変えて包み直す",[h("p",packageOf(A)),f],packageOf(B),["unpack","pack","lambda","pair","fst","snd","apply"],"包みの値を利用し、今度は B を取り出せる包みを作ろう。","p を開くと、対の第2成分は隠れた型から A を返す関数です。その後に f をつなげば、第1成分を再び包めます。")
+      lesson(46,"open-package","隠れた型の値を使う",[h("p",packageOf(A))],A,["unpack","lambda","fst","snd","apply"],"p の中には、ある型 X の値と、同じ X を受け取って A を返す関数が入っています。包みを開いて A を取り出そう。","「包みを開く」の「包み」に p を置き、「中身を使う関数」に関数を置きます。その引数は対です。第2成分の関数に第1成分の値を渡します。"),
+      lesson(47,"make-package","値と関数を一緒に包む",[a,h("f",arr(A,B))],packageOf(B),["pack","pair"],"a と f を一つの対にして包もう。目標の X に当てはまる型は中身から決まります。","「包みを作る」の中に対を置きます。値 a と、同じ型を入力に取る f を並べます。"),
+      lesson(48,"map-package","行き先を変えて包み直す",[h("p",packageOf(A)),f],packageOf(B),["unpack","pack","lambda","pair","fst","snd","apply"],"包みの値を利用し、今度は B を取り出せる包みを作ろう。","p を開くと、対の第2成分は隠れた型から A を返す関数です。その後に f をつなげば、第1成分を再び包めます。")
     ]},
     {name:"多相関数の使い方と作り方",summary:"多相の値を必要な型で使い、次にどの型でも働く式を作る。最後は包みの中で型を選ぶ。",meaning:"∀X. P(X) は任意の型 T で P(T) の証拠を与えます。逆に、任意に選んだ型で同じ証明が成り立てば、全称型の値を作れます。",lessons:[
-      lesson(49,"結果の型を選ぶ",[h("run",runner),f],B,["inst","apply"],"∀X は型 X を選べるという意味です。「型を具体化」で run の結果型を B にして、処理 f を渡そう。","「型を具体化」の中に run を置きます。できた関数に f を渡すと、結果の型が B に決まります。"),
-      lesson(50,"同じ値を二つの型で使う",[h("run",runner),f,h("g",arr(A,C))],prod(B,C),["inst","apply","pair"],"run に異なる処理を渡して、B と C を対にしよう。","対の両側で run を具体化し、一方には f、もう一方には g を渡します。"),
-      lesson(51,"二つの処理から和を取り戻す",[h("s",choice)],plus,["inst","apply","lambda","inl","inr"],"s は二つの処理を受け取り、どちらかで結果を作ります。結果が A + B になる処理を渡そう。","s を具体化して二度適用します。最初の関数は A に左の印を、次の関数は B に右の印を付けます。"),
-      lesson(52,"どの型の値もそのまま返す",[],all("X",x=>arr(x,x)),["poly","lambda"],"「型を抽象化」の中で、どの型 X に対しても X → X を作ろう。","型を抽象化する枠を置き、中に関数を置きます。その関数の本体で引数を返します。"),
-      lesson(53,"二つの型を選べる対の交換",[],all("X",x=>all("Y",y=>arr(prod(x,y),prod(y,x)))),["poly","lambda","pair","fst","snd"],"対の成分の型をそれぞれ任意に選べる交換関数を作ろう。","二つの ∀ に合わせて「型を抽象化」を二重に置きます。内側の関数は対を受け取って成分を交換します。"),
-      lesson(54,"包みの中で処理の型を選ぶ",[h("p",packageOf(A))],all("R",t=>arr(all("X",x=>arr(packageBody(x,A),t)),t)),["poly","lambda","unpack","inst","apply"],"隠れた型の値を扱える処理を受け取り、p の中身を渡そう。結果の型は呼び手が選びます。","型を抽象化し、処理を引数として受け取ります。p を開いた中でその処理を具体化し、中身の対を渡します。")
+      lesson(49,"specialize-result","結果の型を選ぶ",[h("run",runner),f],B,["inst","apply"],"∀X は型 X を選べるという意味です。「型を具体化」で run の結果型を B にして、処理 f を渡そう。","「型を具体化」の中に run を置きます。できた関数に f を渡すと、結果の型が B に決まります。"),
+      lesson(50,"specialize-twice","同じ値を二つの型で使う",[h("run",runner),f,h("g",arr(A,C))],prod(B,C),["inst","apply","pair"],"run に異なる処理を渡して、B と C を対にしよう。","対の両側で run を具体化し、一方には f、もう一方には g を渡します。"),
+      lesson(51,"church-sum","二つの処理から和を取り戻す",[h("s",choice)],plus,["inst","apply","lambda","inl","inr"],"s は二つの処理を受け取り、どちらかで結果を作ります。結果が A + B になる処理を渡そう。","s を具体化して二度適用します。最初の関数は A に左の印を、次の関数は B に右の印を付けます。"),
+      lesson(52,"polymorphic-identity","どの型の値もそのまま返す",[],all("X",x=>arr(x,x)),["poly","lambda"],"「型を抽象化」の中で、どの型 X に対しても X → X を作ろう。","型を抽象化する枠を置き、中に関数を置きます。その関数の本体で引数を返します。"),
+      lesson(53,"polymorphic-swap","二つの型を選べる対の交換",[],all("X",x=>all("Y",y=>arr(prod(x,y),prod(y,x)))),["poly","lambda","pair","fst","snd"],"対の成分の型をそれぞれ任意に選べる交換関数を作ろう。","二つの ∀ に合わせて「型を抽象化」を二重に置きます。内側の関数は対を受け取って成分を交換します。"),
+      lesson(54,"polymorphic-package","包みの中で処理の型を選ぶ",[h("p",packageOf(A))],all("R",t=>arr(all("X",x=>arr(packageBody(x,A),t)),t)),["poly","lambda","unpack","inst","apply"],"隠れた型の値を扱える処理を受け取り、p の中身を渡そう。結果の型は呼び手が選びます。","型を抽象化し、処理を引数として受け取ります。p を開いた中でその処理を具体化し、中身の対を渡します。")
     ]}
   ]},{name:"述語論理",summary:"個体を選ぶと、その個体についての証拠が必要になります。D は個体の型、P(a) は a についての命題です。",chapters:[
     {name:"個体を選んで適用する",summary:"個体を渡したとき、返り値の型がどう変わるかを確かめる。",meaning:"「すべての個体 x : D について P(x)」の証拠が、盤面の関数 (x : D) → P(x) です。b に適用すると P(b) が得られます。",lessons:[
-      lesson(55,"どの個体について示すか",[da,db,h("h",every("x",D,P))],P(cb),["apply"],"(x : D) → P(x) は、個体 x を受け取る関数の型です。「適用」で a か b を h に渡して P(b) を作ろう。","適用の関数に h を置きます。a を渡すと P(a)、b を渡すと P(b) になります。"),
-      lesson(56,"同じ個体で証拠をつなぐ",[da,h("p",P(ca)),h("h",implication())],Q(ca),["apply"],"手元の証拠 p を使えるように、h の個体を選ぼう。","h に a を渡すと P(a) → Q(a) が得られます。その関数に p を渡します。"),
-      lesson(57,"任意の個体で対を作る",[h("h",every("x",D,P)),h("g",every("x",D,Q))],every("x",D,x=>prod(P(x),Q(x))),["lambda","pair","apply"],"どの個体が届いても、その個体についての二つの証拠を返そう。","関数の中で h と g に同じ引数を渡し、結果を対にします。")
+      lesson(55,"apply-predicate","どの個体について示すか",[da,db,h("h",every("x",D,P))],P(cb),["apply"],"(x : D) → P(x) は、個体 x を受け取る関数の型です。「適用」で a か b を h に渡して P(b) を作ろう。","適用の関数に h を置きます。a を渡すと P(a)、b を渡すと P(b) になります。"),
+      lesson(56,"chain-predicate","同じ個体で証拠をつなぐ",[da,h("p",P(ca)),h("h",implication())],Q(ca),["apply"],"手元の証拠 p を使えるように、h の個体を選ぼう。","h に a を渡すと P(a) → Q(a) が得られます。その関数に p を渡します。"),
+      lesson(57,"pair-predicates","任意の個体で対を作る",[h("h",every("x",D,P)),h("g",every("x",D,Q))],every("x",D,x=>prod(P(x),Q(x))),["lambda","pair","apply"],"どの個体が届いても、その個体についての二つの証拠を返そう。","関数の中で h と g に同じ引数を渡し、結果を対にします。")
     ]},
     {name:"依存対と等号",summary:"個体とその証拠を一緒に扱い、等しい個体の間で証拠を移す。",meaning:"∃x : D. P(x) を示すには、個体 b と、P(b) の証拠を組にします。このとき選んだ b を、存在を示す witness（証人）と呼びます。等号は個体についての証拠を書き換える根拠になります。",lessons:[
-      lesson(58,"証拠に合う個体を選ぶ",[da,db,h("q",P(cb))],some("x",D,P),["witness"],"(x : D) × P(x) は、左に置いた個体で右の型が決まる依存対です。q はどの個体についての証拠だろう？","「依存対を作る」の左に b を置くと、右の型は P(b) になります。そこに q を置きます。"),
-      lesson(59,"同じ個体で証拠を変える",[h("s",some("x",D,P)),h("h",implication())],some("x",D,Q),["openWitness","lambda","witness","apply"],"s を開いて個体と P の証拠を受け取り、同じ個体と Q の証拠で依存対を作ろう。","「依存対を開く」に s を置きます。もう一方の枠には、個体とその証拠を順に受け取る関数を置きます。"),
-      lesson(60,"同じ個体をどの入力にも使う",[h("s",some("y",D,y=>every("x",D,x=>relation(x,y))))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","openWitness","witness","apply"],"s に入っている y を使い、どの x に対しても y と R(x, y) の証拠を組にしよう。","外の関数で x を受け取ります。s を開いて得た関数に x を渡し、s に入っていた個体とその結果で依存対を作ります。"),
-      lesson(61,"等号で証拠を運ぶ",[da,db,h("e",eq(ca,cb)),h("p",P(ca))],P(cb),["rewrite"],"a = b を使って a についての証拠を b についての証拠にしよう。","「等号で書き換え」に e と p を入れます。等号を左から右へ使います。")
+      lesson(58,"make-dependent-pair","証拠に合う個体を選ぶ",[da,db,h("q",P(cb))],some("x",D,P),["witness"],"(x : D) × P(x) は、左に置いた個体で右の型が決まる依存対です。q はどの個体についての証拠だろう？","「依存対を作る」の左に b を置くと、右の型は P(b) になります。そこに q を置きます。"),
+      lesson(59,"map-dependent-pair","同じ個体で証拠を変える",[h("s",some("x",D,P)),h("h",implication())],some("x",D,Q),["openWitness","lambda","witness","apply"],"s を開いて個体と P の証拠を受け取り、同じ個体と Q の証拠で依存対を作ろう。","「依存対を開く」に s を置きます。もう一方の枠には、個体とその証拠を順に受け取る関数を置きます。"),
+      lesson(60,"share-witness","同じ個体をどの入力にも使う",[h("s",some("y",D,y=>every("x",D,x=>relation(x,y))))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","openWitness","witness","apply"],"s に入っている y を使い、どの x に対しても y と R(x, y) の証拠を組にしよう。","外の関数で x を受け取ります。s を開いて得た関数に x を渡し、s に入っていた個体とその結果で依存対を作ります。"),
+      lesson(61,"substitute-equality","等号で証拠を運ぶ",[da,db,h("e",eq(ca,cb)),h("p",P(ca))],P(cb),["rewrite"],"a = b を使って a についての証拠を b についての証拠にしよう。","「等号で書き換え」に e と p を入れます。等号を左から右へ使います。")
     ]}
   ]},{name:"自然数論",summary:"自然数 0 と後者 S(n) を使い、有限回の適用からすべての自然数についての証明へ進みます。",chapters:[
     {name:"後者と数学的帰納法",summary:"一歩ずつ進む関数を作り、その一歩を任意の自然数まで繰り返す。",meaning:"P(0) と、任意の n で P(n) から P(S(n)) を作る方法があれば、帰納法で ∀n : ℕ. P(n) が得られます。",lessons:[
-      lesson(62,"零の次の数を選ぶ",[h("h",every("n",Nat,P))],P(succ(zero)),["zero","succ","apply"],"自然数 0 の後者 S(0) を作り、その数についての証拠を取り出そう。","後者の枠に自然数の零を置き、できた S(0) を h に渡します。"),
-      lesson(63,"二歩進める",inductionData(),P(succ(succ(zero))),["zero","succ","apply"],"P(0) から始めて、二度ステップを使おう。","step に 0 と base を順に渡します。次は S(0) と、今作った証拠を渡します。"),
-      lesson(64,"すべての自然数で示す",inductionData(),every("n",Nat,P),["induction"],"前問と同じ材料から、今度は任意の自然数について P を示そう。","「帰納法」の基底に base、帰納段階に step を置きます。"),
-      lesson(65,"二つの性質を一緒に引き継ぐ",[h("p",P(zero)),h("q",Q(zero)),h("f",stepFor(P)),h("g",stepFor(Q))],every("n",Nat,n=>prod(P(n),Q(n))),["induction","lambda","apply","pair","fst","snd"],"帰納法の仮定として対を受け取り、次の自然数でも両方の性質を示そう。","基底は p と q の対です。帰納段階では n と仮定の対を順に受け取り、それぞれの成分を f と g で進めます。")
+      lesson(62,"successor-instance","零の次の数を選ぶ",[h("h",every("n",Nat,P))],P(succ(zero)),["zero","succ","apply"],"自然数 0 の後者 S(0) を作り、その数についての証拠を取り出そう。","後者の枠に自然数の零を置き、できた S(0) を h に渡します。"),
+      lesson(63,"two-steps","二歩進める",inductionData(),P(succ(succ(zero))),["zero","succ","apply"],"P(0) から始めて、二度ステップを使おう。","step に 0 と base を順に渡します。次は S(0) と、今作った証拠を渡します。"),
+      lesson(64,"induction","すべての自然数で示す",inductionData(),every("n",Nat,P),["induction"],"前問と同じ材料から、今度は任意の自然数について P を示そう。","「帰納法」の基底に base、帰納段階に step を置きます。"),
+      lesson(65,"paired-induction","二つの性質を一緒に引き継ぐ",[h("p",P(zero)),h("q",Q(zero)),h("f",stepFor(P)),h("g",stepFor(Q))],every("n",Nat,n=>prod(P(n),Q(n))),["induction","lambda","apply","pair","fst","snd"],"帰納法の仮定として対を受け取り、次の自然数でも両方の性質を示そう。","基底は p と q の対です。帰納段階では n と仮定の対を順に受け取り、それぞれの成分を f と g で進めます。")
     ]}
   ]}];
   const chapters=parts.flatMap(part=>part.chapters);
