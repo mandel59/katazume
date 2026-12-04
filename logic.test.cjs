@@ -388,7 +388,19 @@ const addedProofs=[
   ["induction",["apply","f","q"],"step"],
   ["induction",["pair","p","q"],["lambda","n",["lambda","ih",["pair",["apply",["apply","g","n"],["snd","ih"]],["apply",["apply","f","n"],["fst","ih"]]]]]],
   ["induction",["pair","p","q"],["lambda","n",["lambda","ih",["pair",["snd","ih"],["apply",["apply",["apply","step","n"],["fst","ih"]],["snd","ih"]]]]]],
-  ["lambda","n",["lambda","p",["apply",["apply","step",["succ","n"]],["apply",["apply","step","n"],"p"]]]]
+  ["lambda","n",["lambda","p",["apply",["apply","step",["succ","n"]],["apply",["apply","step","n"],"p"]]]],
+  ["cases","s",["lambda","a",["cases","t",["lambda","n",["absurd",["apply","n","a"]]],["lambda","c",["inr","c"]]]],["lambda","b",["inl","b"]]],
+  ["lambda","k",["apply","k",["lambda","a",["absurd",["apply",["apply","h","a"],["lambda","b",["apply","k",["lambda","z","b"]]]]]]]],
+  ["apply",["lambda","j",["apply","j",["apply","u",["lambda","a",["apply","k",["apply","j","a"]]]]]],["lambda","a",["pair","a",["apply",["apply","v","a"],["lambda","b",["apply","k",["pair","a","b"]]]]]]],
+  ["apply",["inst","run"],["poly",["lambda","z",["pack","z"]]]],
+  ["unpack","p",["lambda","u",["unpack","q",["lambda","v",["pack",["pair",["pair",["fst","u"],["fst","v"]],["lambda","z",["pair",["apply",["snd","u"],["fst","z"]],["apply",["snd","v"],["snd","z"]]]]]]]]]],
+  ["cases",["inst","h"],["lambda","f",["inl",["poly",["lambda","x",["apply","f",["unit"]]]]]],["lambda","g",["inr",["poly",["lambda","x",["apply","g",["unit"]]]]]]],
+  ["lambda","x",["cases",["apply","h","x"],["lambda","p",["absurd",["apply","k",["witness","x","p"]]]],["lambda","q","q"]]],
+  ["openWitness",["apply","h","a"],["lambda","y",["lambda","r",["openWitness",["apply","h","y"],["lambda","z",["lambda","t",["witness","y",["witness","z",["pair","r","t"]]]]]]]]],
+  ["openWitness","s",["lambda","x",["lambda","p",["openWitness",["apply",["apply","k","x"],"p"],["lambda","y",["lambda","z",["witness","y",["pair",["rewrite",["fst","z"],"p"],["snd","z"]]]]]]]]],
+  ["induction","base",["lambda","n",["lambda","ih",["lambda","p",["apply","ih",["apply",["apply","back","n"],"p"]]]]]],
+  ["induction","seed",["lambda","n",["lambda","ih",["openWitness","ih",["lambda","x",["lambda","r",["apply",["apply",["apply","step","n"],"x"],"r"]]]]]]],
+  ["induction",["induction","o",["apply","h",["zero"]]],["lambda","i",["lambda","row",["induction",["apply",["apply","v","i"],["apply","row",["zero"]]],["apply","h",["succ","i"]]]]]]
 ];
 addedProofs.forEach((term,k)=>test("chapter proof · "+puzzles[k+10].name,()=>{
   const lesson=puzzles[k+10],g=proofTree(term,lesson.assumptions);

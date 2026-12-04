@@ -117,6 +117,23 @@
       lesson(44,"flatten-continuation","二段の受け渡しを一段にする",[h("u",cont(cont(A)))],cont(A),["lambda","apply"],"A → R を受け取ったら、u に処理を渡して R を返しましょう。","u に渡す関数には (A → R) → R が届きます。そこで、外側で受け取った A → R が使えます。"),
       lesson(45,"pair-continuations","別々に届く二つの値を対にする",[h("u",cont(A)),h("v",cont(B))],cont(both),["lambda","apply","pair"],"A と B を受け取る処理を組み合わせ、対を待っている関数に渡しましょう。","u に渡す関数の中で v を使うと、さらに内側の関数では A と B の両方が見えます。"),
       lesson(39,"double-negated-excluded-middle","二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A + (A → ∅) を受け取ると ∅ を返す関数から、型 ∅ の式を作りましょう。","引数の関数に右タグで作った値を渡します。その中の A → ∅ を作るには、同じ関数に今度は左タグで作った値を渡します。")
+    ]},
+    {name:"発展：仮定の使い道を組み立てる",summary:"和の枝を絞り、否定の仮定を使い、値を選ぶための関数を組み立てます。",meaning:"同じ仮定は複数の場所で使えます。仮定した関数を、別の関数の本体でも利用できます。",lessons:[
+      lesson(84,"resolve-tagged-alternatives","二つの和から候補を絞る",
+        [s,h("t",sum(neg(A),C))],
+        sum(B,C),["cases","lambda","absurd","apply","inr","inl"],
+        "二つの和を組み合わせ、B か C の値を返しましょう。",
+        "s から B が得られれば結論は決まります。A が得られたとき、t のどちらの枝で矛盾が起きるでしょうか。"),
+      lesson(85,"shift-double-negation-through-arrow","二重否定を関数の外へ出す",
+        [h("h",arr(A,neg(neg(B))))],
+        neg(neg(arr(A,B))),["lambda","apply","absurd"],
+        "A から二重否定された B が得られるとき、A → B の二重否定を示しましょう。",
+        "A → B を否定する関数があると、B だけでも矛盾します。B をいつも返す関数を考え、この B の否定を h の結果に渡せないでしょうか。"),
+      lesson(86,"select-compatible-pair","相手に応じて値を選ぶ",
+        [h("u",arr(arr(A,R),A)),h("v",arr(A,arr(arr(B,R),B))),h("k",arr(both,R))],
+        both,["apply","lambda","pair"],
+        "対を評価する k を使って A と B を選び、一つの対を返しましょう。",
+        "まず、A が一つ決まれば v と k でその相手 B を選べます。この方法で A から対を作れると、u に必要な A → R も作れます。")
     ]}
   ]},{name:"二階命題論理",summary:"命題そのものを量化します。型の側では、∃X は型を隠すカプセル、∀X はどの型でも使える値です。",chapters:[
     {name:"多相の値を使う",summary:"多相の値を使うたびに、目標に合う型を選びます。",meaning:"全称型の値は、必要な型に具体化して使えます。",lessons:[
@@ -153,6 +170,23 @@
         "結果の型は呼び手が選びます。s のタグを調べると、その型の結果を返せる処理がどちらか分かります。"),
       lesson(51,"church-sum","二つの処理から和を取り戻す",[h("s",choice)],plus,["inst","apply","lambda","inl","inr"],"s は二つの処理を受け取り、どちらかで結果を作ります。結果が A + B になる処理を渡しましょう。","s を具体化して二度適用します。最初の関数は A に左タグを、次の関数は B に右タグを付けます。"),
       lesson(54,"polymorphic-package","カプセルの中で処理の型を選ぶ",[h("p",packageOf(A))],all("R",t=>arr(all("X",x=>arr(packageBody(x,A),t)),t)),["poly","lambda","unpack","inst","apply"],"隠れた型の値を扱える処理を受け取り、p の中身を渡しましょう。結果の型は呼び手が選びます。","型を抽象化し、処理を引数として受け取ります。p を開いた中でその処理を具体化し、中身の対を渡します。")
+    ]},
+    {name:"発展：型を隠す位置を変える",summary:"多相関数・カプセル・和を組み合わせ、型を選ぶ場所を変えます。",meaning:"全称量化と存在量化の順序に注意すると、どの型を自分で選び、どの型を任意に扱うべきかが分かります。",lessons:[
+      lesson(87,"decode-hidden-package","処理を受け取る関数からカプセルを戻す",
+        [h("run",all("R",r=>arr(all("X",x=>arr(packageBody(x,A),r)),r)))],
+        packageOf(A),["apply","inst","poly","lambda","pack"],
+        "結果の型を選べる run から、隠れた値とその処理を収めたカプセルを取り戻しましょう。",
+        "run の結果を目標のカプセル型にします。渡す処理は、どの X の中身が届いても、その場でカプセルを作れます。"),
+      lesson(88,"combine-hidden-packages","二つのカプセルを一つにまとめる",
+        [h("p",packageOf(A)),h("q",packageOf(B))],
+        packageOf(both),["unpack","lambda","pack","pair","fst","apply","snd"],
+        "別々の型を隠している二つのカプセルから、A × B を取り出せる一つのカプセルを作りましょう。",
+        "二つの隠れた型は一致するとは限りません。二つの値を対にすれば、それぞれの処理が受け取る成分を区別できます。"),
+      lesson(89,"choose-polymorphic-branch","型を選ぶ前にタグを決める",
+        [h("h",all("X",x=>sum(arr(x,A),arr(x,B))))],
+        sum(all("X",x=>arr(x,A)),all("X",x=>arr(x,B))),["cases","inst","lambda","inl","poly","apply","unit","inr"],
+        "型を選ぶとタグが分かる値から、多相関数を中に持つ和を作りましょう。",
+        "h を値のある型で一度使うと、A か B を取り出せます。Unit には ⋆ があります。得られた値を、どんな入力にも返せないでしょうか。")
     ]}
   ]},{name:"述語論理",summary:"個体を選ぶと、その個体についての証拠が必要になります。D は個体の型、P(a) は a についての命題です。",chapters:[
     {name:"個体をそろえる",summary:"個体を受け取る関数を使い、証拠の型に現れる個体をそろえます。",meaning:"全称命題の証拠から、選んだ個体についての証拠が得られます。",lessons:[
@@ -187,6 +221,23 @@
         "各 x について二つの候補 a、b から相手を選び、証拠と組にしましょう。",
         "h に x を渡した結果を場合分けします。各枝で受け取る証拠の型を見ると、組にする相手が分かります。"),
       lesson(60,"share-witness","同じ個体をどの入力にも使う",[h("s",some("y",D,y=>every("x",D,x=>relation(x,y))))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","openWitness","witness","apply"],"s に入っている y を使い、どの x に対しても y と R(x, y) の証拠を組にしましょう。","外の関数で x を受け取ります。s を開いて得た関数に x を渡し、s に入っていた個体とその結果で依存対を作ります。")
+    ]},
+    {name:"発展：個体と証拠をそろえる",summary:"依存対を開いた結果を次の選択に使い、等号や否定の仮定と組み合わせます。",meaning:"存在命題の証拠を使うときは、選ばれた個体と、その個体について分かっていることを一緒に扱います。",lessons:[
+      lesson(90,"exclude-existential-branch","存在の否定で枝を閉じる",
+        [h("h",every("x",D,x=>sum(P(x),Q(x)))),h("k",neg(some("x",D,P)))],
+        every("x",D,Q),["lambda","cases","apply","absurd","witness"],
+        "P の証拠を持つ個体は存在しないという仮定から、任意の個体について Q を示しましょう。",
+        "P(x) を受け取った枝では、k に渡すための個体と証拠が両方そろっています。"),
+      lesson(91,"chain-dependent-choices","次の相手を二度選ぶ",
+        [da,h("h",every("x",D,x=>some("y",D,y=>relation(x,y))))],
+        some("y",D,y=>some("z",D,z=>prod(relation(ca,y),relation(y,z)))),["openWitness","apply","lambda","witness","pair"],
+        "a から相手を二度選び、どの個体を経由したかと、二つの関係の証拠をまとめましょう。",
+        "一度目で得た個体が、二度目の出発点です。一度目の証拠も、最後に作る対のために使えます。"),
+      lesson(92,"align-dependent-evidence","異なる個体の証拠を一つにそろえる",
+        [h("s",some("x",D,P)),h("k",every("x",D,x=>arr(P(x),some("y",D,y=>prod(eq(x,y),Q(y))))))],
+        some("y",D,y=>prod(P(y),Q(y))),["openWitness","lambda","apply","witness","pair","rewrite","fst","snd"],
+        "P と Q の証拠が別々の個体について得られます。等号を使い、一つの個体について両方を示しましょう。",
+        "k が返す依存対の中に、二つの個体を結ぶ等号があります。その向きに合わせれば、最初の P の証拠を移せます。")
     ]}
   ]},{name:"自然数論",summary:"自然数 0 と後者 S(n) を使い、有限回の適用からすべての自然数についての証明へ進みます。",chapters:[
     {name:"自然数を一歩ずつ進める",summary:"出発点の数と証拠をそろえて、一歩先や二歩先の証拠を作ります。",meaning:"P(n) から P(S(n)) へのステップは、出発点を選んで有限回使えます。",lessons:[
@@ -218,6 +269,23 @@
       lesson(82,"consecutive-induction","連続する二項を引き継ぐ",[h("p",P(zero)),h("q",P(succ(zero))),h("step",every("n",Nat,n=>arr(P(n),arr(P(succ(n)),P(succ(succ(n)))))))],every("n",Nat,n=>prod(P(n),P(succ(n)))),["induction","lambda","pair","apply","fst","snd"],
         "連続する二項から次の一項を作れるとき、どの n でも連続する二項の証拠を返しましょう。",
         "次の対の1つ目は、今の対の2つ目です。次の対の2つ目を作るときだけ、今の二項を step に渡します。")
+    ]},
+    {name:"発展：帰納法で引き継ぐものを選ぶ",summary:"否定、依存対、一行分の関数をそれぞれ帰納法の仮定にします。",meaning:"帰納法を適用する性質には、否定や存在量化、もう一つの自然数についての全称量化も含められます。",lessons:[
+      lesson(93,"induct-backward-refutation","逆向きの一歩で否定を引き継ぐ",
+        [h("base",neg(P(zero))),h("back",every("n",Nat,n=>arr(P(succ(n)),P(n))))],
+        every("n",Nat,n=>neg(P(n))),["induction","lambda","apply"],
+        "一歩前の証拠を返す back を使って、すべての自然数で P の否定を示しましょう。",
+        "帰納法で引き継ぐのは P(n) → ∅ です。次の数で P が成り立つと仮定したら、back で何を帰納法の仮定に渡せるでしょうか。"),
+      lesson(94,"induct-dependent-witness","各段階で新しい個体を選ぶ",
+        [h("seed",some("x",D,x=>relation(zero,x))),h("step",every("n",Nat,n=>every("x",D,x=>arr(relation(n,x),some("y",D,y=>relation(succ(n),y))))))],
+        every("n",Nat,n=>some("x",D,x=>relation(n,x))),["induction","lambda","openWitness","apply"],
+        "各段階で条件を満たす個体を選びましょう。次の段階では別の個体を選んでも構いません。",
+        "帰納法の仮定そのものが依存対です。中の個体と証拠を同じ段階の step に渡すと、次の段階の依存対が得られます。"),
+      lesson(95,"induct-on-grid","二方向に帰納法を使う",
+        [h("o",relation(zero,zero)),h("v",every("i",Nat,i=>arr(relation(i,zero),relation(succ(i),zero)))),h("h",every("i",Nat,i=>every("j",Nat,j=>arr(relation(i,j),relation(i,succ(j))))))],
+        every("i",Nat,i=>every("j",Nat,j=>relation(i,j))),["induction","apply","zero","lambda","succ"],
+        "格子の原点から、どの行のどの列についても R が成り立つことを示しましょう。v で次の行の先頭に進み、h で右に進めます。",
+        "外側の帰納法では一行まるごとの証明を引き継ぎます。前の行を列 0 で使えば、次の行の先頭が作れます。一行を埋めるには、列についての帰納法が使えます。")
     ]}
   ]}];
   const chapters=parts.flatMap(part=>part.chapters);
