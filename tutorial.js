@@ -52,7 +52,7 @@
     return diagram(bench);
   }
 
-  function boardExample(sourceLabel, source, content, crumbs) {
+  function boardExample(sourceLabel, source, content, goalType, crumbs) {
     const library = make("div", "library");
     library.append(make("h2", "", sourceLabel), source);
     const work = make("div", "work");
@@ -64,7 +64,7 @@
     const surface = make("div", "surface");
     const head = make("div", "surface-head");
     const goal = make("span", "", "作る型　");
-    goal.append(typeFormula("A"));
+    goal.append(typeFormula(goalType));
     head.append(make("h2", "", "編集領域"), goal);
     const field = make("div", crumbs ? "guide-field function-body" : "guide-field");
     field.append(content);
@@ -87,78 +87,120 @@
     active.setAttribute("aria-current", "location");
     crumbs.append(make("span", "crumb", "証明全体"), make("span", "crumb-sep", "›"), active);
     const source = sourceView(make("span"), "a", "A", "local");
-    return diagram(boardExample("引数", source, reference("a", "A", "local"), crumbs));
+    return diagram(boardExample("引数", source, reference("a", "A", "local"), "A", crumbs));
   }
 
-  function practice() {
+  function practice(lesson) {
     const box = diagram();
-    const source = button("guide-source", "", () => choose(source));
-    sourceView(source, "a", "A", "given");
-    source.setAttribute("aria-label", "変数 a、型 A");
-    const target = holeButton("編集領域の空欄、型 A", "A");
-    target.classList.add("guide-target");
-    target.onclick = () => choose(target);
-    const result = reference("a", "A");
-    const field = make("div");
-    field.append(target, result);
     const feedback = make("div", "guide-feedback");
     feedback.setAttribute("role", "status");
-    const reset = button("guide-reset", "もう一度試す", () => { start(); source.focus(); });
-    let selected, complete, dragging = false;
+    const variables = new Map();
+    const library = document.createDocumentFragment();
+    const pair = lesson.type.tag === "prod";
+    const types = pair ? [lesson.type.a, lesson.type.b] : [lesson.type];
+    const targets = types.map((type, i) => {
+      const label = pair ? ops.pair.ins[i] : "編集領域";
+      const hole = holeButton(label + "の空欄、型 " + show(type), type);
+      hole.classList.add("guide-target");
+      hole.onclick = () => choose(hole);
+      return hole;
+    });
+    let selected = null;
+    for (const variable of lesson.assumptions) {
+      let dropped = false;
+      const source = button("guide-source", "", e => {
+        if (!e.detail || !dropped) choose(source);
+      });
+      sourceView(source, variable.label, variable.type, "given");
+      source.setAttribute("aria-label", "変数 " + variable.label + "、型 " + show(variable.type));
+      variables.set(source, variable);
+      library.append(source);
 
+      // Capture the moving token; hit-test the actual hole under the finger.
+      const hit = e => targets.find(t => !t.hidden && t.contains(document.elementFromPoint(e.clientX, e.clientY)));
+      source.onpointerdown = e => {
+        if (!e.isPrimary || e.button !== 0) return;
+        dropped = false;
+        source.setPointerCapture(e.pointerId);
+      };
+      source.onpointermove = e => {
+        if (!source.hasPointerCapture(e.pointerId)) return;
+        const over = hit(e);
+        targets.forEach(t => t.classList.toggle("guide-over", t === over));
+      };
+      source.onpointerup = e => {
+        if (!source.hasPointerCapture(e.pointerId)) return;
+        const target = hit(e);
+        if (target) {
+          dropped = true;
+          place(source, target);
+        }
+      };
+      source.onlostpointercapture = () => targets.forEach(t => t.classList.remove("guide-over"));
+    }
+
+    const field = pair ? frame("pair", lesson.type, ...targets) : make("div");
+    if (!pair) field.append(targets[0]);
+    const reset = button("guide-reset", "もう一度試す", () => {
+      start();
+      variables.keys().next().value.focus();
+    });
     function start() {
       selected = null;
-      complete = false;
-      source.disabled = target.disabled = false;
-      source.setAttribute("aria-pressed", "false");
-      target.setAttribute("aria-pressed", "false");
-      result.hidden = true;
-      target.hidden = false;
+      field.querySelectorAll(".expr.given").forEach(token => token.remove());
+      for (const control of [...variables.keys(), ...targets]) {
+        control.hidden = control.disabled = false;
+        control.setAttribute("aria-pressed", "false");
+      }
       box.classList.remove("guide-complete");
       reset.hidden = true;
       feedback.textContent = "図形と空欄を一つずつ選びます。";
     }
-
-    function finish() {
-      if (complete) return;
-      complete = true;
+    function select(item) {
+      selected?.setAttribute("aria-pressed", "false");
+      selected = item;
+      selected?.setAttribute("aria-pressed", "true");
+    }
+    function choose(item) {
+      const isSource = variables.has(item);
+      if (selected && variables.has(selected) !== isSource) {
+        if (isSource) place(item, selected);
+        else place(selected, item);
+        return;
+      }
+      select(selected === item ? null : item);
+      feedback.textContent = !selected ? "図形と空欄を一つずつ選びます。" : isSource
+        ? "この図形を置く空欄を選びます。" : "ここに置く図形を選びます。";
+    }
+    function place(source, target) {
+      const {label, type} = variables.get(source);
+      const expected = types[targets.indexOf(target)];
+      select(null);
+      if (type !== expected) {
+        feedback.textContent = label + " の型は " + show(type) + " です。この空欄には " + show(expected) + " の値を置きます。";
+        return;
+      }
       const moveFocus = box.contains(document.activeElement);
-      source.disabled = target.disabled = true;
-      source.removeAttribute("aria-pressed");
-      target.removeAttribute("aria-pressed");
       target.hidden = true;
-      result.hidden = false;
-      box.classList.add("guide-complete");
-      feedback.textContent = "証明が完成しました。a の型は目標と同じ A です。";
+      target.after(reference(label, type));
       reset.hidden = false;
+      const remaining = targets.find(t => !t.hidden);
+      if (remaining) {
+        feedback.textContent = label + " を置きました。空欄は残り1個です。";
+        if (moveFocus && document.activeElement !== source) remaining.focus({preventScroll:true});
+        return;
+      }
+      box.classList.add("guide-complete");
+      for (const control of [...variables.keys(), ...targets]) {
+        control.disabled = true;
+        control.removeAttribute("aria-pressed");
+      }
+      feedback.textContent = pair ? "証明が完成しました。対 ⟨a, b⟩ の型は A × B です。"
+        : "証明が完成しました。a の型は目標と同じ A です。";
       if (moveFocus) reset.focus({preventScroll:true});
     }
 
-    function choose(item) {
-      if (complete) return;
-      if (selected && selected !== item) return finish();
-      selected = selected === item ? null : item;
-      source.setAttribute("aria-pressed", String(selected === source));
-      target.setAttribute("aria-pressed", String(selected === target));
-      feedback.textContent = selected === source ? "編集領域の空欄を選びます。"
-        : selected === target ? "ここに置く図形を選びます。" : "図形と空欄を一つずつ選びます。";
-    }
-
-    // Capture only the practice token so the page itself remains scrollable.
-    const overTarget = e => target.contains(document.elementFromPoint(e.clientX, e.clientY));
-    source.onpointerdown = e => {
-      if (!e.isPrimary || e.button !== 0) return;
-      dragging = true;
-      source.setPointerCapture(e.pointerId);
-    };
-    source.onpointermove = e => {
-      if (dragging && e.isPrimary) target.classList.toggle("guide-over", overTarget(e));
-    };
-    source.onpointerup = e => {
-      if (dragging && e.isPrimary && overTarget(e)) finish();
-    };
-    source.onlostpointercapture = () => { dragging = false; target.classList.remove("guide-over"); };
-    box.append(boardExample("変数", source, field), feedback, reset);
+    box.append(boardExample("変数", library, field, lesson.type), feedback, reset);
     start();
     return box;
   }
@@ -181,12 +223,12 @@
     }, {
       title: "図形を置いてみる",
       text: "この練習盤で、変数 a を編集領域の空欄に置いてみましょう。図形と空欄はどちらから選んでも、図形を空欄までドラッグしても配置できます。スマートフォンでは指で滑らせます。",
-      draw: practice,
+      draw: () => practice(puzzles[7]),
       note: "編集領域に置いた式が答えです。実際の課題では、証明が完成すると「次の課題へ」が現れます。"
     }, {
       title: "二つの図形で対を作る",
-      text: "次の課題の目標は A × B です。「対」の枠を編集領域に置くと、二つの空欄ができます。",
-      draw: () => diagram(frame("pair", "A × B", reference("a", "A"), reference("b", "B"))),
+      text: "目標は A × B です。この練習盤には「対」の枠が置いてあります。二つの空欄に変数を置いて、対を完成させましょう。",
+      draw: () => practice(puzzles[9]),
       note: "1つ目には A の値、2つ目には B の値を置きます。先にどちらを埋めても、完成する対は ⟨a, b⟩ です。"
     }, {
       title: "作業台で部品を組む",
