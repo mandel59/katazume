@@ -423,11 +423,11 @@ function outline(id,ancestors=new Set()){
  if(!id){const hole=make("span","outline-hole","□");hole.setAttribute("aria-label","空欄");return hole;}
  const n=lookup(id);
  if(ancestors.has(id))return make("span","outline-hole","循環");
- const piece=make("span","outline-piece "+n.op,nameOf(n));
- if(n.op==="lambda")piece.replaceChildren(lambdaIcon(n));
- if(n.op==="given"||n.op==="variable"){
-   drawReference(piece,n);
- }
+ const piece=make("span","outline-piece "+n.op);
+ if(n.op==="given"||n.op==="variable")drawReference(piece,n);
+ else if(n.op==="lambda")piece.append(lambdaIcon(n));
+ else if(n.op==="apply")piece.append(make("span","apply-label",labels.apply));
+ else piece.append(mathText(nameOf(n)));
  if(n.inputs.length){
    ancestors.add(id);
    for(const child of n.inputs)piece.append(outline(child,ancestors));
@@ -448,7 +448,7 @@ function drawShape(id){
  }else{
    const icon=make("strong","");
    icon.append(n.op==="lambda"?lambdaIcon(n):mathText(glyphs[n.op]));
-   grip.append(icon,make("span","",labels[n.op]));
+   grip.append(icon,make("span",n.op==="apply"?"apply-label":"",labels[n.op]));
  }
  grip.title=name+" を移動またはコピー";head.append(grip);
  if(!reference)head.append(make("span","type",typeFormula(assessment.labels.get(id))));
@@ -565,6 +565,7 @@ function render(){
  $("localGoal").replaceChildren("作る型　",typeFormula(goalType));
  palette();
  const field=$("field");field.replaceChildren();dropDestinations.delete(field);field.ondragover=null;field.ondrop=null;
+ field.classList.toggle("function-body",!!room());
  if(body())field.append(drawShape(body()));
  else{
    const d={kind:"body",room:room()};
