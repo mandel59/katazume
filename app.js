@@ -109,7 +109,7 @@ function verdict(){
  if(!graph.root)return status("編集領域に置いた図形が証明になります。");
  if(assessment.ok)return status("証明が完成しました。","success");
  if(assessment.error)return status(assessment.error,"error");
- status("空欄 "+assessment.holes+" 個 · 図形を選んで、入れたい枠の空欄を押します。");
+ status("空欄 残り "+assessment.holes+" 個");
 }
 function modal(title){const d=$("modal");$("modalTitle").textContent=title;$("dialogBody").replaceChildren();if(!d.open)d.showModal();return $("dialogBody");}
 function close(){if($("modal").open)$("modal").close();}
