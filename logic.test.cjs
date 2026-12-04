@@ -422,15 +422,34 @@ test("an unconstrained argument returns to its provisional name and keeps its re
   assert.equal(inspect(g,goal,null,assumptions).term,"λb. b");
 });
 
-test("disjoint binders can both use a; nested binders keep distinct names",()=>{
+test("sibling and nested binders have distinct names throughout the board",()=>{
   const g=proofTree(["pair",["lambda","lhs","lhs"],["lambda","rhs",["lambda","inner","rhs"]]],[]);
   const [l,r,inner]=g.nodes.filter(n=>n.op==="lambda");
   const params=new Map([l,r,inner].map(n=>[n.id,"A"]));
   E.nameArguments(g,params,[]);
-  assert.deepEqual([l.label,r.label,inner.label],["a","a","a′"]);
-  assert.equal(inspect(g,null).term,"⟨λa. a, λa. λa′. a⟩");
+  assert.deepEqual([l.label,r.label,inner.label],["a","a′","a′′"]);
+  assert.equal(inspect(g,null).term,"⟨λa. a, λa′. λa′′. a′⟩");
   E.nameArguments(g,params,[{label:"a",type:"A"}]);
-  assert.deepEqual([l.label,r.label,inner.label],["a′","a′","a′′"]);
+  assert.deepEqual([l.label,r.label,inner.label],["a′","a′′","a′′′"]);
+});
+
+test("case binders follow proof order even when the right branch was built first and copied",()=>{
+  const level=17,p=puzzles[level],g=E.blank();
+  const trayFn=E.place(g,{op:"lambda"},bench(null),level);
+  const cases=E.place(g,{op:"cases"},bodySlot(null),level);
+  E.place(g,{op:"given",given:"s"},cell(cases,0),level);
+  const right=E.place(g,{op:"lambda"},cell(cases,2),level);
+  E.place(g,{op:"variable",bind:right},bodySlot(right),level);
+  E.place(g,{id:right,copy:true},cell(cases,1),level);
+  // A previously inferred workbench name must not take priority over the proof.
+  E.get(g,trayFn).label="a";
+  const check=()=>inspect(g,p.type,null,p.assumptions);
+  assert.ok(E.nameArguments(g,check().params,p.assumptions));
+  assert.equal(check().term,"case(s, λa. a, λa′. a′)");
+  assert.ok(check().ok);
+  assert.equal(E.nameArguments(g,check().params,p.assumptions),false);
+  const names=g.nodes.filter(n=>n.op==="lambda").map(n=>n.label);
+  assert.equal(new Set(names).size,names.length);
 });
 
 test("a workbench function keeps the B inferred from its body while editing it",()=>{

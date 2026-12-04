@@ -17,9 +17,9 @@
    }
  }
  const provisionalNames=["x","y","z"];
- function provisionalName(g,level,scope){
-   const visible=R.ancestors(g,scope);
-   const used=new Set([...visible.map(n=>n.label),...puzzles[level].assumptions.map(h=>h.label)]);
+ function provisionalName(g,level){
+   const used=new Set(puzzles[level].assumptions.map(h=>h.label));
+   for(const n of g.nodes)if(n.op==="lambda")used.add(n.label);
    return availableName(used,provisionalNames);
  }
  function resolved(type){
@@ -44,30 +44,28 @@
    return null;
  }
  function nameArguments(g,params,assumptions,binderNames=new Map()){
-   const children=new Map();
-   for(const n of g.nodes){
-     if(n.op==="lambda"){
-       const scope=n.scope??null;
-       if(!children.has(scope))children.set(scope,[]);
-       children.get(scope).push(n);
-     }
-   }
-   const visible=new Set(assumptions.map(h=>h.label));
+   const nodes=new Map(g.nodes.map(n=>[n.id,n]));
+   const used=new Set(assumptions.map(h=>h.label));
+   const visited=new Set();
    let changed=false;
-   function visit(scope){
-     for(const fn of children.get(scope)||[]){
-       const binder=binderNames.get(fn.id);
+   function visit(n){
+     if(!n||visited.has(n.id))return;
+     visited.add(n.id);
+     if(n.op==="lambda"){
+       const binder=binderNames.get(n.id);
        // Off-screen workbenches may be absent from this inference pass.
-       const fallback=params.has(fn.id)||!fn.label?provisionalNames:[fn.label,...provisionalNames];
-       const candidates=binder?[binder]:argumentNames(params.get(fn.id))||fallback;
-       const label=availableName(visible,candidates);
-       if(fn.label!==label){fn.label=label;changed=true;}
-       visible.add(label);
-       visit(fn.id);
-       visible.delete(label);
+       const fallback=params.has(n.id)||!n.label?provisionalNames:[n.label,...provisionalNames];
+       const candidates=binder?[binder]:argumentNames(params.get(n.id))||fallback;
+       const label=availableName(used,candidates);
+       if(n.label!==label){n.label=label;changed=true;}
+       used.add(label);
      }
+     for(const id of n.inputs)visit(nodes.get(id));
    }
-   visit(null);
+   // Name the proof in reading order before reserving names for workbench terms.
+   visit(nodes.get(g.root));
+   const attached=new Set(g.nodes.flatMap(n=>n.inputs));
+   for(const n of g.nodes)if(!attached.has(n.id))visit(n);
    return changed;
  }
  function create(g,op,room,extra={}){
@@ -172,7 +170,7 @@
  function duplicate(g,original,id,room,level,renamed=new Map()){
    const n=get(original,id);
    const extra={};
-   if(n.op==="lambda")extra.label=provisionalName(g,level,room);
+   if(n.op==="lambda")extra.label=provisionalName(g,level);
    if(n.op==="given")extra.given=n.given;
    if(n.op==="variable")extra.bind=renamed.get(n.bind)||n.bind;
    const copy=create(g,n.op,room,extra);
@@ -219,7 +217,7 @@
        if(!puzzles[level].assumptions.some(h=>h.label===source.given))throw Error("この課題で使える変数を選んでください。");
        extra.given=source.given;
      }
-     if(source.op==="lambda")extra.label=provisionalName(g,level,room);
+     if(source.op==="lambda")extra.label=provisionalName(g,level);
      id=create(g,source.op,room,extra).id;
    }
    if(d.kind==="body")R.setResult(g,room,id);
