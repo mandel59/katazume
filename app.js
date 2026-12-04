@@ -543,7 +543,9 @@ function renderProofTerm(){
    proof.replaceChildren(term.slice(0,start),mark,term.slice(end));
  }else proof.textContent=term;
  const scratch=$("scratchTermRow");
- scratch.hidden=!room()||!!bodyRange;
+ const editingScratch=!!room()&&!bodyRange;
+ $("termRow").hidden=editingScratch;
+ scratch.hidden=!editingScratch;
  $("scratchTerm").replaceChildren(...(scratch.hidden?[]:[markedTerm(viewTerm)]));
 }
 function render(){
