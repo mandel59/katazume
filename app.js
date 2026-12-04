@@ -348,7 +348,7 @@ function referenceKind(type){
 }
 const valueKinds={
  arr:"関数",pi:"依存関数",prod:"対",sigma:"依存対",sum:"和型の値",
- forall:"多相の値",exists:"包み",individual:"個体",natural:"自然数",
+ forall:"多相の値",exists:"カプセル",individual:"個体",natural:"自然数",
  unit:"単位値",empty:"空型の項",equality:"等号の証拠"
 };
 function referenceInfo(n){
@@ -413,7 +413,7 @@ function drawShape(id){
  if(!reference)head.append(make("span","type",labelType(assessment.labels.get(id))));
  const typeArg=assessment.typeArguments.get(id);
  if(typeArg){
-   const caption={unpack:"開いた型",pack:"包む型",inst:"具体化する型",poly:"任意の型"}[n.op];
+   const caption={unpack:"開いた型",pack:"隠す型",inst:"具体化する型",poly:"任意の型"}[n.op];
    head.append(make("small","type-argument",caption+" "+labelType(typeArg)));
  }
  box.append(head);

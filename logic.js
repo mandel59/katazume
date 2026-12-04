@@ -118,7 +118,7 @@
       lesson(45,"pair-continuations","別々に届く二つの値を対にする",[h("u",cont(A)),h("v",cont(B))],cont(both),["lambda","apply","pair"],"A と B を受け取る処理を組み合わせ、対を待っている関数に渡しましょう。","u に渡す関数の中で v を使うと、さらに内側の関数では A と B の両方が見えます。"),
       lesson(39,"double-negated-excluded-middle","二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A + (A → ∅) を受け取ると ∅ を返す関数から、型 ∅ の式を作りましょう。","引数の関数に右タグで作った値を渡します。その中の A → ∅ を作るには、同じ関数に今度は左タグで作った値を渡します。")
     ]}
-  ]},{name:"二階命題論理",summary:"命題そのものを量化します。型の側では、∃X は型を隠す包み、∀X はどの型でも使える値です。",chapters:[
+  ]},{name:"二階命題論理",summary:"命題そのものを量化します。型の側では、∃X は型を隠すカプセル、∀X はどの型でも使える値です。",chapters:[
     {name:"多相の値を使う",summary:"多相の値を使うたびに、目標に合う型を選びます。",meaning:"全称型の値は、必要な型に具体化して使えます。",lessons:[
       lesson(66,"specialize-input","入力の型を選ぶ",[h("h",all("X",x=>arr(x,B)))],arr(A,B),["inst"],
         "どの型の値からでも B を返せる h を使って、A → B の関数を作りましょう。",
@@ -139,20 +139,20 @@
         "X の値から直接 B を作る必要はありません。受け取った関数で A を作れば f が使えます。"),
       lesson(53,"polymorphic-swap","二つの型を選べる対の交換",[],all("X",x=>all("Y",y=>arr(prod(x,y),prod(y,x)))),["poly","lambda","pair","fst","snd"],"対の成分の型をそれぞれ任意に選べる交換関数を作りましょう。","X と Y がどの型でも、対の1つ目は X、2つ目は Y です。Y × X を作る順番は、具体的な型に左右されません。")
     ]},
-    {name:"型を隠して渡す",summary:"値と処理を包み、隠れた型の関係を使って結果を作ります。",meaning:"存在型を開くと、具体的な型の名前を知らなくても、その型と一緒に与えられた証拠を使えます。",lessons:[
-      lesson(47,"make-package","値と関数を一緒に包む",[a,h("f",arr(A,B))],packageOf(B),["pack","pair"],"a と f を一つの対にして包みましょう。目標の X に当てはまる型は中身から決まります。","包みに隠す型 X は自分で決められます。a の型と f が受け取る型に共通するのは何でしょうか。"),
-      lesson(46,"open-package","隠れた型の値を使う",[h("p",packageOf(A))],A,["unpack","lambda","fst","snd","apply"],"p の中には、ある型 X の値と、同じ X を受け取って A を返す関数が入っています。包みを開いて A を取り出しましょう。","p の中の型 X が何かは分かりません。それでも、対の1つ目は X の値で、2つ目の関数はその X を受け取って A を返します。"),
+    {name:"型を隠して渡す",summary:"値と処理をカプセルに入れ、隠れた型の関係を使って結果を作ります。",meaning:"存在型を開くと、具体的な型の名前を知らなくても、その型と一緒に与えられた証拠を使えます。",lessons:[
+      lesson(47,"make-package","値と関数をカプセルに入れる",[a,h("f",arr(A,B))],packageOf(B),["pack","pair"],"a と f を一つの対にしてカプセルに入れましょう。目標の X に当てはまる型は中身から決まります。","カプセルに隠す型 X は自分で決められます。a の型と f が受け取る型に共通するのは何でしょうか。"),
+      lesson(46,"open-package","隠れた型の値を使う",[h("p",packageOf(A))],A,["unpack","lambda","fst","snd","apply"],"p の中には、ある型 X の値と、同じ X を受け取って A を返す関数が入っています。カプセルを開いて A を取り出しましょう。","p の中の型 X が何かは分かりません。それでも、対の1つ目は X の値で、2つ目の関数はその X を受け取って A を返します。"),
       lesson(70,"reuse-hidden-value","隠れた値を二つの処理で使う",[h("s",exists(x=>prod(x,prod(arr(x,A),arr(x,B)))))],prod(A,B),["unpack","lambda","pair","fst","snd","apply"],
-        "一つの包みにある値と二つの関数を使って、A × B の対を作りましょう。",
+        "一つのカプセルにある値と二つの関数を使って、A × B の対を作りましょう。",
         "二つの関数が受け取るのは、どちらも同じ隠れた型の値です。一方は A を、もう一方は B を返します。"),
-      lesson(48,"map-package","行き先を変えて包み直す",[h("p",packageOf(A)),f],packageOf(B),["unpack","pack","lambda","pair","fst","snd","apply"],"包みの値を利用し、今度は B を取り出せる包みを作りましょう。","p を開くと、対の2つ目は隠れた型から A を返す関数です。その後に f をつなげば、1つ目を再び包めます。")
+      lesson(48,"map-package","行き先を変えてカプセルを作り直す",[h("p",packageOf(A)),f],packageOf(B),["unpack","pack","lambda","pair","fst","snd","apply"],"カプセルの中の値を使って、今度は B を取り出せるカプセルを作りましょう。","p を開くと、対の2つ目は隠れた型から A を返す関数です。その関数に f をつなげると、1つ目の値と一緒に新しいカプセルに入れられます。")
     ]},
-    {name:"処理を渡して結果を得る",summary:"和や包みを、呼び手が選ぶ型の結果に変えます。",meaning:"和の場合分けと存在型の除去は、可能な中身を扱う処理から共通の結論を導きます。",lessons:[
+    {name:"処理を渡して結果を得る",summary:"和やカプセルを、呼び手が選ぶ型の結果に変えます。",meaning:"和の場合分けと存在型の除去は、可能な中身を扱う処理から共通の結論を導きます。",lessons:[
       lesson(71,"encode-tagged-choice","和を二つの処理で表す",[s],choice,["poly","lambda","cases"],
         "A + B の値から、左と右の処理を受け取って結果を返す多相の値を作りましょう。",
         "結果の型は呼び手が選びます。s のタグを調べると、その型の結果を返せる処理がどちらか分かります。"),
       lesson(51,"church-sum","二つの処理から和を取り戻す",[h("s",choice)],plus,["inst","apply","lambda","inl","inr"],"s は二つの処理を受け取り、どちらかで結果を作ります。結果が A + B になる処理を渡しましょう。","s を具体化して二度適用します。最初の関数は A に左タグを、次の関数は B に右タグを付けます。"),
-      lesson(54,"polymorphic-package","包みの中で処理の型を選ぶ",[h("p",packageOf(A))],all("R",t=>arr(all("X",x=>arr(packageBody(x,A),t)),t)),["poly","lambda","unpack","inst","apply"],"隠れた型の値を扱える処理を受け取り、p の中身を渡しましょう。結果の型は呼び手が選びます。","型を抽象化し、処理を引数として受け取ります。p を開いた中でその処理を具体化し、中身の対を渡します。")
+      lesson(54,"polymorphic-package","カプセルの中で処理の型を選ぶ",[h("p",packageOf(A))],all("R",t=>arr(all("X",x=>arr(packageBody(x,A),t)),t)),["poly","lambda","unpack","inst","apply"],"隠れた型の値を扱える処理を受け取り、p の中身を渡しましょう。結果の型は呼び手が選びます。","型を抽象化し、処理を引数として受け取ります。p を開いた中でその処理を具体化し、中身の対を渡します。")
     ]}
   ]},{name:"述語論理",summary:"個体を選ぶと、その個体についての証拠が必要になります。D は個体の型、P(a) は a についての命題です。",chapters:[
     {name:"個体をそろえる",summary:"個体を受け取る関数を使い、証拠の型に現れる個体をそろえます。",meaning:"全称命題の証拠から、選んだ個体についての証拠が得られます。",lessons:[
@@ -233,10 +233,10 @@
     zero:{name:"自然数の零",glyph:"0",ins:[]},
     succ:{name:"後者",glyph:"S",ins:["自然数"]},
     induction:{name:"帰納法",glyph:"ind",ins:["基底","帰納段階"]},
-    pack:{name:"包みを作る",glyph:"∃I",ins:["包む値"]},
+    pack:{name:"カプセルを作る",glyph:"∃I",ins:["カプセルに入れる値"]},
     inst:{name:"型を具体化",glyph:"∀E",ins:["多相の値"]},
     poly:{name:"型を抽象化",glyph:"∀I",ins:["任意の型での式"]},
-    unpack:{name:"包みを開く",glyph:"∃E",ins:["包み","中身を使う関数"]},
+    unpack:{name:"カプセルを開く",glyph:"∃E",ins:["カプセル","中身を使う関数"]},
     inl:{name:"左タグ",glyph:"ι₁",ins:["左の値"]},
     inr:{name:"右タグ",glyph:"ι₂",ins:["右の値"]},
     cases:{name:"場合分け",glyph:"⋔",ins:["調べる値","左なら","右なら"]},
@@ -457,7 +457,7 @@
         break;
       }
       for(const {id,op,witness,outside} of constraints){
-        if(outside?.some(t=>occurs(witness,t)))problems.push({node:id,message:(op==="unpack"?"包みの中":"抽象化の中")+"だけで使える型 "+witness.name+" が外に出ています。"});
+        if(outside?.some(t=>occurs(witness,t)))problems.push({node:id,message:(op==="unpack"?"カプセルの中":"抽象化の中")+"だけで使える型 "+witness.name+" が外に出ています。"});
       }
       constraints.length=0;
       for(const {id,local,outside} of scopeChecks.splice(0)){
