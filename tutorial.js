@@ -100,7 +100,7 @@
   }
 
   function practice(lesson, {placePair = false} = {}) {
-    const box = diagram();
+    const box = diagram(make("strong", "guide-label", "練習盤"));
     const feedback = make("div", "guide-feedback");
     feedback.setAttribute("role", "status");
     const sources = new Map();
