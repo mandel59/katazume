@@ -149,7 +149,7 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 .cell .body-outline{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start}
 
 /* The guide scrolls one illustrated page while its navigation stays in reach. */
-#modal:has(.guide){max-width:min(720px,calc(100% - 16px));height:min(640px,calc(100dvh - 24px));max-height:calc(100dvh - 24px)}
+#modal:has(.guide){max-width:min(720px,calc(100% - 16px));height:688px;max-height:calc(100dvh - 24px)}
 #dialogBody:has(>.guide){overflow:hidden;display:grid}
 .guide{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
 .guide-page{overflow:auto;overscroll-behavior:contain;min-height:0;min-width:0;padding:8px 5px 12px}
@@ -170,6 +170,7 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 .guide-board .surface,.guide-board .workbar{padding:10px}
 .guide-field{display:grid;justify-items:center;margin-top:10px}
 @media(max-width:680px){
+  #modal:has(.guide){height:816px}
   .guide-board{grid-template-columns:minmax(0,1fr)}
   .guide-board .library{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap}
   .guide-board .library:has(.guide-source + .guide-source)>h2{flex-basis:100%}
@@ -191,6 +192,7 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 @media(max-width:480px){
   #modal:has(.guide){padding:16px}
   .guide-diagram{padding:13px}
+  .guide-diagram:has(.guide-source){gap:10px;margin-block:12px;padding-block:11px}
   .guide-across:has(>.frame){display:grid;grid-template-columns:minmax(0,1fr)}
   .guide-nav>.primary,.guide-prev{padding-inline:12px}
 }
