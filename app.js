@@ -47,7 +47,9 @@ function formula(text){
    }
    if(!math){
      math=document.createElementNS(ns,"math");
-     math.setAttribute("aria-hidden","true");result.append(math);
+     math.setAttribute("aria-hidden","true");
+     const run=document.createElement("span");
+     run.className="math-run";run.append(math);result.append(run);
    }
    const uprightName=token==="?"||token==="∅"||token==="Unit"||token==="ℕ"||token==="S";
    const tag=uprightName||/^\p{L}/u.test(token)?"mi":/^[0-9]/.test(token)?"mn":"mo";
