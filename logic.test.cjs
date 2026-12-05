@@ -221,18 +221,24 @@ test("each initial board opens at the proof overview",()=>{
   puzzles.forEach((_,i)=>{
     const g=E.openBoard(null,i);
     assert.equal(g.view,null);
-    if(puzzles[i].assumptions.length||puzzles[i].type.tag!=="arr")assert.equal(g.root,null);
+    if(puzzles[i].id==="swap-pair")assert.deepEqual(g,E.blank());
+    else if(puzzles[i].assumptions.length||puzzles[i].type.tag!=="arr")assert.equal(g.root,null);
     else assert.equal(E.get(g,g.root).op,"lambda");
   });
 });
+test("an existing swap-pair board keeps its workbench and open function",()=>{
+  const saved=E.migrate(R.starter(0));
+  assert.ok(E.tray(saved,saved.root).length);
+  assert.deepEqual(E.openBoard(structuredClone(saved),0),saved);
+});
 test("corrects an old automatic first visit and keeps explicit or edited rooms",()=>{
-  const initial=E.starter(0);
+  const initial=E.starter(1);
   initial.view=initial.root;
-  assert.equal(E.openBoard(structuredClone(initial),0).view,null);
+  assert.equal(E.openBoard(structuredClone(initial),1).view,null);
   const visited={...initial,viewExplicit:true};
-  assert.equal(E.openBoard(visited,0).view,initial.root);
-  E.place(initial,{op:"pair"},bench(initial.root),0);
-  assert.equal(E.openBoard(initial,0).view,initial.root);
+  assert.equal(E.openBoard(visited,1).view,initial.root);
+  E.place(initial,{op:"pair"},bench(initial.root),1);
+  assert.equal(E.openBoard(initial,1).view,initial.root);
 });
 
 test("introductory sequents use their declared assumptions directly",()=>{
@@ -481,6 +487,7 @@ test("names follow inferred types for ordinary functions and late placement",()=
   E.nameArguments(g,check().params,lesson.assumptions);
   assert.equal(E.get(g,outer).label,"n");
   const sumPair=E.starter(0);
+  E.place(sumPair,{op:"lambda"},bodySlot(null),0);
   E.nameArguments(sumPair,inspect(sumPair,puzzles[0].type,null).params,[]);
   assert.equal(E.get(sumPair,sumPair.root).label,"p");
 });
