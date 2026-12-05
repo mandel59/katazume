@@ -164,6 +164,39 @@ for(const [lesson,tag,name] of [["inject-left","inl","a"],["inject-right","inr",
   });
 }
 
+test("a tagged pair keeps a projection beside the branch argument when both fit",async t=>{
+  const page=await openGame(t);
+  await page.evaluate(()=>{
+    const nodes=[
+      {id:"result",op:"cases",scope:null,inputs:["subject","left","right"]},
+      {id:"subject",op:"snd",scope:null,inputs:["subjectPair"]},
+      {id:"subjectPair",op:"given",given:"p",scope:null,inputs:[]},
+      {id:"left",op:"lambda",label:"b",scope:null,inputs:["tag"]},
+      {id:"right",op:"lambda",label:"c",scope:null,inputs:[null]},
+      {id:"tag",op:"inl",scope:"left",inputs:["pair"]},
+      {id:"pair",op:"pair",scope:"left",inputs:["first","b"]},
+      {id:"first",op:"fst",scope:"left",inputs:["p"]},
+      {id:"p",op:"given",given:"p",scope:"left",inputs:[]},
+      {id:"b",op:"variable",bind:"left",scope:"left",inputs:[]}
+    ];
+    const id="distribute-pair",board={version:3,serial:nodes.length,root:"result",view:"left",viewExplicit:true,nodes};
+    localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:id}));
+    localStorage.setItem("kata-orbit:4:lesson:"+id,JSON.stringify({board}));
+  });
+  await page.reload();
+  const field=page.locator("#field"),cells=field.locator(".inl .pair > .cells > .cell");
+  await cells.last().waitFor();
+  for(const width of [1280,390,320]){
+    await page.setViewportSize({width,height:800});
+    const first=await cells.first().boundingBox(),second=await cells.last().boundingBox();
+    assert.equal(first.y,second.y);
+    assert.ok(first.x+first.width<=second.x);
+    assert.ok(await field.evaluate(el=>[el,...el.querySelectorAll(".expr,.cell")].every(
+      shape=>shape.scrollWidth<=shape.clientWidth+1
+    )));
+  }
+});
+
 const apply=(f,x)=>["apply",f,x];
 const firstTicket=apply(apply("issue","n"),"start");
 const secondTicket=apply(apply("issue",["succ","n"]),["snd",firstTicket]);

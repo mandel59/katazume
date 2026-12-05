@@ -53,7 +53,7 @@ i.greek{display:inline;font-style:italic}.glyph{display:inline-grid;place-items:
 }
 :is(#field,#parts) :is(.pair,.witness,.add):has(.frame)>.cells{flex-wrap:wrap}
 :is(#field,#parts) :is(.pair,.witness,.add):has(.frame)>.cells>.cell{flex:1 1 auto;max-width:100%}
-:is(#field,#parts) :is(.pair,.witness,.add)>.cells>.cell:has(>.frame){flex:2 1 16rem}
+:is(#field,#parts)>:is(.pair,.witness,.add)>.cells>.cell:has(>.frame){flex:2 1 16rem}
 #field>.frame>.cells>.cell>.hole{min-height:62px}
 .atom{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:5px 9px;border-radius:6px 22px 22px 6px;border:1px solid #78a28f;border-left:5px solid #507d69;background:#c6ecd8;min-width:87px;max-width:100%}.atom .grip{font-size:14px}
 .atom.lambda{flex-wrap:wrap;border-color:#9073ad;border-left-width:5px;background:#dfd0f1;border-radius:8px 18px 18px 8px}
