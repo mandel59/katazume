@@ -209,6 +209,47 @@ for(const withProjection of [false,true]){
   });
 }
 
+test("a pair of projections with a tag takes only the space its contents need",async t=>{
+  const page=await openGame(t);
+  await page.evaluate(()=>{
+    const lesson="factor-pair";
+    const nodes=[
+      {id:"result",op:"cases",scope:null,inputs:["s","left","right"]},
+      {id:"s",op:"given",given:"s",scope:null,inputs:[]},
+      {id:"left",op:"lambda",label:"p",scope:null,inputs:["pair"]},
+      {id:"right",op:"lambda",label:"q",scope:null,inputs:[null]},
+      {id:"pair",op:"pair",scope:"left",inputs:["first","tag"]},
+      {id:"first",op:"fst",scope:"left",inputs:["p1"]},
+      {id:"tag",op:"inl",scope:"left",inputs:["second"]},
+      {id:"second",op:"snd",scope:"left",inputs:["p2"]},
+      {id:"p1",op:"variable",bind:"left",scope:"left",inputs:[]},
+      {id:"p2",op:"variable",bind:"left",scope:"left",inputs:[]}
+    ];
+    const board={version:3,serial:nodes.length,root:"result",view:"left",viewExplicit:true,nodes};
+    localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:lesson}));
+    localStorage.setItem("kata-orbit:4:lesson:"+lesson,JSON.stringify({board}));
+  });
+  await page.reload();
+  const pair=page.locator("#field > .pair");
+  const cells=pair.locator(":scope > .cells");
+  const first=cells.locator(":scope > .cell > .fst"),tag=cells.locator(":scope > .cell > .inl");
+  for(const width of [1280,390,320]){
+    await page.setViewportSize({width,height:800});
+    const row=await cells.boundingBox(),a=await first.boundingBox(),b=await tag.boundingBox();
+    if(width===320){
+      assert.ok(b.y>=a.y+a.height);
+    }else{
+      assert.ok(b.y<a.y+a.height && a.y<b.y+b.height);
+      const gap=await cells.evaluate(el=>parseFloat(getComputedStyle(el).columnGap));
+      assert.ok(Math.abs(b.x-a.x-a.width-gap)<1);
+      assert.ok(Math.abs(row.x+row.width-b.x-b.width)<1);
+    }
+    assert.ok(await pair.evaluate(el=>[el,...el.querySelectorAll(".expr,.cell")].every(
+      shape=>shape.scrollWidth<=shape.clientWidth+1
+    )));
+  }
+});
+
 const apply=(f,x)=>["apply",f,x];
 const firstTicket=apply(apply("issue","n"),"start");
 const secondTicket=apply(apply("issue",["succ","n"]),["snd",firstTicket]);
