@@ -42,7 +42,8 @@ i.greek{display:inline;font-style:italic}.glyph{display:inline-grid;place-items:
   grid-template-columns:minmax(0,1fr);
 }
 :is(#field,#parts) .cells>.cell:only-child{flex-basis:auto}
-:where(#field,.guide-field,.guide-diagram)>.pair{width:min(100%,465px)}
+:where(#field,.bench-parts,.guide-field,.guide-diagram)>.pair{width:max-content;grid-template-columns:minmax(0,1fr)}
+:where(#field,.bench-parts,.guide-field,.guide-diagram)>.pair>.cells>.cell>.hole{min-width:6rem}
 :is(#field,#parts,.bench-parts,.guide-field) .pair>.cells>.cell{flex-basis:auto}
 .expr:is(.pair,.witness,.add):has(.function-overview){width:min(100%,60rem);grid-template-columns:minmax(0,1fr)}
 .expr:is(.pair,.witness,.add):has(.function-overview)>.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
@@ -55,7 +56,7 @@ i.greek{display:inline;font-style:italic}.glyph{display:inline-grid;place-items:
 :is(#field,#parts) :is(.pair,.witness,.add):has(.frame)>.cells>.cell{flex:1 1 auto;max-width:100%}
 :is(#field,#parts)>:is(.pair,.witness,.add)>.cells>.cell:has(>.frame){flex:2 1 16rem}
 :is(#field,#parts)>.pair>.cells>.cell:has(>.frame){max-width:max-content}
-#field>.frame>.cells>.cell>.hole{min-height:62px}
+#field>.frame:not(.pair)>.cells>.cell>.hole{min-height:62px}
 .atom{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:5px 9px;border-radius:6px 22px 22px 6px;border:1px solid #78a28f;border-left:5px solid #507d69;background:#c6ecd8;min-width:87px;max-width:100%}.atom .grip{font-size:14px}
 .atom.lambda{flex-wrap:wrap;border-color:#9073ad;border-left-width:5px;background:#dfd0f1;border-radius:8px 18px 18px 8px}
 .open-room{background:white;padding:4px 6px}.expr .expr{box-shadow:none}

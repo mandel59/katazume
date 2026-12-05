@@ -130,6 +130,7 @@ async function openExpression(page,lesson,expression){
   await page.evaluate(({lesson,expression})=>{
     const nodes=[];
     function build(term){
+      if(term===null)return null;
       const id="s"+(nodes.length+1);
       const node=typeof term==="string"?{id,op:"given",given:term}:{id,op:term[0]};
       nodes.push(node);
@@ -145,6 +146,33 @@ async function openExpression(page,lesson,expression){
   },{lesson,expression});
   await page.reload();
 }
+
+test("a simple pair stays compact as each slot is filled",async t=>{
+  const page=await openGame(t);
+  await openExpression(page,"make-pair",["pair",null,null]);
+  const pair=page.locator("#field > .pair"),holes=pair.locator(".hole");
+  const widths=[1280,390,320],emptySizes=new Map();
+  for(let filled=0;filled<=2;filled++){
+    assert.equal(await holes.count(),2-filled);
+    for(const width of widths){
+      await page.setViewportSize({width,height:800});
+      const box=await pair.boundingBox();
+      if(filled===0){
+        emptySizes.set(width,box);
+        const hole=await holes.first().boundingBox();
+        assert.ok(hole.height>=44 && hole.width>=44 && hole.width<=100);
+      }else{
+        const empty=emptySizes.get(width);
+        assert.ok(Math.abs(box.width-empty.width)<=8);
+        assert.ok(Math.abs(box.height-empty.height)<=2);
+      }
+    }
+    if(filled<2){
+      await holes.first().click();
+      await page.locator("#givens button").nth(filled).click();
+    }
+  }
+});
 
 for(const [lesson,tag,name] of [["inject-left","inl","a"],["inject-right","inr","b"]]){
   test(tag+" fits its input inside another frame",async t=>{
