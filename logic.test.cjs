@@ -171,6 +171,19 @@ test("moving a value out of its scope or a frame into itself is atomic",()=>{
   E.place(g,{id:p},bench(fn),2);assert.equal(E.root(g,fn),null);
   assert.equal(E.tray(g,fn)[0].id,p);
 });
+test("damaged and future boards reopen at the starter while valid boards retain their edits",()=>{
+  const cycle={id:"loop",op:"fst",inputs:["loop"],scope:null};
+  for(const saved of [{},{...E.blank(),version:4},{...E.blank(),root:"absent"},
+    {...E.blank(),nodes:[cycle]},{...E.blank(),nodes:[{...cycle,scope:"loop"}]}]){
+    let recovered=false;
+    assert.deepEqual(E.openBoard(saved,1,()=>{recovered=true;}),E.starter(1));
+    assert.ok(recovered);
+  }
+  const g=E.starter(1);
+  assert.deepEqual(E.openBoard(g,1,()=>assert.fail("valid save")),g);
+  assert.equal(Kata.puzzlesById.size,Kata.lessonOrder.length);
+  assert.equal(Kata.puzzlesById.get("identity"),puzzles[1]);
+});
 test("retired inputs reopen as holes and bound arguments keep their identity",()=>{
   for(const version of [1,2,3]){
     const saved={version,serial:5,root:"fn",view:"fn",viewExplicit:true,nodes:[
@@ -671,7 +684,7 @@ test("printing a binder respects existing primes and genuine repeated indices",(
   assert.equal(Kata.show(withArgs(p.param,p.param)),"(x : D) → R x x");
 });
 test("a dependent pair handler can receive its signature from a later argument",()=>{
-  const p=puzzles.find(p=>p?.id==="chain-dependent-choices");
+  const p=Kata.puzzlesById.get("chain-dependent-choices");
   const check=body=>{
     const handler=["lambda","z",body];
     const use=["lambda","x",["witness","y",["openWitness","x",handler]]];
@@ -866,60 +879,167 @@ test("chapter membership and logic reading cover the curriculum",()=>{
   assert.equal(Kata.sequent(puzzles[26],true),"A ∧ (B ∨ C) ⊢ A ∧ B ∨ A ∧ C");
 });
 
+test("rewriting one occurrence proves symmetry and successor congruence",()=>{
+  const p=puzzles[61],eq=p.assumptions.find(h=>h.label==="e").type;
+  const [a,b]=eq.args;
+  const s=n=>({tag:"indexed",name:"S",args:[n]});
+  for(const [value,goal,occurrence,context] of [
+    ["a",{...eq,args:[b,a]},1,p.assumptions],
+    [["succ","a"],{...eq,domain:"ℕ",args:[s(a),s(b)]},2,[
+      {label:"a",type:"ℕ"},{label:"b",type:"ℕ"},{label:"e",type:{...eq,domain:"ℕ"}}]]
+  ]){
+    const g=proofTree(["rewrite","e",["refl",value]],context);
+    const node=E.get(g,g.root);
+    const check=()=>inspect(g,goal,null,context);
+    assert.equal(check().ok,false);
+    node.occurrence=occurrence;
+    const proof=check();
+    assert.ok(proof.ok,proof.error);
+    assert.equal(proof.rewriteCounts.get(node.id),2);
+    assert.ok(proof.term.startsWith("subst["+occurrence+"]("));
+    g.serial=0;
+    const copy=E.place(g,{id:node.id,copy:true},bench(null),61);
+    assert.equal(E.get(g,copy).occurrence,occurrence);
+    node.occurrence=3;
+    assert.equal(check().ok,false);
+  }
+});
+test("dependent lambda signatures flow through identity and projection",()=>{
+  const p=puzzles[74];
+  const check=t=>inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);
+  const term=["lambda","x",["witness","x",["apply","h","x"]]];
+  const identity=["lambda","f","f"];
+  assert.ok(check(["apply",identity,term]).ok);
+  assert.ok(check(["fst",["pair",term,["unit"]]]).ok);
+  assert.equal(check(["apply",identity,["lambda","x",["witness","x",["unit"]]]]).ok,false);
+});
+test("transport along reflexivity preserves the index and still checks its operands",()=>{
+  const p=puzzles[62],one=["succ",["zero"]];
+  const check=(proof,value)=>inspect(proofTree(["apply","h",["rewrite",proof,value]],p.assumptions),p.type,null,p.assumptions);
+  assert.ok(check(["refl",one],one).ok);
+  assert.ok(check(["apply",["lambda","x","x"],["refl",one]],one).ok);
+  assert.equal(check(["refl",one],["zero"]).ok,false);
+  assert.equal(check(["refl",["unit"]],one).ok,false);
+  assert.equal(check(["refl",null],one).ok,false);
+});
+
 require("./progress.js");
 function testStorage(){
   const data=new Map();
   return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
 }
-test("legacy progress migrates by historical ID even when the current lesson was removed",()=>{
+// Each update models one atomic IndexedDB read/write transaction.
+function progressDatabase(){
+  const data=new Map();
+  return {
+    all:()=>structuredClone([...data.values()]),
+    update(id,change){
+      const next=change(structuredClone(data.get(id)));
+      if(next)data.set(id,structuredClone(next));
+      return structuredClone(data.get(id));
+    }
+  };
+}
+test("legacy progress resumes by historical ID and an edited lesson survives reopening",async()=>{
   const ids=Kata.lessonOrder.map(i=>puzzles[i].id);
   const board=E.starter(60);
   for(const version of [1,2,3]){
-    const storage=testStorage();
+    const storage=testStorage(),db=progressDatabase(),open=()=>Kata.openProgress(storage,ids,()=>db);
     storage.setItem("kata-orbit:"+version,JSON.stringify({
       current:8,sequentLessons:version===3,boards:{7:E.blank(),8:E.blank(),60:board},solved:[7,8,65]
     }));
-    const progress=Kata.openProgress(storage,ids);
+    const progress=await open();
     assert.equal(progress.current,"make-pair");
     assert.deepEqual(progress.board("share-witness"),board);
-    assert.equal(progress.solved("paired-induction"),true);
+    assert.ok(progress.solved("paired-induction"));
     assert.equal(progress.solved("make-pair"),false);
-    progress.save(progress.current,E.blank(),false);
-    assert.equal(JSON.parse(storage.getItem("kata-orbit:4")).current,progress.current);
-    assert.deepEqual(Kata.openProgress(storage,ids).board("share-witness"),board);
+    await progress.save("make-pair",E.blank(),true);
+    const reopened=await open();
+    assert.equal(reopened.current,"make-pair");
+    assert.ok(reopened.solved("make-pair"));
+    assert.deepEqual(reopened.board("share-witness"),board);
   }
 });
-test("stage records survive additions, removals, reordering and stale tabs",()=>{
-  const storage=testStorage(),ids=["first","second","third"];
-  const initial=Kata.openProgress(storage,ids),other=Kata.openProgress(storage,ids);
-  const draft={...E.blank(),viewExplicit:true};
-  initial.save("first",draft,true);
-  other.save("second",E.blank(),false);
-  assert.deepEqual(other.board("first"),draft);
-  other.save("first",draft,false);
-  const expanded=Kata.openProgress(storage,["new","third","first","second"]);
-  assert.equal(expanded.current,"first");
-  assert.ok(expanded.solved("first"));
-  assert.deepEqual(expanded.board("first"),draft);
-  assert.deepEqual(expanded.board("second"),E.blank());
-  assert.equal(expanded.board("new"),undefined);
-  assert.equal(Kata.openProgress(storage,["second","third"]).current,"second");
-  expanded.save("second",draft,true);
-  assert.equal(Kata.openProgress(storage,["first"]).current,"first");
+test("v4 drafts override partially migrated legacy records and follow stable lesson IDs",async()=>{
+  const storage=testStorage(),db=progressDatabase();
+  const draft={...E.blank(),serial:5};
+  storage.setItem("kata-orbit:3",JSON.stringify({current:9,boards:{7:E.blank(),9:E.blank()},solved:[7]}));
+  storage.setItem("kata-orbit:4:lesson:use-variable",JSON.stringify({board:draft,solved:true}));
+  const open=ids=>Kata.openProgress(storage,ids,()=>db);
+  const first=await open(["use-variable","make-pair"]);
+  assert.deepEqual(first.board("use-variable"),draft);
+  assert.ok(first.solved("use-variable"));
+  await first.visit("use-variable",{view:null,viewExplicit:true});
+  assert.deepEqual((await open(["make-pair","use-variable"])).board("use-variable"),draft);
+  assert.equal((await open(["new","make-pair"])).current,"new");
+  storage.setItem("kata-orbit:4",JSON.stringify({version:4,current:"make-pair"}));
+  assert.equal((await Kata.openProgress(storage,["make-pair"],()=>progressDatabase())).current,"make-pair");
 });
-test("interrupted legacy migration retries without replacing already migrated boards",()=>{
-  const storage=testStorage(),ids=["use-variable","make-pair"];
-  storage.setItem("kata-orbit:3",JSON.stringify({current:9,sequentLessons:true,boards:{7:E.blank(),9:E.blank()},solved:[7]}));
-  const partial={getItem:storage.getItem,setItem:(key,value)=>{
-    if(key.endsWith(":make-pair"))throw Error("quota");
-    storage.setItem(key,value);
-  }};
-  const first=Kata.openProgress(partial,ids),edited={...E.blank(),serial:5};
-  assert.equal(first.current,"make-pair");
-  first.save("use-variable",edited,false);
-  assert.equal(storage.getItem("kata-orbit:4"),null);
-  const retry=Kata.openProgress(storage,ids);
-  assert.deepEqual(retry.board("use-variable"),edited);
-  assert.ok(retry.solved("use-variable"));
-  assert.deepEqual(retry.board("make-pair"),E.blank());
+test("a stale room visit cannot replace a proof or give the stale editor a new revision",async()=>{
+  const db=progressDatabase(),open=()=>Kata.openProgress(testStorage(),["first","second"],()=>db);
+  const a=await open(),b=await open(),complete=E.starter(1),other=E.blank();
+  await a.save("first",complete,true);
+  await b.visit("first",{view:null,viewExplicit:true});
+  assert.deepEqual((await open()).board("first"),complete);
+  await b.save("first",other,false);
+  assert.equal(b.conflict,"first");
+  assert.deepEqual(b.board("first"),other);
+  await b.visit("second");
+  const advanced=await open();
+  assert.equal(advanced.current,"second");
+  assert.ok(advanced.solved("first"));
+  assert.deepEqual(advanced.board("first"),complete);
+  await b.resolve("first",false);
+  assert.deepEqual(b.board("first"),complete);
+  assert.equal(b.unsaved,false);
+});
+test("completion survives choosing the other board after solving a conflicting draft",async()=>{
+  const db=progressDatabase(),open=()=>Kata.openProgress(testStorage(),["a"],()=>db);
+  const a=await open(),b=await open();
+  const saved={...E.blank(),serial:4};
+  await a.save("a",saved,false);
+  await b.save("a",E.blank(),false);
+  assert.equal(b.conflict,"a");
+  await b.save("a",E.starter(1),true);
+  await b.resolve("a",false);
+  const reopened=await open();
+  assert.ok(reopened.solved("a"));
+  assert.deepEqual(reopened.board("a"),saved);
+});
+test("overwriting a conflict checks again if a third edit arrived",async()=>{
+  const db=progressDatabase(),open=()=>Kata.openProgress(testStorage(),["a"],()=>db);
+  const first=await open(),second=await open();
+  const one={...E.blank(),serial:1},two={...E.blank(),serial:2},three={...E.blank(),serial:3};
+  await Promise.all([first.save("a",one,true),second.save("a",two,false)]);
+  assert.equal(second.conflict,"a");
+  await first.save("a",three,false);
+  await second.resolve("a",true);
+  assert.equal(second.conflict,"a");
+  assert.deepEqual((await open()).board("a"),three);
+  await second.resolve("a",true);
+  const reopened=await open();
+  assert.deepEqual(reopened.board("a"),two);
+  assert.ok(reopened.solved("a"));
+});
+test("failed writes retain independent lesson drafts, completion and the latest room for retry",async()=>{
+  const db=progressDatabase();
+  let full=true;
+  const partial={all:db.all,update(id,change){if(full)throw Error("quota");return db.update(id,change);}};
+  const open=()=>Kata.openProgress(testStorage(),["a","b"],()=>partial);
+  const p=await open(),draft=E.starter(1),location={view:draft.root,viewExplicit:true};
+  await p.save("a",draft,true);
+  assert.ok(p.failed);
+  await p.visit("a",location);
+  await p.save("b",E.blank(),false);
+  assert.ok(p.unsaved);
+  assert.deepEqual(p.board("a"),draft);
+  full=false;
+  await p.retry();
+  assert.equal(p.failed,false);
+  assert.equal(p.unsaved,false);
+  const reopened=await open();
+  assert.equal(reopened.current,"b");
+  assert.ok(reopened.solved("a"));
+  assert.deepEqual(reopened.board("a"),draft);
+  assert.deepEqual(reopened.location("a"),location);
 });

@@ -132,9 +132,49 @@
    for(const id of loose.get(null)||[])expand(id,null,new Map());
    g.view=firstCopy.get(old.view)||null;return g;
  }
- function openBoard(saved,level){
-   if(!saved)return starter(level);
-   const g=migrate(saved);
+ function validateBoard(g){
+   if(!Number.isSafeInteger(g.serial)||g.serial<0||g.serial>=Number.MAX_SAFE_INTEGER)throw Error("serial");
+   const nodes=new Map(g.nodes.map(n=>[n.id,n]));
+   if(nodes.size!==g.nodes.length)throw Error("duplicate node");
+   const parent=new Map();
+   for(const n of g.nodes){
+     if(typeof n.id!=="string"||!n.id||!Object.hasOwn(ops,n.op)||
+       !Array.isArray(n.inputs)||n.inputs.length!==ops[n.op].ins.length)throw Error("node");
+     if(n.scope!==null&&nodes.get(n.scope)?.op!=="lambda")throw Error("scope");
+     if(n.op==="lambda"&&typeof n.label!=="string")throw Error("label");
+     if(n.op==="given"&&typeof n.given!=="string")throw Error("given");
+     for(const child of n.inputs){
+       if(child===null)continue;
+       if(!nodes.has(child)||parent.has(child)||nodes.get(child).scope!==(n.op==="lambda"?n.id:n.scope))throw Error("input");
+       parent.set(child,n.id);
+     }
+   }
+   if(g.root!==null&&(!nodes.has(g.root)||nodes.get(g.root).scope!==null||parent.has(g.root)))throw Error("root");
+   if(g.view!=null&&nodes.get(g.view)?.op!=="lambda")throw Error("view");
+   // Loose tray items belong to their room as well. Follow both kinds of ownership.
+   const checked=new Set();
+   for(const n of g.nodes){
+     const path=new Set();
+     let id=n.id;
+     while(id&&!checked.has(id)){
+       if(path.has(id))throw Error("cycle");
+       path.add(id);
+       id=parent.get(id)??nodes.get(id).scope;
+     }
+     for(const visited of path)checked.add(visited);
+   }
+ }
+ function openBoard(saved,level,onRecovery){
+   if(saved==null)return starter(level);
+   let g;
+   try{
+     if(![undefined,1,2,3].includes(saved.version)||!Array.isArray(saved.nodes))throw Error("format");
+     g=migrate(saved);
+     validateBoard(g);
+   }catch{
+     onRecovery?.();
+     return starter(level);
+   }
    // Earlier releases saved the outer function's room on first display.
    // Only correct that untouched starter; keep intentional visits and edits.
    if(!g.viewExplicit&&g.view&&g.view===g.root){
@@ -172,6 +212,7 @@
    const extra={};
    if(n.op==="lambda")extra.label=provisionalName(g,level);
    if(n.op==="given")extra.given=n.given;
+   if(n.op==="rewrite"&&n.occurrence!=null)extra.occurrence=n.occurrence;
    if(n.op==="variable")extra.bind=renamed.get(n.bind)||n.bind;
    const copy=create(g,n.op,room,extra);
    if(n.op==="lambda"){

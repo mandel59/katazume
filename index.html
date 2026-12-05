@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#17162b"><title>カタヅメ — 型パズル</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="style.css">
-<script src="logic.js" defer></script><script src="rooms.js" defer></script><script src="shapes.js" defer></script><script src="progress.js" defer></script><script src="app.js" defer></script><script src="tutorial.js" defer></script>
+<script src="logic.js" defer></script><script src="rooms.js" defer></script><script src="shapes.js" defer></script><script src="progress.js" defer></script><script src="placement.js" defer></script><script src="app.js" defer></script><script src="tutorial.js" defer></script>
 </head>
 <body>
 <div class="page-scroll">
@@ -31,7 +31,7 @@
 </section></div>
 </main>
 </div>
-<footer class="checkbar"><div class="shell checkbar-inner"><div id="status" role="status" aria-live="polite"></div><button id="nextLesson" hidden>次の課題へ</button></div></footer>
+<footer class="checkbar"><div id="saveNotice" class="shell save-notice" hidden><span id="saveMessage" role="status"></span><button type="button" id="saveAction"></button></div><div class="shell checkbar-inner"><div id="status" role="status" aria-live="polite"></div><button id="nextLesson" hidden>次の課題へ</button></div></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="dialog-head"><h2 id="modalTitle"></h2><button id="close" aria-label="閉じる">×</button></div><div id="dialogBody"></div></dialog>
 </body></html>
 

@@ -316,6 +316,8 @@
   ]}];
   const chapters=parts.flatMap(part=>part.chapters);
   const lessonOrder=chapters.flatMap(ch=>ch.lessons);
+  // Historical lesson numbers include retired slots. Use this map for ID lookups.
+  const puzzlesById=new Map(lessonOrder.map(index=>[puzzles[index].id,puzzles[index]]));
   function sequent(p,logical=false){
     const left=p.assumptions.map(h=>logical&&h.type!==D&&h.type!==Nat?show(h.type,0,true):h.label+" : "+show(h.type,0,logical)).join(", ");
     return (left?left+" ":"")+"⊢ "+show(p.type,0,logical);
@@ -431,8 +433,9 @@
         return [operands[0]," + ",operands[1]];
       }
       case "refl":return ["refl(",args[0],")"];
-      case "witness":case "openWitness":case "rewrite":case "induction":
-        return [({witness:"witness",openWitness:"open",rewrite:"subst",induction:"ind"})[n.op]+"(",args[0],", ",args[1],")"];
+      case "rewrite":return [n.occurrence==null?"subst(":"subst["+n.occurrence+"](",args[0],", ",args[1],")"];
+      case "witness":case "openWitness":case "induction":
+        return [({witness:"witness",openWitness:"open",induction:"ind"})[n.op]+"(",args[0],", ",args[1],")"];
       case "unit":return ["⋆"];
       case "given":return [n.given];
       case "variable":return [nodes.get(n.bind)?.label||n.label||"?"];
@@ -477,16 +480,18 @@
     let nextHidden=0;
     const rigid=name=>({tag:"hidden",id:++nextHidden,name});
     const typeArguments=new Map();
-    function instantiate(t,param,value){
+    const rewriteCounts=new Map();
+    function instantiate(t,param,value,select){
+      const replace=child=>instantiate(child,param,value,select);
       t=prune(t);
-      if(sameIndex(t,param))return value;
+      if(sameIndex(t,param))return !select||select()?value:t;
       if(typeof t==="string")return t;
       if(t.tag==="bound"||t.tag==="object")return t;
-      if(t.tag==="indexed")return {...t,args:t.args.map(i=>instantiate(i,param,value))};
-      if(indexedBinder(t))return t.param.id===param.id?t:{...t,domain:instantiate(t.domain,param,value),body:instantiate(t.body,param,value)};
-      if(quantified(t))return t.param.id===param.id?t:{...t,body:instantiate(t.body,param,value)};
+      if(t.tag==="indexed")return {...t,args:t.args.map(replace)};
+      if(indexedBinder(t))return t.param.id===param.id?t:{...t,domain:replace(t.domain),body:replace(t.body)};
+      if(quantified(t))return t.param.id===param.id?t:{...t,body:replace(t.body)};
       if(t.tag==="var"||t.tag==="hidden")return t;
-      return {...t,a:instantiate(t.a,param,value),b:instantiate(t.b,param,value)};
+      return {...t,a:replace(t.a),b:replace(t.b)};
     }
     function occurs(v,t){
       t=prune(t);
@@ -552,9 +557,9 @@
     let count=0;
     const constraints=[],typeScopes=new Map();
     // Either a goal or a later use (such as application) can determine the quantified type.
-    const delayed=[],applications=[],scopeChecks=[];
+    const delayed=[],functionConstraints=[],scopeChecks=[];
     function finishInference({reportUnresolved}){
-      let pending=constraints.slice(),rules=delayed.splice(0),calls=applications.splice(0);
+      let pending=constraints.slice(),rules=delayed.splice(0),calls=functionConstraints.splice(0);
       while(pending.length||rules.length||calls.length){
         const before=pending.length+rules.length+calls.length;
         pending=pending.filter(entry=>{
@@ -624,6 +629,7 @@
         if(n.op==="apply"&&args[0].call)return args[0].call(args[1]);
         if(args[0]?.tag==="indexed"){
           const value=args[0];
+          if(n.op==="rewrite"&&value.name==="refl")return args[1];
           if((n.op==="fst"||n.op==="snd")&&value.name==="pair")return value.args[n.op==="fst"?0:1];
           if(n.op==="cases"&&(value.name==="inl"||value.name==="inr")){
             const branch=args[value.name==="inl"?1:2];
@@ -655,6 +661,12 @@
         catch(e){problems.push({node:id,message:e.message});}
         rule=null;return true;
       }
+      function checkDependentBody(fn){
+        binderNames.set(id,fn.param.name);
+        const body=instantiate(fn.body,fn.param,local);
+        unify(a,fn.domain);unify(b,body);
+        params.set(id,fn.domain);returns.set(id,body);
+      }
       switch(n.op){
         case "given":
           if(context.has(n.given))result=context.get(n.given);
@@ -669,10 +681,7 @@
             rule=()=>{
               const fn=prune(expected);
               if(fn.tag==="var")return false;
-              binderNames.set(id,fn.param.name);
-              const body=instantiate(fn.body,fn.param,local);
-              unify(a,fn.domain);unify(b,body);
-              params.set(id,fn.domain);returns.set(id,body);return true;
+              checkDependentBody(fn);return true;
             };
           }else result=arr(a,b);
           wants=[b];params.set(id,a);returns.set(id,b);
@@ -708,7 +717,17 @@
             const e=requireShape(a,"indexed","書き換えには等号の証拠が必要です。");if(!e)return false;
             if(e.name!=="=")throw Error("書き換えには等号の証拠が必要です。");
             if(prune(b).tag==="var")return false;
-            unify(result,instantiate(b,e.args[0],e.args[1]));return true;
+            let count=0;
+            const rewritten=instantiate(b,e.args[0],e.args[1],()=>{
+              count++;
+              return n.occurrence==null||n.occurrence===count;
+            });
+            rewriteCounts.set(id,count);
+            if(n.occurrence!=null&&(!Number.isSafeInteger(n.occurrence)||n.occurrence<1||n.occurrence>count)){
+              throw Error("書き換える箇所を選び直してください。");
+            }
+            unify(result,rewritten);
+            return true;
           };break;
         case "induction":
           wants=[a,b];
@@ -777,7 +796,7 @@
             }catch(e){problems.push({node:source,edge:{dest:id,i},message:e.message});}
             return true;
           };
-          if(!applyType(false))applications.push(applyType);
+          if(!applyType(false))functionConstraints.push(applyType);
         }
         refine();
         return term;
@@ -786,6 +805,24 @@
       if(local&&result.tag==="arr"){
         if(inferFirst&&occurs(local,b)){
           result=dependent("pi",n.label,a,param=>instantiate(b,local,param));labels.set(id,result);
+        }else if(expectedType?.tag==="var"){
+          // The enclosing expression may supply a dependent signature after this body.
+          const arrow=result;
+          result=expected;labels.set(id,result);
+          functionConstraints.push(useArrow=>{
+            const fn=prune(expected);
+            if(fn.tag==="var"&&!useArrow&&!occurs(local,b))return false;
+            try{
+              if(fn.tag==="pi"){
+                checkDependentBody(fn);
+              }else if(occurs(local,b)){
+                unify(expected,dependent("pi",n.label,a,param=>instantiate(b,local,param)));
+              }else{
+                unify(expected,arrow);scopeChecks.push({id,local,outside:[b]});
+              }
+            }catch(e){problems.push({node:id,edge,message:e.message});}
+            return true;
+          });
         }else scopeChecks.push({id,local,outside:[b]});
       }
       if(inferFirst)checkExpected();
@@ -803,7 +840,7 @@
     const proofType=labels.get(graph.root);
     const result={ok:!proofHoles.size&&!proofErrors.length,holes:proofHoles.size,missing:proofHoles,
       problems:proofErrors,error:proofErrors[0]?.message,term,bodyRange,type:proofType?show(proofType):null,
-      labels,ports,params,returns,binderNames,typeArguments};
+      labels,ports,params,returns,binderNames,typeArguments,rewriteCounts};
     if(previewScope!==undefined){
       // Disconnected experiments may use the visible arguments. Give each
       // experiment its own inference context and keep the proof verdict intact.
@@ -834,7 +871,7 @@
     result.viewTerm=previewScope?(bodyRange?term.slice(bodyRange.start,bodyRange.end):printTerm(activeBody||["□"]).term):term;
     return result;
   }
-  host.Kata={puzzles,parts,chapters,lessonOrder,sequent,ops,show,inspect};
+  host.Kata={puzzles,puzzlesById,parts,chapters,lessonOrder,sequent,ops,show,inspect};
 })(typeof globalThis==="object"?globalThis:window);
 
 

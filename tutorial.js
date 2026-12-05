@@ -136,39 +136,22 @@
     });
     let selected = null;
     const pieces = placePair ? [{label:labels.pair, type:lesson.type}] : lesson.assumptions;
+    const gestures=placementGestures(box,{
+      describe:source=>sources.get(source).label,
+      place,
+      scrollArea:()=>box.closest(".guide-page")
+    });
+    targets.forEach(target=>gestures.target(target,()=>target));
     for (const piece of pieces) {
-      let dropped = false;
       const source = placePair ? toolButton("pair") : sourceView(make("button"), piece.label, piece.type, "given");
       source.type = "button";
       source.classList.add("guide-source");
-      source.onclick = e => {
-        if (!e.detail || !dropped) choose(source);
-      };
+      source.onclick = () => choose(source);
       if (!placePair) source.setAttribute("aria-label", "変数 " + piece.label + "、型 " + show(piece.type));
       sources.set(source, piece);
       library.append(source);
 
-      // Capture the moving token; hit-test the actual hole under the finger.
-      const hit = e => targets.find(t => !t.hidden && t.contains(document.elementFromPoint(e.clientX, e.clientY)));
-      source.onpointerdown = e => {
-        if (!e.isPrimary || e.button !== 0) return;
-        dropped = false;
-        source.setPointerCapture(e.pointerId);
-      };
-      source.onpointermove = e => {
-        if (!source.hasPointerCapture(e.pointerId)) return;
-        const over = hit(e);
-        targets.forEach(t => t.classList.toggle("guide-over", t === over));
-      };
-      source.onpointerup = e => {
-        if (!source.hasPointerCapture(e.pointerId)) return;
-        const target = hit(e);
-        if (target) {
-          dropped = true;
-          place(source, target);
-        }
-      };
-      source.onlostpointercapture = () => targets.forEach(t => t.classList.remove("guide-over"));
+      gestures.source(source,source);
     }
 
     const field = fillPair ? frame("pair", lesson.type, ...targets) : make("div");
@@ -257,7 +240,7 @@
       note: "編集領域の対は、1つ目が b、2つ目が a なので、証明項は ⟨b, a⟩ です。b の型は B、a の型は A なので、この対は前のページの課題例で求める型 B × A をもちます。"
     }, {
       title: "図形を置いてみる",
-      text: "この練習盤で、変数 a を編集領域の空欄に置いてみましょう。図形と空欄はどちらから選んでも、図形を空欄までドラッグしても配置できます。スマートフォンでは指で滑らせます。",
+      text: "この練習盤で、変数 a を編集領域の空欄に置いてみましょう。図形と空欄はどちらから選んでも、図形を空欄までドラッグしても配置できます。スマートフォンでは図形を長押しし、図形名が現れてから空欄まで動かします。すぐに指を滑らせるとページをスクロールできます。",
       draw: () => practice(puzzles[7]),
       note: "編集領域に置いた図形式が答えです。実際の課題では、証明が完成すると「次の課題へ」が現れます。"
     }, {
@@ -299,7 +282,7 @@
       title: "Unit と Empty を読む",
       text: "Unit は、値が ⋆ の一つだけある型です。ツールの「単位値」を置くと、この値が得られます。",
       draw: () => diagram(across(labeled("Unit の値", shapeShell({op:"unit"}, "⊤", make("span", "grip")).box), labeled("Empty の値", make("span", "guide-empty", "値はありません")))),
-      note: "Empty は値を持たない型です。課題で e : Empty が与えられたときは、「空型の除去」の枠に e を置くと、目標の型の式が得られます。"
+      note: "Empty は値を持たない型です。課題で z : Empty が与えられたときは、「空型の除去」の枠に z を置くと、目標の型の式が得られます。"
     }
   ];
 

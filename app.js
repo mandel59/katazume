@@ -87,11 +87,24 @@ function button(cls,txt,fn){const e=make("button",cls,txt);e.type="button";e.onc
 const S=Shapes,R=Rooms;
 let storage;
 try{storage=window.localStorage;}catch{}
-const progress=Kata.openProgress(storage,lessonOrder.map(i=>puzzles[i].id));
-const openBoard=i=>S.openBoard(progress.board(puzzles[i].id),i);
+let progress;
+let recoveredBoard=false;
+function openBoard(i){
+ recoveredBoard=false;
+ const id=puzzles[i].id;
+ const g=S.openBoard(progress.board(id),i,()=>{recoveredBoard=true;});
+ if(recoveredBoard)return g;
+ const location=progress.location(id);
+ if(location){
+   g.view=S.get(g,location.view)?.op==="lambda"?location.view:null;
+   g.viewExplicit=location.viewExplicit;
+ }
+ return g;
+}
 const solved=i=>progress.solved(puzzles[i].id);
 let nodeProblems=new Map();
-let level=lessonOrder.find(i=>puzzles[i].id===progress.current),graph=openBoard(level),assessment,source=null,destination=null,dragging=null;
+let level,graph,assessment,source=null,destination=null,dragging=null;
+let navigation=0,retryStartup=false;
 let history=[],future=[];
 const room=()=>graph.view||null;
 const lookup=id=>S.get(graph,id);
@@ -99,11 +112,49 @@ const body=()=>S.root(graph,room());
 const typeFormula=t=>formula(t?show(t):"?");
 const labels={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.name])),pair:"対",apply:"適用",lambda:"関数",variable:"引数"};
 const glyphs={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.glyph])),pair:"⟨,⟩",fst:"π₁",snd:"π₂",apply:"@",lambda:"λ"};
-function save(){progress.save(puzzles[level].id,graph,assessment.ok);}
+function updateSaveNotice(){
+ const conflict=progress.conflict;
+ $("saveNotice").hidden=!conflict&&!progress.failed;
+ const lesson=conflict&&Kata.puzzlesById.get(conflict);
+ $("saveMessage").textContent=lesson?"「"+lesson.name+"」を別のタブでも編集しています。このタブの盤面は未保存です。":
+   progress.failed?"進捗を保存できません。タブを閉じると未保存の編集は失われます。":"";
+ $("saveAction").textContent=conflict?"盤面を選ぶ":"再試行";
+}
+$("saveAction").onclick=()=>{
+ const id=progress.conflict;
+ if(!id){
+   if(retryStartup)start();
+   else progress.retry().then(updateSaveNotice);
+   return;
+ }
+ const lesson=Kata.puzzlesById.get(id);
+ const list=modal("保存する盤面を選ぶ");
+ list.append(make("p","",lesson.name+"を複数のタブで編集しました。どちらの盤面を残しますか。"));
+ async function choose(keepDraft){
+   close();
+   document.body.inert=true;
+   const discarded=await progress.resolve(id,keepDraft);
+   document.body.inert=false;
+   if(discarded&&puzzles[level].id===id){
+     graph=openBoard(level);history=[];future=[];source=null;destination=null;render();
+   }
+   updateSaveNotice();
+ }
+ row(list,"このタブの盤面を保存","保存済みの盤面を、このタブの編集で置き換えます。",()=>choose(true));
+ row(list,"保存済みの盤面を使う","このタブの未保存の編集を破棄します。",()=>choose(false));
+};
+function save(){
+ retryStartup=false;
+ progress.save(puzzles[level].id,graph,assessment.ok).then(updateSaveNotice);
+}
+window.addEventListener("beforeunload",event=>{
+ if(progress?.unsaved){event.preventDefault();event.returnValue="";}
+});
 function record(before){history.push(before);if(history.length>100)history.shift();future=[];}
 function edit(work,message){
  const before=JSON.stringify(graph);
  try{work();}catch(e){graph=JSON.parse(before);status(e.message,"error");return;}
+ recoveredBoard=false;
  record(before);source=null;destination=null;render();save();
  if(message)status(message);
 }
@@ -114,11 +165,16 @@ function restore(from,to){
  graph.view=chain.find(id=>lookup(id)?.op==="lambda")||null;
  source=null;destination=null;render();save();
 }
-function go(id){graph.view=id;graph.viewExplicit=true;destination=null;render();save();}
+function go(id){
+ retryStartup=false;
+ graph.view=id;graph.viewExplicit=true;destination=null;render();
+ progress.visit(puzzles[level].id,{view:id,viewExplicit:true}).then(updateSaveNotice);
+}
 function status(message,kind=""){
  const s=$("status");s.className=kind;s.replaceChildren(make("span","status-dot"),make("span","",message));
 }
 function verdict(){
+ if(recoveredBoard)return status("保存された盤面を読み込めなかったため、この課題を初期配置で開きました。","error");
  if(!graph.root)return status("編集領域に置いた図形が証明になります。");
  if(assessment.ok)return status("証明が完成しました。","success");
  if(assessment.error)return status(assessment.error,"error");
@@ -132,8 +188,12 @@ function row(body,title,sub,fn,num="",mark=""){
  const b=button("dialog-row","",fn),c=make("span");if(num)b.append(make("span","num",num));
  c.append(make("strong","",title));if(sub)c.append(make("small","",sub));b.append(c);if(mark)b.append(make("span","mark",mark));body.append(b);
 }
-function selectLevel(i){
- close();if(i===level)return;
+async function selectLevel(i){
+ close();const visit=++navigation;
+ if(i===level)return;
+ retryStartup=false;
+ await progress.refresh(puzzles[i].id);
+ if(visit!==navigation)return;
  level=i;graph=openBoard(i);history=[];future=[];source=null;destination=null;enter();
 }
 function chooseLevel(){
@@ -186,15 +246,19 @@ function selectForPlacement(s,d){
  source=s;destination=d;syncPick();
  status(s?sourceName(s)+" の置き場所を選んでください。":targetName(d)+" に置く図形を選んでください。");
 }
-function put(s,d,lastPick="target"){
- if((d.copy||d.kind==="trash")&&!s.id)return;
- if(d.kind==="trash"){edit(()=>S.remove(graph,s.id));return;}
- if(s.id&&!s.copy&&!d.copy&&S.containsDestination(graph,s.id,d)){
-   if(lastPick==="source")selectForPlacement(s,null);
-   else selectForPlacement(null,d);
+function put(item,target,lastPick="target"){
+ if((target.copy||target.kind==="trash")&&!item.id)return;
+ if(target.kind==="trash"){
+   edit(()=>S.remove(graph,item.id));
    return;
  }
- edit(()=>S.place(graph,d.copy?{...s,copy:true}:s,d,level));
+ if(item.id&&!item.copy&&!target.copy&&S.containsDestination(graph,item.id,target)){
+   if(lastPick==="source")selectForPlacement(item,null);
+   else selectForPlacement(null,target);
+   return;
+ }
+ const placement=target.copy?{...item,copy:true}:item;
+ edit(()=>S.place(graph,placement,target,level));
 }
 function pickSource(s){
  if(destination){put(s,destination,"source");return;}
@@ -220,128 +284,27 @@ function syncPick(){
    el.classList.toggle("destination",selected);el.setAttribute("aria-pressed",String(selected));
  }
 }
-function startDrag(e,s){
- if(swipe){e.preventDefault();return;}
- e.stopPropagation();dragging={...s};if(s.id&&(e.ctrlKey||e.altKey))dragging.copy=true;
- e.dataTransfer.effectAllowed=dragging.copy||!s.id?"copy":"copyMove";
- e.dataTransfer.setData("text/plain",sourceName(s));syncPick();
-}
-function dragSource(el,s){
- el.draggable=true;
- el.ondragstart=e=>startDrag(e,s);
- el.ondragend=e=>{e.stopPropagation();dragging=null;document.querySelectorAll(".over").forEach(t=>t.classList.remove("over"));syncPick();};
-}
-function sourceButton(el,s){
- el.dataset.source=JSON.stringify(s);el.onclick=e=>{e.stopPropagation();pickSource(s);};dragSource(el,s);return el;
-}
-// Keep native taps until the finger travels far enough to start moving a piece.
-const editor=document.querySelector(".editor"),pageScroll=document.querySelector(".page-scroll");
-const dropDestinations=new WeakMap();
-let swipe=null;
-
-function swipeTarget(x,y){
- for(let el=document.elementFromPoint(x,y);el;el=el.parentElement){
-   const destinationFor=dropDestinations.get(el);
-   if(destinationFor){
-     const d=destinationFor();
-     return (d.copy||d.kind==="trash")&&!swipe.source.id?null:el;
-   }
-   if(el.matches("button,.expr"))break;
- }
- return null;
-}
-function updateSwipeTarget(){
- const target=swipeTarget(swipe.x,swipe.y);
- if(target!==swipe.target){
-   swipe.target?.classList.remove("over");
-   target?.classList.add("over");
-   swipe.target=target;
- }
-}
-function followSwipe(now){
- const bounds=pageScroll.getBoundingClientRect(),edge=Math.min(56,bounds.height/5);
- const y=swipe.y;
- const speed=y<bounds.top+edge?-Math.min(1,(bounds.top+edge-y)/edge):
-   y>bounds.bottom-edge?Math.min(1,(y-bounds.bottom+edge)/edge):0;
- if(speed)pageScroll.scrollTop+=speed*Math.min(32,now-swipe.lastFrame)*0.65;
- swipe.lastFrame=now;
- updateSwipeTarget();
- swipe.frame=requestAnimationFrame(followSwipe);
-}
-function cancelSwipe(){
- if(!swipe)return;
- if(swipe.preview){
-   cancelAnimationFrame(swipe.frame);
-   swipe.target?.classList.remove("over");
-   swipe.preview.remove();
-   dragging=null;
-   syncPick();
- }
- swipe=null;
-}
-editor.addEventListener("touchstart",e=>{
- if(e.touches.length!==1||swipe)return;
- const el=e.target.closest("button,.expr");
- const item=el?.dataset.source?JSON.parse(el.dataset.source):el?.dataset.id?{id:el.dataset.id}:null;
- if(!item)return;
- const finger=e.changedTouches[0];
- swipe={source:item,id:finger.identifier,startX:finger.clientX,startY:finger.clientY};
-},{passive:true});
-document.addEventListener("touchstart",e=>{if(e.touches.length>1)cancelSwipe();},{passive:true});
-editor.addEventListener("touchmove",e=>{
- if(!swipe)return;
- const finger=e.touches[0];
- if(!e.cancelable||e.touches.length!==1||finger.identifier!==swipe.id){cancelSwipe();return;}
- e.preventDefault();
- swipe.x=finger.clientX;swipe.y=finger.clientY;
- if(!swipe.preview){
-   if(Math.hypot(swipe.x-swipe.startX,swipe.y-swipe.startY)<8)return;
-   dragging=swipe.source;syncPick();
-   swipe.preview=make("div","swipe-preview",sourceName(dragging));
-   swipe.preview.setAttribute("aria-hidden","true");document.body.append(swipe.preview);
-   swipe.lastFrame=performance.now();
-   swipe.frame=requestAnimationFrame(followSwipe);
- }
- swipe.preview.style.left=Math.max(4,Math.min(swipe.x-20,innerWidth-swipe.preview.offsetWidth-4))+"px";
- swipe.preview.style.top=Math.max(4,swipe.y-swipe.preview.offsetHeight-18)+"px";
- updateSwipeTarget();
-},{passive:false});
-editor.addEventListener("touchend",e=>{
- if(!swipe)return;
- const finger=Array.from(e.changedTouches).find(t=>t.identifier===swipe.id);
- if(!finger)return;
- const item=swipe.source;
- let drop;
- if(swipe.preview){
-   e.preventDefault();
-   const target=swipeTarget(finger.clientX,finger.clientY);
-   if(target)drop=dropDestinations.get(target)();
- }
- cancelSwipe();
- if(drop)put(item,drop);
-},{passive:false});
-editor.addEventListener("touchcancel",cancelSwipe);
-window.addEventListener("blur",cancelSwipe);
-function dropEvents(el,getDestination){
- dropDestinations.set(el,getDestination);
- el.ondragover=e=>{
-   if(!dragging)return;e.preventDefault();e.stopPropagation();
-   const d=getDestination(),trash=d.kind==="trash";
-   if((trash&&dragging.copy)||((trash||d.copy)&&!dragging.id)){e.dataTransfer.dropEffect="none";return;}
-   e.dataTransfer.dropEffect=d.copy||dragging.copy||!dragging.id?"copy":"move";el.classList.add("over");
- };
- el.ondragleave=e=>{if(!el.contains(e.relatedTarget))el.classList.remove("over");};
- el.ondrop=e=>{
-   e.preventDefault();e.stopPropagation();el.classList.remove("over");
-   if(!dragging)return;
-   const s=dragging,d=getDestination();dragging=null;syncPick();
-   if(d.kind==="trash"&&s.copy)return;
-   put(s,d);
- };
+const editor=document.querySelector(".editor");
+const boardDrag=placementGestures(editor,{
+ describe:sourceName,
+ place:put,
+ scrollArea:()=>document.querySelector(".page-scroll"),
+ prepare:(item,event)=>item.id&&(event.ctrlKey||event.altKey)?{...item,copy:true}:item,
+ effect(item,target){
+   if(target.kind==="trash"&&(item.copy||!item.id)||target.copy&&!item.id)return "none";
+   return target.copy||item.copy||!item.id?"copy":"move";
+ },
+ changed(item){dragging=item;syncPick();}
+});
+function sourceButton(el,item){
+ el.dataset.source=JSON.stringify(item);
+ el.onclick=event=>{event.stopPropagation();pickSource(item);};
+ boardDrag.source(el,item);
+ return el;
 }
 function targetButton(el,d){
  el.dataset.target=JSON.stringify(d);
- el.onclick=e=>{e.stopPropagation();pickTarget(d);};dropEvents(el,()=>d);return el;
+ el.onclick=e=>{e.stopPropagation();pickTarget(d);};boardDrag.target(el,()=>d);return el;
 }
 function slotName(n,i){
  if(n.op==="apply")return i===0?"関数":"引数";
@@ -477,6 +440,22 @@ function drawShape(id){
    const detail=make("small","type-argument",caption+" ");
    detail.append(typeFormula(typeArg));head.append(detail);
  }
+ if(n.op==="rewrite"){
+   const count=assessment.rewriteCounts.get(id)??0;
+   if(count>1||n.occurrence!=null){
+     const label=make("label","type-argument","書き換える箇所 ");
+     const select=make("select");
+     select.add(new Option("すべて",""));
+     for(let i=1;i<=count;i++)select.add(new Option(i+"番目",String(i)));
+     if(n.occurrence>count)select.add(new Option(n.occurrence+"番目（該当なし）",String(n.occurrence)));
+     select.value=String(n.occurrence??"");
+     select.onchange=()=>edit(()=>{
+       if(select.value)n.occurrence=Number(select.value);
+       else delete n.occurrence;
+     });
+     label.append(select);head.append(label);
+   }
+ }
  markTypeProblem(head,id);
  if(n.op==="lambda"){
    addFunctionBody(box,outline(n.inputs[0],true),button("open-room","本体を編集",()=>go(id)));
@@ -488,9 +467,9 @@ function drawShape(id){
    const cells=make("div","cells");n.inputs.forEach((_,i)=>cells.append(drawSlot(n,i)));box.append(cells);
  }
  // The entire silhouette can be picked up, including on a touchscreen.
- dragSource(box,{id});
+ boardDrag.source(box,{id});
  box.onclick=e=>{
-   if(e.target.closest("button")||e.target.closest(".expr")!==box)return;
+   if(e.target.closest("button,label,select")||e.target.closest(".expr")!==box)return;
    e.stopPropagation();pickSource({id});
  };
  return box;
@@ -559,9 +538,7 @@ function renderProofTerm(){
  scratch.hidden=!editingScratch;
  $("scratchTerm").replaceChildren(...(scratch.hidden?[]:[markedTerm(viewTerm)]));
 }
-function render(){
- cancelSwipe();
- const lesson=puzzles[level];
+function assessBoard(lesson){
  const analyze=()=>inspect(graph,lesson.type,room(),lesson.assumptions,lesson.theory);
  assessment=analyze();
  if(S.nameArguments(graph,assessment.params,lesson.assumptions,assessment.binderNames))assessment=analyze();
@@ -569,7 +546,8 @@ function render(){
  for(const problem of [...assessment.problems,...assessment.scratchProblems]){
    if(problem.node&&!nodeProblems.has(problem.node))nodeProblems.set(problem.node,problem);
  }
- $("nextLesson").hidden=!assessment.ok;
+}
+function renderCrumbs(){
  const locations=[null,...R.ancestors(graph,room()).reverse()];
  const crumbs=$("crumbs");crumbs.replaceChildren();
  for(const fn of locations){
@@ -580,22 +558,41 @@ function render(){
    if(id===room())b.setAttribute("aria-current","location");
    crumbs.append(b);
  }
+}
+function renderField(lesson){
  const goalType=room()?assessment.returns.get(room())??null:lesson.type;
  $("localGoal").replaceChildren("作る型　",typeFormula(goalType));
- palette();
- const field=$("field");field.replaceChildren();dropDestinations.delete(field);field.ondragover=null;field.ondrop=null;
+ const field=$("field");
+ field.replaceChildren();
+ boardDrag.removeTarget(field);
  field.classList.toggle("function-body",!!room());
  if(body())field.append(drawShape(body()));
  else{
-   const d={kind:"body",room:room()};
-   field.append(placementHole(d,room()?"関数の本体に図形を置く":"編集領域に図形を置く",goalType));dropEvents(field,()=>d);
+   const destination={kind:"body",room:room()};
+   field.append(placementHole(destination,room()?"関数の本体に図形を置く":"編集領域に図形を置く",goalType));
+   boardDrag.target(field,()=>destination);
  }
+}
+function renderWorkbench(){
  $("importTerm").hidden=S.outerTrays(graph,room()).length===0;
  const parts=S.tray(graph,room()).map(n=>drawShape(n.id));
  const tray={kind:"tray",room:room()};
  $("parts").replaceChildren(...parts,placementHole(tray,"作業台に図形を追加"),copyHole,trashHole);
- renderProofTerm();$("undo").disabled=!history.length;$("redo").disabled=!future.length;
- syncPick();verdict();
+}
+function render(){
+ boardDrag.cancel();
+ const lesson=puzzles[level];
+ assessBoard(lesson);
+ renderCrumbs();
+ palette();
+ renderField(lesson);
+ renderWorkbench();
+ renderProofTerm();
+ $("nextLesson").hidden=!assessment.ok;
+ $("undo").disabled=!history.length;
+ $("redo").disabled=!future.length;
+ syncPick();
+ verdict();
 }
 $("importTerm").onclick=()=>{
  const inside=room(),groups=S.outerTrays(graph,inside);
@@ -615,12 +612,12 @@ $("importTerm").onclick=()=>{
 function benchAction(id,getDestination){
  const el=$(id);
  el.onclick=()=>{if(source?.id)put(source,getDestination());};
- dropEvents(el,getDestination);
+ boardDrag.target(el,getDestination);
  return el;
 }
 const copyHole=benchAction("benchCopy",()=>({kind:"tray",room:room(),copy:true}));
 const trashHole=benchAction("trash",()=>({kind:"trash"}));
-dropEvents(document.querySelector(".bench"),()=>({kind:"tray",room:room()}));
+boardDrag.target(document.querySelector(".bench"),()=>({kind:"tray",room:room()}));
 $("undo").onclick=()=>restore(history,future);$("redo").onclick=()=>restore(future,history);
 $("boardOptions").onclick=()=>{
  const b=modal("盤面の操作");
@@ -630,9 +627,15 @@ $("boardOptions").onclick=()=>{
 document.addEventListener("keydown",e=>{
  if($("modal").open)return;
  if(e.key==="Escape")clearPick();
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();if(e.shiftKey)restore(future,history);else restore(history,future);}
+ const key=e.key.toLowerCase();
+ if(e.altKey||!(e.ctrlKey||e.metaKey))return;
+ if(key==="z"||(e.ctrlKey&&!e.shiftKey&&key==="y")){
+   e.preventDefault();
+   if(key==="y"||e.shiftKey)restore(future,history);
+   else restore(history,future);
+ }
 });
-function enter(){
+function enter(remember=true){
  const chapter=chapterOf(level),part=partOf(chapter);
  $("partName").textContent="第"+(parts.indexOf(part)+1)+"部 "+part.name;
  const next=nextLesson();
@@ -641,7 +644,16 @@ function enter(){
  $("levelNo").textContent="課題 "+(chapter.lessons.indexOf(level)+1)+" / "+chapter.lessons.length;
  $("logicalGoal").replaceChildren(formula(sequent(puzzles[level],true)));$("correspondence").textContent=chapter.meaning;$("reading").open=false;
  $("levelName").textContent=puzzles[level].name;$("theorem").replaceChildren(formula(sequent(puzzles[level])));$("brief").textContent=puzzles[level].brief;
- $("extraTools").open=false;render();save();
+ $("extraTools").open=false;render();
+ if(remember)progress.visit(puzzles[level].id).then(updateSaveNotice);
 }
-enter();
+async function start(){
+ document.body.inert=true;
+ progress=await Kata.openProgress(storage,lessonOrder.map(i=>puzzles[i].id));
+ level=lessonOrder.find(i=>puzzles[i].id===progress.current);
+ retryStartup=progress.failed;
+ graph=openBoard(level);enter(false);updateSaveNotice();
+ document.body.inert=false;
+}
+start();
 

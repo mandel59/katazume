@@ -4,6 +4,7 @@ body{margin:0;height:100vh;height:100dvh;display:grid;grid-template-rows:minmax(
 main{padding:23px 0 25px}.mission{background:#19182e;color:#fff;border-radius:15px;padding:25px 34px}.mission-label{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;letter-spacing:.07em;color:#dcd6ee}.tiny-orbit{width:9px;height:9px;border:2px solid #bfa5fd;transform:rotate(45deg)}.sep{height:13px;width:1px;background:#656075;margin:0 2px}.mission h1{font:500 clamp(32px,3.6vw,59px)/1.1 Georgia,"Times New Roman",serif;letter-spacing:.025em;margin:12px 0 9px}.mission p{font-size:14px;color:#cfccdc;line-height:1.6;margin:0}
 .termbar{min-height:47px;display:flex;align-items:center;gap:18px;padding:9px 17px;border-bottom:1px solid var(--line)}.termbar>span{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#656174;white-space:nowrap}.termbar code{color:#584776;font:16px/1.4 Consolas,monospace;overflow-wrap:anywhere;min-width:0}
 .checkbar{background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.save-notice{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:6px;color:#793c18;font-size:14px}.save-notice button{flex:none;padding:4px 10px}
 .checkbar-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:54px;padding-block:7px}
 .checkbar #status{min-width:0;font-size:14px;line-height:1.5;display:flex;gap:10px;align-items:center}
 #status>span:last-child{overflow-wrap:anywhere;max-height:30vh;max-height:30dvh;overflow-y:auto}
@@ -175,7 +176,7 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
   .guide-board .library:has(.guide-source + .guide-source)>h2{flex-basis:100%}
 }
 .guide-diagram .grip,.guide-diagram span:is(.value-source,.hole){cursor:default}
-.guide-source{touch-action:none;user-select:none}
+.guide-source{user-select:none;-webkit-touch-callout:none}
 .guide-complete button:disabled{opacity:1;cursor:default}
 .guide-feedback{font-size:14px;line-height:1.5;text-align:center}
 .guide-complete .guide-feedback{color:#276446}

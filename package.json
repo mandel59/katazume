@@ -1,0 +1,11 @@
+{
+  "name": "katazume",
+  "private": true,
+  "scripts": {
+    "test": "node --test logic.test.cjs",
+    "test:ui": "node --test ui.test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}
