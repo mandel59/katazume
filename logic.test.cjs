@@ -221,7 +221,12 @@ test("each initial board opens at the proof overview",()=>{
   puzzles.forEach((_,i)=>{
     const g=E.openBoard(null,i);
     assert.equal(g.view,null);
-    if(puzzles[i].id==="swap-pair")assert.deepEqual(g,E.blank());
+    if(puzzles[i].id==="apply-function"){
+      const frame=E.get(g,g.root);
+      assert.equal(frame.op,"apply");
+      assert.deepEqual(frame.inputs,[null,null]);
+      assert.equal(g.nodes.length,1);
+    }else if(puzzles[i].id==="swap-pair")assert.deepEqual(g,E.blank());
     else if(puzzles[i].assumptions.length||puzzles[i].type.tag!=="arr")assert.equal(g.root,null);
     else assert.equal(E.get(g,g.root).op,"lambda");
   });

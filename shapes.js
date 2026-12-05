@@ -86,6 +86,10 @@
  }
  function starter(level){
    const g=blank();
+   if(puzzles[level].id==="apply-function"){
+     g.root=create(g,"apply",null).id;
+     return g;
+   }
    if(puzzles[level].id==="swap-pair"||puzzles[level].assumptions.length||puzzles[level].type.tag!=="arr")return g;
    const fn=create(g,"lambda",null,{label:puzzles[level].names[0]});
    g.root=fn.id;
