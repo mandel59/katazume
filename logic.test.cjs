@@ -422,9 +422,13 @@ addedProofs.forEach((term,k)=>test("chapter proof · "+puzzles[k+10].name,()=>{
 }));
 for(const [id,term] of [
   ["decide-from-proof",["inl","a"]],
-  ["pass-continuation",["apply","run","k"]]
+  ["pass-continuation",["apply","run","k"]],
+  ["return-to-continuation",["lambda","k",["apply","k","a"]]],
+  ["adapt-continuation",["apply","run",["lambda","a",["apply","k",["apply","f","a"]]]]],
+  ["choose-continuation-by-tag",["apply","run",["lambda","s",["cases","s","left","right"]]]],
+  ["chain-continuation-steps",["lambda","k",["apply","run",["lambda","a",["apply",["apply","next","a"],"k"]]]]]
 ]){
-  test("chapter introduction · "+id,()=>{
+  test("chapter proof · "+id,()=>{
     const lesson=Kata.puzzlesById.get(id);
     const proof=inspect(proofTree(term,lesson.assumptions),lesson.type,null,lesson.assumptions);
     assert.equal(proof.ok,true,proof.error);
