@@ -19,8 +19,8 @@
   const h=(label,type)=>({label,type});
   const plus=sum(A,B),both=prod(A,B),s=h("s",plus),p=h("p",both);
   const f=h("f",arr(A,B)),na=h("n",neg(A)),nb=h("m",neg(B));
-  function lesson(slot,id,name,assumptions,type,tools,brief,hint,theory){
-    puzzles[slot]={id,name,assumptions,type,tools,brief,hint,theory,names:["x","y","z"]};
+  function lesson(slot,id,name,assumptions,type,tools,brief,hint,{theory,meaning}={}){
+    puzzles[slot]={id,name,assumptions,type,tools,brief,hint,theory,meaning,names:["x","y","z"]};
     return slot;
   }
   const decision=t=>sum(t,neg(t)),R="R",cont=t=>arr(arr(t,R),R);
@@ -84,10 +84,10 @@
       lesson(17,"fold-same-sum","同じ型の二つの入口",[h("s",sum(A,A))],A,["cases","lambda"],"どちらのタグがついていても、中の値の型は A です。場合分けで取り出しましょう。","s がどちらのタグでも、中の値は A です。どちらの枝でも、受け取った値をそのまま返せます。"),
       lesson(18,"swap-sum","直和の左右を交換する",[s],sum(B,A),["cases","lambda","inl","inr"],"中の値を保ったまま、左右タグを入れ替えましょう。","左の枝では A の値を右タグに、右の枝では B の値を左タグに入れます。")
     ]},
-    {name:"単位型と空型",summary:"単位型には値が一つあり、空型には値がありません。最後は、矛盾に至る枝を空型の除去で閉じます。",meaning:"単位型 Unit は真 True、型 Empty は偽 False に対応します。矛盾を導いた枝では、空型の除去によって他の枝と同じ結論が得られます。",lessons:[
-      lesson(19,"unit","単位値を置く",[],top,["unit"],"単位型 Unit の値は ⋆ 一つだけです。空型 Empty には値が一つもありません。今回の目標は Unit です。「単位値」を置きましょう。","Unit の値は ⋆ ひとつだけです。変数がなくても、この値を使えます。"),
-      lesson(20,"pair-with-unit","単位値を添える",[a],prod(A,top),["pair","unit"],"a と単位値 ⋆ で、型 A × Unit の対を作りましょう。","対の1つ目に必要な A は a で得られます。2つ目には Unit の値 ⋆ を置けます。"),
-      lesson(21,"eliminate-empty","空の型を使う",[h("z",bottom)],A,["absurd"],"この課題では z : Empty を仮定します。Empty には値がないので、z について調べる場合は一つもありません。「空型の除去」に z を入れて目標の A を示しましょう。","z の型は Empty です。Empty には値が一つもないので、空型の除去では場合分けの枝を用意せずに目標の A を作れます。"),
+    {name:"単位型と空型",summary:"単位型には値が一つあり、空型には値がありません。最後は、矛盾に至る枝を空型の除去で閉じます。",meaning:"空型 Empty は偽 False に対応します。矛盾を導いた枝では、空型の除去によって他の枝と同じ結論が得られます。",lessons:[
+      lesson(19,"unit","単位値を置く",[],top,["unit"],"単位型 Unit の値は ⋆ 一つだけです。「単位値」を置いて、目標の Unit を作りましょう。","Unit の値は ⋆ ひとつだけです。変数がなくても、この値を使えます。",{meaning:"単位型 Unit は真 True に対応します。単位値 ⋆ がその証拠です。"}),
+      lesson(20,"pair-with-unit","単位値を添える",[a],prod(A,top),["pair","unit"],"a と単位値 ⋆ で、型 A × Unit の対を作りましょう。","対の1つ目に必要な A は a で得られます。2つ目には Unit の値 ⋆ を置けます。",{meaning:"A ∧ True の証拠は、A の証拠 a と True の証拠 ⋆ の対です。"}),
+      lesson(21,"eliminate-empty","空の型を使う",[h("z",bottom)],A,["absurd"],"空型 Empty は、値が一つもない型です。ここでは z : Empty を仮定します。z が取りうる値はないので、場合分けの枝は要りません。「空型の除去」に z を入れて目標の A を示しましょう。","z の型は Empty です。Empty には値が一つもないので、空型の除去では場合分けの枝を用意せずに目標の A を作れます。"),
       lesson(22,"apply-negation","空型を返す関数を使う",[a,na],bottom,["apply"],"a と関数 n を使って、型 Empty の式を作りましょう。","n の型は A → Empty です。引数に a を渡します。"),
       lesson(23,"through-empty","空型を経由する",[a,na],B,["apply","absurd"],"まず型 Empty の式を作り、空型の除去で型 B の式を作りましょう。","n に a を渡すと、型 Empty の式が得られます。空型の除去の結果は、目標の B にできます。"),
       lesson(35,"close-empty-branch","空型に至る枝を閉じる",[s,h("p",prod(neg(A),arr(B,C)))],C,["cases","lambda","fst","snd","apply","absurd"],"対 p の中の関数は片方が Empty、もう片方が C を返します。両方の枝を C に揃えましょう。","p の2つ目は B を C に変えます。左の枝で得られる A は、p の1つ目を使うと Empty に変わります。そこから C を作るには何が使えるでしょうか。")
@@ -268,7 +268,7 @@
       lesson(96,"peano-one-plus-one","1 + 1 = 2",additionAxioms,eq(add(one,one),two,Nat),["apply","rewrite","zero","succ","add"],
         "1 は S 0、2 は S 1 です。この課題では、ペアノ算術の加法の公理 addZero と addSucc を使って、足し算を等号で書き換えます。",
         "1 + 1 は 1 + S 0 なので、addSucc を 1 と 0 に使えます。得られた等式の右辺 S (1 + 0) の中で、addZero を使えるのはどの部分でしょうか。",
-        axiomaticAddition)
+        {theory:axiomaticAddition})
     ]},
     {name:"自然数の帰納法を使う",summary:"0 で成り立つことと、n で成り立てばその次でも成り立つことを示し、すべての自然数について証明します。",meaning:"P 0 と、任意の n について P n から P (Nat.succ n) を導く証明があれば、帰納法が使えます。",lessons:[
       lesson(64,"induction","すべての自然数で示す",inductionData(),every("n",Nat,P),["induction"],"0 で P が成り立つ証拠が「基底」の base です。n での証拠から次の数 S n での証拠を作るのが「帰納段階」の step です。「帰納法」の二つの欄にそれぞれを置くと、すべての自然数について P が示せます。","base は P 0 の証拠です。step は、どの n についても P n の証拠から P (S n) の証拠を作れます。この二つが帰納法に必要な条件です。"),
@@ -284,7 +284,7 @@
         every("n",Nat,n=>eq(add(zero,n),n,Nat)),["induction","lambda","apply","rewrite","zero"],
         "どの自然数 n でも 0 + n = n になることを示しましょう。addZero が教えてくれるのは、右に 0 を足したときの等式です。",
         "基底は 0 + 0 = 0 です。帰納段階で addSucc を使うと、右辺に S (0 + n) が現れます。その中で帰納法の仮定を使えるのはどこでしょうか。",
-        axiomaticAddition)
+        {theory:axiomaticAddition})
     ]},
     {name:"帰納法で対を引き継ぐ",summary:"次の段階で必要になる二つの証拠を、対にまとめて引き継ぎます。",meaning:"帰納法の仮定を二つの命題の論理積にすると、帰納段階で両方の証拠を使えます。",lessons:[
       lesson(65,"paired-induction","二つの性質を一緒に引き継ぐ",[h("p",P(zero)),h("q",Q(zero)),h("f",stepFor(P)),h("g",stepFor(Q))],every("n",Nat,n=>prod(P(n),Q(n))),["induction","lambda","apply","pair","fst","snd"],"帰納法の仮定として対を受け取り、次の自然数でも両方の性質を示しましょう。","基底は p と q の対です。帰納段階では n と仮定の対を順に受け取り、それぞれの成分を f と g で進めます。"),
@@ -307,7 +307,7 @@
       ],every("n",Nat,n=>arr(eq(add(ca,n),add(cb,n),Nat),eq(ca,cb,Nat))),["induction","lambda","apply","rewrite","add"],
         "a と b に同じ数 n を足して等しくなるなら、a = b であることを示しましょう。succInj は S x = S y の証拠から x = y の証拠を返します。",
         "基底では、受け取った等式の両辺に addZero が使えます。帰納段階では、両辺を addSucc で書き換えてから succInj を使うと、一つ前の段階の等式が得られます。",
-        axiomaticAddition),
+        {theory:axiomaticAddition}),
       lesson(94,"induct-dependent-witness","各段階で新しい個体を選ぶ",
         [h("seed",some("x",D,x=>relation(zero,x))),h("step",every("n",Nat,n=>every("x",D,x=>arr(relation(n,x),some("y",D,y=>relation(succ(n),y))))))],
         every("n",Nat,n=>some("x",D,x=>relation(n,x))),["induction","lambda","openWitness","apply"],

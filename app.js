@@ -643,7 +643,7 @@ function enter(remember=true){
  $("nextLesson").textContent=next===undefined?"課題一覧へ":partOf(chapterOf(next))!==part?"次の部へ":chapterOf(next)===chapter?"次の課題へ":"次の章へ";
  $("chapterName").textContent="第"+(chapters.indexOf(chapter)+1)+"章 "+chapter.name;
  $("levelNo").textContent="課題 "+(chapter.lessons.indexOf(level)+1)+" / "+chapter.lessons.length;
- $("logicalGoal").replaceChildren(formula(sequent(puzzles[level],true)));$("correspondence").textContent=chapter.meaning;$("reading").open=false;
+ $("logicalGoal").replaceChildren(formula(sequent(puzzles[level],true)));$("correspondence").textContent=puzzles[level].meaning??chapter.meaning;$("reading").open=false;
  $("levelName").textContent=puzzles[level].name;$("theorem").replaceChildren(formula(sequent(puzzles[level])));$("brief").textContent=puzzles[level].brief;
  $("extraTools").open=false;render();
  if(remember)progress.visit(puzzles[level].id).then(updateSaveNotice);
