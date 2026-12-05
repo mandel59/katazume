@@ -71,6 +71,25 @@ test("the guide lets you build and fill a pair on the same page",async t=>{
   await picker.selectOption("3");
   const guide=page.locator(".guide-page"),tool=guide.locator(".guide-source.pair");
   const holes=guide.locator(".guide-target"),values=guide.locator(".guide-source.given");
+  async function checkLayout(){
+    for(const width of [320,390,1280]){
+      await page.setViewportSize({width,height:800});
+      const layout=await guide.locator(".guide-board").evaluate(board=>{
+        const work=board.querySelector(".work"),surface=work.querySelector(".surface");
+        const panel=work.getBoundingClientRect(),background=surface.getBoundingClientRect();
+        const term=surface.querySelector(".guide-field").firstElementChild.getBoundingClientRect();
+        const tool=board.querySelector(".guide-source.pair").getBoundingClientRect();
+        const variables=[...board.querySelectorAll(".guide-source.given")];
+        return {
+          variablesAbove: variables.every(v=>v.getBoundingClientRect().bottom<=tool.top),
+          fillsPanel: Math.abs(panel.bottom-work.clientTop-background.bottom)<1,
+          centered: Math.abs((background.right-term.right)-(term.left-background.left))<1,
+          fits: term.left>=background.left && term.right<=background.right && term.bottom<=background.bottom
+        };
+      });
+      assert.deepEqual(layout,{variablesAbove:true,fillsPanel:true,centered:true,fits:true});
+    }
+  }
   async function sourceStates(){
     return guide.locator(".guide-source").evaluateAll(controls=>controls.map(control=>({
       enabled:!control.disabled,
@@ -82,7 +101,7 @@ test("the guide lets you build and fill a pair on the same page",async t=>{
   async function checkSources(...enabled){
     assert.deepEqual(await sourceStates(),enabled.map(on=>({enabled:on,draggable:on,visible:true,gray:!on})));
   }
-  await checkSources(true,false,false);
+  await checkSources(false,false,true);
   const positions=()=>guide.locator(".guide-source").evaluateAll(controls=>{
     const library=controls[0].closest(".library").getBoundingClientRect();
     return controls.map(control=>{
@@ -90,9 +109,11 @@ test("the guide lets you build and fill a pair on the same page",async t=>{
       return [rect.x-library.x,rect.y-library.y];
     });
   });
+  await checkLayout();
   const initialPositions=await positions();
   await tool.dragTo(holes.first());
-  await checkSources(false,true,true);
+  await checkSources(true,true,false);
+  await checkLayout();
   assert.deepEqual(await positions(),initialPositions);
   assert.equal(await holes.count(),2);
   assert.equal(await guide.locator(".guide-complete").count(),0);
@@ -100,7 +121,7 @@ test("the guide lets you build and fill a pair on the same page",async t=>{
   await values.last().click();
   assert.equal(await holes.count(),2);
   await values.last().dragTo(holes.last());
-  await checkSources(false,true,false);
+  await checkSources(true,false,false);
   await page.locator(".guide-nav > .primary").click();
   await page.locator(".guide-prev").click();
   assert.equal(await holes.count(),1);
@@ -109,10 +130,11 @@ test("the guide lets you build and fill a pair on the same page",async t=>{
   await guide.locator(".guide-complete").waitFor();
   assert.deepEqual(await guide.locator(".guide-field .reference-badge").allTextContents(),["a","b"]);
   assert.equal(await picker.inputValue(),"3");
+  await checkLayout();
   await checkSources(false,false,false);
   await guide.locator(".guide-reset").click();
   assert.equal(await holes.count(),1);
-  await checkSources(true,false,false);
+  await checkSources(false,false,true);
   await holes.first().click();
   await tool.click();
   assert.equal(await holes.count(),2);

@@ -207,13 +207,13 @@
 
     const library = document.createDocumentFragment();
     const pairTool = pairLesson ? source(toolButton("pair"), {label:labels.pair, type:lesson.type}) : null;
-    if (pairTool) library.append(pairTool, make("h2", "", "変数"));
     for (const piece of lesson.assumptions) {
       const control = sourceView(make("button"), piece.label, piece.type, "given");
       control.setAttribute("aria-label", "変数 " + piece.label + "、型 " + show(piece.type));
       library.append(source(control, piece));
     }
-    const board = boardExample(pairTool ? "ツール" : "変数", library, document.createDocumentFragment(), lesson.type);
+    if (pairTool) library.append(make("h2", "", "ツール"), pairTool);
+    const board = boardExample("変数", library, document.createDocumentFragment(), lesson.type);
     const field = board.querySelector(".guide-field");
     box.append(board, feedback, reset);
     start();
