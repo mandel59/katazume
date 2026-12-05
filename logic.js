@@ -108,11 +108,16 @@
       lesson(32,"reassociate-sum","三つの行き先を組み替える",[h("s",sum(plus,C))],sum(A,sum(B,C)),["cases","lambda","inl","inr"],"二重のタグが表す A、B、C の行き先を保ったまま、直和の括り方を変えましょう。","外側が左なら、中身はまだ A ⊕ B です。もう一度場合分けし、B と C はどちらも結果の右側に入れます。"),
       lesson(33,"function-from-branches","タグに応じて関数を返す",[s],arr(C,sum(prod(A,C),prod(B,C))),["cases","lambda","pair","inl","inr"],"s のタグで場合分けし、中の値と、あとから受け取る C の値を対にしましょう。","左タグなら A、右タグなら B の値が使えます。そこで C を受け取る関数を作ると、その本体では二つの値を一緒に使えます。")
     ]},
-    {name:"否定を組み立てる",summary:"空型を返す関数を組み、直和の否定を成分ごとの否定に分け、最後に二重否定を導入します。",meaning:"¬A は A → Empty に対応します。否定を示すときは、A の証拠を受け取って矛盾へ導く関数を作ります。",lessons:[
+    {name:"否定を組み立てる",summary:"空型を返す関数で否定を表します。直和の否定と、その左右の型の否定を組み替えます。",meaning:"¬A は A → Empty に対応します。否定を示すときは、A の証拠を受け取って矛盾へ導く関数を作ります。",lessons:[
       lesson(25,"compose-negation","空型まで関数をつなぐ",[f,nb],neg(A),["lambda","apply"],"f : A → B と m : B → Empty を使って、A → Empty の関数を作りましょう。","A を受け取る関数の中で f を使い、得た B に m を適用します。"),
       lesson(27,"negate-sum","直和から空型への関数",[na,nb],neg(plus),["lambda","cases"],"どちらのタグを受け取っても Empty を返す関数を作りましょう。","A ⊕ B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも Empty を返します。"),
-      lesson(36,"split-negation","直和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"直和から Empty を返す一つの関数を、左右それぞれから Empty を返す二つの関数に変えましょう。","各関数の引数にタグをつけると n が使えます。二つの関数を対にします。"),
-      lesson(24,"introduce-double-negation","関数を引数に取る",[a],neg(neg(A)),["lambda","apply"],"a を使って、型 A → Empty の関数を受け取り Empty を返す関数を作りましょう。","引数は A → Empty の関数です。その関数に何を渡せば、目標の Empty が得られるでしょうか。")
+      lesson(36,"split-negation","直和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"直和から Empty を返す一つの関数を、左右それぞれから Empty を返す二つの関数に変えましょう。","各関数の引数にタグをつけると n が使えます。二つの関数を対にします。")
+    ]},
+    {name:"二重否定を使う",summary:"否定を仮定して矛盾を導くことで、二重否定を示します。",meaning:"¬¬A は「A の否定を仮定すると矛盾する」という意味です。最初の課題では、手元の A の証拠を使ってこの矛盾を導きます。",lessons:[
+      lesson(24,"introduce-double-negation","A の証拠から二重否定を示す",[a],neg(neg(A)),["lambda","apply"],"A の否定は A → Empty、A の二重否定は (A → Empty) → Empty です。A の否定を引数に取り、手元の a を渡して Empty を示しましょう。","引数は A → Empty の関数です。その関数に何を渡せば、目標の Empty が得られるでしょうか。"),
+      lesson(37,"triple-negation","三重否定から否定を示す",[h("t",neg(neg(neg(A))))],neg(A),["lambda","apply"],"目標は A の否定です。A の値を仮定すると、前の課題と同じ方法で A の二重否定を作れます。それを t に渡して矛盾を導きましょう。","t が求めるのは (A → Empty) → Empty です。その関数の引数に、外側で受け取った A を渡します。"),
+      lesson(38,"map-double-negation","A の二重否定から B の二重否定へ",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"B の否定を仮定しましょう。f : A → B を使うと A の否定が作れます。それを u に渡して Empty を示しましょう。","外側で B → Empty を受け取ります。これと f をつないで A → Empty を作れば、u に渡せます。"),
+      lesson(39,"double-negated-excluded-middle","排中律の二重否定を示す",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"「A または A の否定が成り立つ」という命題を排中律と呼びます。今回はその二重否定が目標です。A ⊕ (A → Empty) の否定を仮定して、Empty を示しましょう。","引数の関数に右タグで作った値を渡します。その中の A → Empty を作るには、同じ関数に今度は左タグで作った値を渡します。")
     ]},
     {name:"命題の判定で場合分けする",summary:"左タグには A の証拠、右タグには A を否定する証拠が入ります。どちらのタグが付いているかで場合分けします。",meaning:"判定は A ∨ ¬A の証拠です。判定できる命題 A には二重否定除去が使え、二つの判定から関数型の判定も作れます。",lessons:[
       lesson(100,"decide-from-proof","A の証拠にタグを付ける",[a],decision(A),["inl","inr"],
@@ -122,15 +127,12 @@
       lesson(41,"decide-negated-product","対が作れない理由を選ぶ",[h("n",neg(both)),h("d",decision(A))],sum(neg(A),neg(B)),["cases","lambda","apply","pair","inl","inr"],"A × B からは Empty が得られます。A と B のどちらから Empty を作れるか、タグを付けて返しましょう。","d が左タグなら A の値が使えます。B を受け取る関数を作れば、その二つの値を対にして n に渡せます。右タグなら A → Empty がすでにあります。"),
       lesson(42,"decide-implication","関数を作れるか判定する",[h("d",decision(A)),h("e",decision(B))],decision(arr(A,B)),["cases","lambda","apply","absurd","inl","inr"],"A と B の判定から、A → B の判定を組み立てましょう。","d が右タグなら A → Empty が使えるので、A から Empty を経由して B を返せます。d が左タグで e が右タグなら、A の値と B → Empty が使えます。そこで仮に A → B を受け取ると何ができるでしょうか。")
     ]},
-    {name:"継続を渡す",summary:"A を受け取った後の処理を A → R として先に作り、(A → R) → R の関数に渡します。",meaning:"R が空型なら (A → R) → R は二重否定です。継続を渡す操作を試した後、三重否定をほどき、最後に排中律の二重否定を示します。",lessons:[
+    {name:"継続を渡す",summary:"A を受け取った後の処理を A → R として先に作り、(A → R) → R の関数に渡します。",meaning:"A → R は、A の証拠から結果 R を導く方法です。(A → R) → R の関数にその方法を渡すと、R の証拠が得られます。",lessons:[
       lesson(101,"pass-continuation","用意された継続を渡す",[h("run",cont(A)),h("k",arr(A,R))],R,["apply"],
         "A の値を受け取ったら、その値を使って結果 R を作る。その「続きを受け持つ関数」が継続です。ここでは k : A → R が継続です。「適用」で k を run に渡しましょう。",
         "run の引数の型は A → R です。「関数」には run、「引数」には k が入ります。"),
-      lesson(37,"triple-negation","三重の関数をほどく",[h("t",neg(neg(neg(A))))],neg(A),["lambda","apply"],"A を受け取ったら、t に渡す関数をその場で組み立てましょう。","t が求めるのは (A → Empty) → Empty です。その関数の引数に、外側で受け取った A を渡します。"),
-      lesson(38,"map-double-negation","二重の関数越しに写す",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"f を使って、(A → Empty) → Empty から (B → Empty) → Empty を作りましょう。","外側で B → Empty を受け取ります。これと f をつないで A → Empty を作れば、u に渡せます。"),
-      lesson(44,"flatten-continuation","二段の受け渡しを一段にする",[h("u",cont(cont(A)))],cont(A),["lambda","apply"],"A → R を受け取ったら、u に処理を渡して R を返しましょう。","u に渡す関数には (A → R) → R が届きます。そこで、外側で受け取った A → R が使えます。"),
-      lesson(45,"pair-continuations","別々に届く二つの値を対にする",[h("u",cont(A)),h("v",cont(B))],cont(both),["lambda","apply","pair"],"A と B を受け取る処理を組み合わせ、対を待っている関数に渡しましょう。","u に渡す関数の中で v を使うと、さらに内側の関数では A と B の両方が見えます。"),
-      lesson(39,"double-negated-excluded-middle","二つの入口で同じ関数を使う",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"A ⊕ (A → Empty) を受け取ると Empty を返す関数から、型 Empty の式を作りましょう。","引数の関数に右タグで作った値を渡します。その中の A → Empty を作るには、同じ関数に今度は左タグで作った値を渡します。")
+      lesson(44,"flatten-continuation","二段の受け渡しを一段にする",[h("u",cont(cont(A)))],cont(A),["lambda","apply"],"A → R を受け取ったら、u に処理を渡して R を返しましょう。","u に渡す関数の引数は (A → R) → R 型です。そこで、外側で受け取った A → R が使えます。"),
+      lesson(45,"pair-continuations","二つの継続を使って対を作る",[h("u",cont(A)),h("v",cont(B))],cont(both),["lambda","apply","pair"],"A と B を受け取る処理を組み合わせ、できた対を継続に渡しましょう。","u に渡す関数の中で v を使うと、さらに内側の関数では A と B の両方が見えます。")
     ]},
     {name:"発展：仮定の使い道を組み立てる",summary:"直和のタグで場合分けし、否定の仮定を使い、値を選ぶための関数を組み立てます。",meaning:"同じ仮定は複数の場所で使えます。仮定した関数を、別の関数の本体でも利用できます。",lessons:[
       lesson(84,"resolve-tagged-alternatives","二つの直和から候補を絞る",
