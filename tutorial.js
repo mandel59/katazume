@@ -108,10 +108,10 @@
     feedback.setAttribute("role", "status");
     const reset = button("guide-reset", "もう一度試す", () => {
       start();
-      sources.keys().next().value.focus();
+      board.querySelector(".guide-source:enabled").focus();
     });
     const sources = new Map(), targets = new Map();
-    let selected = null, pairTool = null, board;
+    let selected = null;
     const gestures = placementGestures(box, {
       describe: source => sources.get(source).label,
       place,
@@ -136,35 +136,23 @@
       gestures.source(control, control);
       return control;
     }
-    function showBoard(fillPair) {
-      sources.clear();
-      targets.clear();
-      pairTool = null;
-      const library = document.createDocumentFragment();
-      if (pairLesson && !fillPair) {
-        pairTool = source(toolButton("pair"), {label:labels.pair, type:lesson.type});
-        library.append(pairTool);
-      } else {
-        for (const piece of lesson.assumptions) {
-          const control = sourceView(make("button"), piece.label, piece.type, "given");
-          control.setAttribute("aria-label", "変数 " + piece.label + "、型 " + show(piece.type));
-          library.append(source(control, piece));
-        }
+    function updateSources() {
+      const remainingTypes = new Set(targets.values());
+      for (const [control, piece] of sources) {
+        control.disabled = !remainingTypes.has(piece.type);
+        control.draggable = !control.disabled;
+        if (control.disabled) control.removeAttribute("aria-pressed");
+        else control.setAttribute("aria-pressed", "false");
       }
-      const field = fillPair
-        ? frame("pair", lesson.type, target(ops.pair.ins[0], lesson.type.a), target(ops.pair.ins[1], lesson.type.b))
-        : target("編集領域", lesson.type);
-      const next = boardExample(pairTool ? "ツール" : "変数", library, field, lesson.type);
-      if (board) board.replaceWith(next);
-      else feedback.before(next);
-      board = next;
     }
     function prompt() {
-      return pairTool ? "「対」を編集領域の空欄に置きましょう。" : "変数と空欄を一つずつ選びます。";
+      return pairTool && !pairTool.disabled ? "「対」を編集領域の空欄に置きましょう。" : "変数と空欄を一つずつ選びます。";
     }
     function start() {
       selected = null;
-      showBoard(false);
+      targets.clear();
+      field.replaceChildren(target("編集領域", lesson.type));
+      updateSources();
       box.classList.remove("guide-complete");
       reset.hidden = true;
       feedback.textContent = prompt();
@@ -183,7 +171,7 @@
       }
       select(selected === item ? null : item);
       feedback.textContent = !selected ? prompt() : isSource
-        ? "置き先の空欄を選びます。" : "ここに置く" + (pairTool ? "ツール" : "変数") + "を選びます。";
+        ? "置き先の空欄を選びます。" : "ここに置く" + (pairTool && !pairTool.disabled ? "ツール" : "変数") + "を選びます。";
     }
     function place(control, hole) {
       const {label, type} = sources.get(control);
@@ -196,29 +184,38 @@
       const moveFocus = box.contains(document.activeElement);
       reset.hidden = false;
       if (control === pairTool) {
-        showBoard(true);
+        targets.delete(hole);
+        hole.replaceWith(frame("pair", type, target(ops.pair.ins[0], type.a), target(ops.pair.ins[1], type.b)));
+        updateSources();
         feedback.textContent = "対の枠を置きました。1つ目に a を、2つ目に b を置きましょう。";
-        if (moveFocus) sources.keys().next().value.focus({preventScroll:true});
+        if (moveFocus) board.querySelector(".guide-source:enabled").focus({preventScroll:true});
         return;
       }
       hole.replaceWith(reference(label, type));
       targets.delete(hole);
+      updateSources();
       if (targets.size) {
         feedback.textContent = label + " を置きました。もう一方の空欄も埋めましょう。";
         if (moveFocus && document.activeElement !== control) targets.keys().next().value.focus({preventScroll:true});
         return;
       }
       box.classList.add("guide-complete");
-      for (const source of sources.keys()) {
-        source.disabled = true;
-        source.removeAttribute("aria-pressed");
-      }
       feedback.textContent = pairLesson ? "証明が完成しました。対 ⟨a, b⟩ の型は A × B です。"
         : "証明が完成しました。a の型は目標と同じ A です。";
       if (moveFocus) reset.focus({preventScroll:true});
     }
 
-    box.append(feedback, reset);
+    const library = document.createDocumentFragment();
+    const pairTool = pairLesson ? source(toolButton("pair"), {label:labels.pair, type:lesson.type}) : null;
+    if (pairTool) library.append(pairTool, make("h2", "", "変数"));
+    for (const piece of lesson.assumptions) {
+      const control = sourceView(make("button"), piece.label, piece.type, "given");
+      control.setAttribute("aria-label", "変数 " + piece.label + "、型 " + show(piece.type));
+      library.append(source(control, piece));
+    }
+    const board = boardExample(pairTool ? "ツール" : "変数", library, document.createDocumentFragment(), lesson.type);
+    const field = board.querySelector(".guide-field");
+    box.append(board, feedback, reset);
     start();
     return box;
   }

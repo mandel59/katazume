@@ -215,7 +215,7 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 }
 .guide-diagram .grip,.guide-diagram span:is(.value-source,.hole){cursor:default}
 .guide-source{user-select:none;-webkit-touch-callout:none}
-.guide-complete button:disabled{opacity:1;cursor:default}
+.guide-source:disabled{filter:grayscale(1);opacity:.6;cursor:default}
 .guide-feedback{font-size:14px;line-height:1.5;text-align:center}
 .guide-complete .guide-feedback{color:#276446}
 .guide-reset,.guide-prev{border:1px solid #c8c0d4;border-radius:8px;padding:8px 14px;background:white;font-size:14px;min-height:44px}
