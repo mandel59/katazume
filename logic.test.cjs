@@ -171,6 +171,19 @@ test("moving a value out of its scope or a frame into itself is atomic",()=>{
   E.place(g,{id:p},bench(fn),2);assert.equal(E.root(g,fn),null);
   assert.equal(E.tray(g,fn)[0].id,p);
 });
+test("damaged and future boards reopen at the starter while valid boards retain their edits",()=>{
+  const cycle={id:"loop",op:"fst",inputs:["loop"],scope:null};
+  for(const saved of [{},{...E.blank(),version:4},{...E.blank(),root:"absent"},
+    {...E.blank(),nodes:[cycle]},{...E.blank(),nodes:[{...cycle,scope:"loop"}]}]){
+    let recovered=false;
+    assert.deepEqual(E.openBoard(saved,1,()=>{recovered=true;}),E.starter(1));
+    assert.ok(recovered);
+  }
+  const g=E.starter(1);
+  assert.deepEqual(E.openBoard(g,1,()=>assert.fail("valid save")),g);
+  assert.equal(Kata.puzzlesById.size,Kata.lessonOrder.length);
+  assert.equal(Kata.puzzlesById.get("identity"),puzzles[1]);
+});
 test("retired inputs reopen as holes and bound arguments keep their identity",()=>{
   for(const version of [1,2,3]){
     const saved={version,serial:5,root:"fn",view:"fn",viewExplicit:true,nodes:[
@@ -671,7 +684,7 @@ test("printing a binder respects existing primes and genuine repeated indices",(
   assert.equal(Kata.show(withArgs(p.param,p.param)),"(x : D) → R x x");
 });
 test("a dependent pair handler can receive its signature from a later argument",()=>{
-  const p=puzzles.find(p=>p?.id==="chain-dependent-choices");
+  const p=Kata.puzzlesById.get("chain-dependent-choices");
   const check=body=>{
     const handler=["lambda","z",body];
     const use=["lambda","x",["witness","y",["openWitness","x",handler]]];

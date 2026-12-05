@@ -299,7 +299,7 @@
       title: "Unit と Empty を読む",
       text: "Unit は、値が ⋆ の一つだけある型です。ツールの「単位値」を置くと、この値が得られます。",
       draw: () => diagram(across(labeled("Unit の値", shapeShell({op:"unit"}, "⊤", make("span", "grip")).box), labeled("Empty の値", make("span", "guide-empty", "値はありません")))),
-      note: "Empty は値を持たない型です。課題で e : Empty が与えられたときは、「空型の除去」の枠に e を置くと、目標の型の式が得られます。"
+      note: "Empty は値を持たない型です。課題で z : Empty が与えられたときは、「空型の除去」の枠に z を置くと、目標の型の式が得られます。"
     }
   ];
 

@@ -88,8 +88,12 @@ const S=Shapes,R=Rooms;
 let storage;
 try{storage=window.localStorage;}catch{}
 let progress;
+let recoveredBoard=false;
 function openBoard(i){
- const id=puzzles[i].id,g=S.openBoard(progress.board(id),i);
+ recoveredBoard=false;
+ const id=puzzles[i].id;
+ const g=S.openBoard(progress.board(id),i,()=>{recoveredBoard=true;});
+ if(recoveredBoard)return g;
  const location=progress.location(id);
  if(location){
    g.view=S.get(g,location.view)?.op==="lambda"?location.view:null;
@@ -111,7 +115,7 @@ const glyphs={...Object.fromEntries(Object.entries(ops).map(([key,op])=>[key,op.
 function updateSaveNotice(){
  const conflict=progress.conflict;
  $("saveNotice").hidden=!conflict&&!progress.failed;
- const lesson=conflict&&puzzles.find(p=>p?.id===conflict);
+ const lesson=conflict&&Kata.puzzlesById.get(conflict);
  $("saveMessage").textContent=lesson?"「"+lesson.name+"」を別のタブでも編集しています。このタブの盤面は未保存です。":
    progress.failed?"進捗を保存できません。タブを閉じると未保存の編集は失われます。":"";
  $("saveAction").textContent=conflict?"盤面を選ぶ":"再試行";
@@ -123,7 +127,7 @@ $("saveAction").onclick=()=>{
    else progress.retry().then(updateSaveNotice);
    return;
  }
- const lesson=puzzles.find(p=>p?.id===id);
+ const lesson=Kata.puzzlesById.get(id);
  const list=modal("保存する盤面を選ぶ");
  list.append(make("p","",lesson.name+"を複数のタブで編集しました。どちらの盤面を残しますか。"));
  async function choose(keepDraft){
@@ -150,6 +154,7 @@ function record(before){history.push(before);if(history.length>100)history.shift
 function edit(work,message){
  const before=JSON.stringify(graph);
  try{work();}catch(e){graph=JSON.parse(before);status(e.message,"error");return;}
+ recoveredBoard=false;
  record(before);source=null;destination=null;render();save();
  if(message)status(message);
 }
@@ -169,6 +174,7 @@ function status(message,kind=""){
  const s=$("status");s.className=kind;s.replaceChildren(make("span","status-dot"),make("span","",message));
 }
 function verdict(){
+ if(recoveredBoard)return status("保存された盤面を読み込めなかったため、この課題を初期配置で開きました。","error");
  if(!graph.root)return status("編集領域に置いた図形が証明になります。");
  if(assessment.ok)return status("証明が完成しました。","success");
  if(assessment.error)return status(assessment.error,"error");
@@ -684,7 +690,13 @@ $("boardOptions").onclick=()=>{
 document.addEventListener("keydown",e=>{
  if($("modal").open)return;
  if(e.key==="Escape")clearPick();
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();if(e.shiftKey)restore(future,history);else restore(history,future);}
+ const key=e.key.toLowerCase();
+ if(e.altKey||!(e.ctrlKey||e.metaKey))return;
+ if(key==="z"||(e.ctrlKey&&!e.shiftKey&&key==="y")){
+   e.preventDefault();
+   if(key==="y"||e.shiftKey)restore(future,history);
+   else restore(history,future);
+ }
 });
 function enter(remember=true){
  const chapter=chapterOf(level),part=partOf(chapter);

@@ -316,6 +316,8 @@
   ]}];
   const chapters=parts.flatMap(part=>part.chapters);
   const lessonOrder=chapters.flatMap(ch=>ch.lessons);
+  // Historical lesson numbers include retired slots. Use this map for ID lookups.
+  const puzzlesById=new Map(lessonOrder.map(index=>[puzzles[index].id,puzzles[index]]));
   function sequent(p,logical=false){
     const left=p.assumptions.map(h=>logical&&h.type!==D&&h.type!==Nat?show(h.type,0,true):h.label+" : "+show(h.type,0,logical)).join(", ");
     return (left?left+" ":"")+"⊢ "+show(p.type,0,logical);
@@ -856,7 +858,7 @@
     result.viewTerm=previewScope?(bodyRange?term.slice(bodyRange.start,bodyRange.end):printTerm(activeBody||["□"]).term):term;
     return result;
   }
-  host.Kata={puzzles,parts,chapters,lessonOrder,sequent,ops,show,inspect};
+  host.Kata={puzzles,puzzlesById,parts,chapters,lessonOrder,sequent,ops,show,inspect};
 })(typeof globalThis==="object"?globalThis:window);
 
 
