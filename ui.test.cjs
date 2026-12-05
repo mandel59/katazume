@@ -64,6 +64,36 @@ test("nested arguments stay below the arguments of enclosing functions",async t=
   await page.getByText("証明が完成しました。",{exact:true}).waitFor();
 });
 
+test("the guide lets you build and fill a pair on the same page",async t=>{
+  const page=await openGame(t);
+  await page.locator("#help").click();
+  const picker=page.locator(".guide-select");
+  await picker.selectOption("3");
+  const guide=page.locator(".guide-page"),tool=guide.locator(".guide-source.pair");
+  const holes=guide.locator(".guide-target"),values=guide.locator(".guide-source.given");
+  await tool.dragTo(holes.first());
+  assert.equal(await holes.count(),2);
+  assert.equal(await guide.locator(".guide-complete").count(),0);
+  await holes.first().click();
+  await values.last().click();
+  assert.equal(await holes.count(),2);
+  await values.last().dragTo(holes.last());
+  await page.locator(".guide-nav > .primary").click();
+  await page.locator(".guide-prev").click();
+  assert.equal(await holes.count(),1);
+  await holes.first().click();
+  await values.first().click();
+  await guide.locator(".guide-complete").waitFor();
+  assert.deepEqual(await guide.locator(".guide-field .reference-badge").allTextContents(),["a","b"]);
+  assert.equal(await picker.inputValue(),"3");
+  await guide.locator(".guide-reset").click();
+  assert.equal(await holes.count(),1);
+  assert.ok(await tool.isEnabled());
+  await holes.first().click();
+  await tool.click();
+  assert.equal(await holes.count(),2);
+});
+
 test("the guide accepts the same mouse placement",async t=>{
   const page=await openGame(t);
   await page.locator("#help").click();
