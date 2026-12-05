@@ -879,6 +879,31 @@ test("chapter membership and logic reading cover the curriculum",()=>{
   assert.equal(Kata.sequent(puzzles[26],true),"A ∧ (B ∨ C) ⊢ A ∧ B ∨ A ∧ C");
 });
 
+test("rewriting one occurrence proves symmetry and successor congruence",()=>{
+  const p=puzzles[61],eq=p.assumptions.find(h=>h.label==="e").type;
+  const [a,b]=eq.args;
+  const s=n=>({tag:"indexed",name:"S",args:[n]});
+  for(const [value,goal,occurrence,context] of [
+    ["a",{...eq,args:[b,a]},1,p.assumptions],
+    [["succ","a"],{...eq,domain:"ℕ",args:[s(a),s(b)]},2,[
+      {label:"a",type:"ℕ"},{label:"b",type:"ℕ"},{label:"e",type:{...eq,domain:"ℕ"}}]]
+  ]){
+    const g=proofTree(["rewrite","e",["refl",value]],context);
+    const node=E.get(g,g.root);
+    const check=()=>inspect(g,goal,null,context);
+    assert.equal(check().ok,false);
+    node.occurrence=occurrence;
+    const proof=check();
+    assert.ok(proof.ok,proof.error);
+    assert.equal(proof.rewriteCounts.get(node.id),2);
+    assert.ok(proof.term.startsWith("subst["+occurrence+"]("));
+    g.serial=0;
+    const copy=E.place(g,{id:node.id,copy:true},bench(null),61);
+    assert.equal(E.get(g,copy).occurrence,occurrence);
+    node.occurrence=3;
+    assert.equal(check().ok,false);
+  }
+});
 test("dependent lambda signatures flow through identity and projection",()=>{
   const p=puzzles[74];
   const check=t=>inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);

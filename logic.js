@@ -433,8 +433,9 @@
         return [operands[0]," + ",operands[1]];
       }
       case "refl":return ["refl(",args[0],")"];
-      case "witness":case "openWitness":case "rewrite":case "induction":
-        return [({witness:"witness",openWitness:"open",rewrite:"subst",induction:"ind"})[n.op]+"(",args[0],", ",args[1],")"];
+      case "rewrite":return [n.occurrence==null?"subst(":"subst["+n.occurrence+"](",args[0],", ",args[1],")"];
+      case "witness":case "openWitness":case "induction":
+        return [({witness:"witness",openWitness:"open",induction:"ind"})[n.op]+"(",args[0],", ",args[1],")"];
       case "unit":return ["⋆"];
       case "given":return [n.given];
       case "variable":return [nodes.get(n.bind)?.label||n.label||"?"];
@@ -479,16 +480,18 @@
     let nextHidden=0;
     const rigid=name=>({tag:"hidden",id:++nextHidden,name});
     const typeArguments=new Map();
-    function instantiate(t,param,value){
+    const rewriteCounts=new Map();
+    function instantiate(t,param,value,select){
+      const replace=child=>instantiate(child,param,value,select);
       t=prune(t);
-      if(sameIndex(t,param))return value;
+      if(sameIndex(t,param))return !select||select()?value:t;
       if(typeof t==="string")return t;
       if(t.tag==="bound"||t.tag==="object")return t;
-      if(t.tag==="indexed")return {...t,args:t.args.map(i=>instantiate(i,param,value))};
-      if(indexedBinder(t))return t.param.id===param.id?t:{...t,domain:instantiate(t.domain,param,value),body:instantiate(t.body,param,value)};
-      if(quantified(t))return t.param.id===param.id?t:{...t,body:instantiate(t.body,param,value)};
+      if(t.tag==="indexed")return {...t,args:t.args.map(replace)};
+      if(indexedBinder(t))return t.param.id===param.id?t:{...t,domain:replace(t.domain),body:replace(t.body)};
+      if(quantified(t))return t.param.id===param.id?t:{...t,body:replace(t.body)};
       if(t.tag==="var"||t.tag==="hidden")return t;
-      return {...t,a:instantiate(t.a,param,value),b:instantiate(t.b,param,value)};
+      return {...t,a:replace(t.a),b:replace(t.b)};
     }
     function occurs(v,t){
       t=prune(t);
@@ -714,7 +717,17 @@
             const e=requireShape(a,"indexed","書き換えには等号の証拠が必要です。");if(!e)return false;
             if(e.name!=="=")throw Error("書き換えには等号の証拠が必要です。");
             if(prune(b).tag==="var")return false;
-            unify(result,instantiate(b,e.args[0],e.args[1]));return true;
+            let count=0;
+            const rewritten=instantiate(b,e.args[0],e.args[1],()=>{
+              count++;
+              return n.occurrence==null||n.occurrence===count;
+            });
+            rewriteCounts.set(id,count);
+            if(n.occurrence!=null&&(!Number.isSafeInteger(n.occurrence)||n.occurrence<1||n.occurrence>count)){
+              throw Error("書き換える箇所を選び直してください。");
+            }
+            unify(result,rewritten);
+            return true;
           };break;
         case "induction":
           wants=[a,b];
@@ -827,7 +840,7 @@
     const proofType=labels.get(graph.root);
     const result={ok:!proofHoles.size&&!proofErrors.length,holes:proofHoles.size,missing:proofHoles,
       problems:proofErrors,error:proofErrors[0]?.message,term,bodyRange,type:proofType?show(proofType):null,
-      labels,ports,params,returns,binderNames,typeArguments};
+      labels,ports,params,returns,binderNames,typeArguments,rewriteCounts};
     if(previewScope!==undefined){
       // Disconnected experiments may use the visible arguments. Give each
       // experiment its own inference context and keep the proof verdict intact.

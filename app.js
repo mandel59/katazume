@@ -537,6 +537,22 @@ function drawShape(id){
    const detail=make("small","type-argument",caption+" ");
    detail.append(typeFormula(typeArg));head.append(detail);
  }
+ if(n.op==="rewrite"){
+   const count=assessment.rewriteCounts.get(id)??0;
+   if(count>1||n.occurrence!=null){
+     const label=make("label","type-argument","書き換える箇所 ");
+     const select=make("select");
+     select.add(new Option("すべて",""));
+     for(let i=1;i<=count;i++)select.add(new Option(i+"番目",String(i)));
+     if(n.occurrence>count)select.add(new Option(n.occurrence+"番目（該当なし）",String(n.occurrence)));
+     select.value=String(n.occurrence??"");
+     select.onchange=()=>edit(()=>{
+       if(select.value)n.occurrence=Number(select.value);
+       else delete n.occurrence;
+     });
+     label.append(select);head.append(label);
+   }
+ }
  markTypeProblem(head,id);
  if(n.op==="lambda"){
    addFunctionBody(box,outline(n.inputs[0],true),button("open-room","本体を編集",()=>go(id)));
@@ -550,7 +566,7 @@ function drawShape(id){
  // The entire silhouette can be picked up, including on a touchscreen.
  dragSource(box,{id});
  box.onclick=e=>{
-   if(e.target.closest("button")||e.target.closest(".expr")!==box)return;
+   if(e.target.closest("button,label,select")||e.target.closest(".expr")!==box)return;
    e.stopPropagation();pickSource({id});
  };
  return box;

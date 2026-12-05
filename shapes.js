@@ -212,6 +212,7 @@
    const extra={};
    if(n.op==="lambda")extra.label=provisionalName(g,level);
    if(n.op==="given")extra.given=n.given;
+   if(n.op==="rewrite"&&n.occurrence!=null)extra.occurrence=n.occurrence;
    if(n.op==="variable")extra.bind=renamed.get(n.bind)||n.bind;
    const copy=create(g,n.op,room,extra);
    if(n.op==="lambda"){
