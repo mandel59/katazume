@@ -176,7 +176,7 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
   .guide-board .library:has(.guide-source + .guide-source)>h2{flex-basis:100%}
 }
 .guide-diagram .grip,.guide-diagram span:is(.value-source,.hole){cursor:default}
-.guide-source{touch-action:none;user-select:none}
+.guide-source{user-select:none;-webkit-touch-callout:none}
 .guide-complete button:disabled{opacity:1;cursor:default}
 .guide-feedback{font-size:14px;line-height:1.5;text-align:center}
 .guide-complete .guide-feedback{color:#276446}

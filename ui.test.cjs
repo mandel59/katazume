@@ -1,0 +1,141 @@
+"use strict";
+const {test,before,after}=require("node:test");
+const assert=require("node:assert/strict");
+const {pathToFileURL}=require("node:url");
+const path=require("node:path");
+const {chromium}=require("playwright");
+
+const url=process.env.KATA_TEST_URL||pathToFileURL(path.join(__dirname,"index.html")).href;
+let browser;
+before(async()=>{
+  browser=await chromium.launch({channel:process.env.KATA_BROWSER_CHANNEL||undefined});
+});
+after(async()=>{await browser?.close();});
+
+async function openGame(t,options={}){
+  const context=await browser.newContext(options);
+  t.after(()=>context.close());
+  const page=await context.newPage();
+  await page.goto(url);
+  await page.locator("#givens button").first().waitFor();
+  return page;
+}
+
+test("place in either order, undo, redo, and drag a piece",async t=>{
+  const page=await openGame(t);
+  const source=page.locator("#givens button").first();
+  const hole=page.locator("#field .hole");
+  const completed=page.getByText("証明が完成しました。",{exact:true});
+  await hole.click();
+  await source.click();
+  await completed.waitFor();
+  await page.keyboard.press("Control+z");
+  await hole.waitFor();
+  await page.keyboard.press("Control+y");
+  await completed.waitFor();
+  await page.locator("#undo").click();
+  await source.click();
+  await hole.click();
+  await completed.waitFor();
+  await page.locator("#undo").click();
+  await source.dragTo(hole);
+  await completed.waitFor();
+});
+
+test("the guide accepts the same mouse placement",async t=>{
+  const page=await openGame(t);
+  await page.locator("#help").click();
+  await page.locator(".guide-select").selectOption("2");
+  await page.locator(".guide-source").dragTo(page.locator(".guide-target"));
+  await page.locator(".guide-complete").waitFor();
+});
+
+async function center(locator){
+  const box=await locator.boundingBox();
+  assert.ok(box);
+  return {x:box.x+box.width/2,y:box.y+box.height/2};
+}
+async function touch(session,type,point){
+  await session.send("Input.dispatchTouchEvent",{type,touchPoints:point?[point]:[]});
+}
+
+test("swiping a piece scrolls the page",async t=>{
+  const page=await openGame(t,{viewport:{width:390,height:540},hasTouch:true,isMobile:true});
+  const session=await page.context().newCDPSession(page);
+  const source=page.locator("#givens button").first();
+  const hole=page.locator("#field .hole");
+  const scroller=page.locator(".page-scroll");
+  const scrollTop=()=>scroller.evaluate(element=>element.scrollTop);
+  await source.evaluate(element=>element.scrollIntoView({block:"center"}));
+  const start=await center(source),initial=await scrollTop();
+  await touch(session,"touchStart",start);
+  for(let i=1;i<=6;i++)await touch(session,"touchMove",{x:start.x,y:start.y-i*12});
+  await touch(session,"touchEnd");
+  await page.waitForFunction(before=>document.querySelector(".page-scroll").scrollTop>before,initial);
+  assert.equal(await page.locator(".swipe-preview").count(),0);
+
+});
+
+test("a long press places a piece in the editing area below it",async t=>{
+  const page=await openGame(t,{viewport:{width:390,height:720},hasTouch:true,isMobile:true});
+  const session=await page.context().newCDPSession(page);
+  const source=page.locator("#givens button").first();
+  const hole=page.locator("#field .hole");
+  await hole.evaluate(element=>element.scrollIntoView({block:"end"}));
+  const from=await center(source),to=await center(hole);
+  assert.ok(from.y>56&&to.y>from.y&&to.y<page.viewportSize().height-56);
+  await touch(session,"touchStart",from);
+  await page.locator(".swipe-preview").waitFor();
+  await touch(session,"touchMove",to);
+  await touch(session,"touchEnd");
+  await page.getByText("証明が完成しました。",{exact:true}).waitFor();
+});
+
+test("a damaged saved lesson opens with a recovery notice and can be solved",async t=>{
+  const page=await openGame(t);
+  await page.evaluate(()=>{
+    localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:"use-variable"}));
+    localStorage.setItem("kata-orbit:4:lesson:use-variable",JSON.stringify({board:{},solved:true}));
+  });
+  await page.reload();
+  await page.getByText(/この課題を初期配置で開きました/).waitFor();
+  await page.locator("#givens button").first().click();
+  await page.locator("#field .hole").click();
+  await page.getByText("証明が完成しました。",{exact:true}).waitFor();
+});
+
+test("an equality frame can select one occurrence and undo the selection",async t=>{
+  const page=await openGame(t);
+  await page.evaluate(()=>{
+    const id="substitute-equality";
+    const board={version:3,serial:4,root:"s1",view:null,nodes:[
+      {id:"s1",op:"rewrite",scope:null,inputs:["s2","s3"]},
+      {id:"s2",op:"given",given:"e",scope:null,inputs:[]},
+      {id:"s3",op:"refl",scope:null,inputs:["s4"]},
+      {id:"s4",op:"given",given:"a",scope:null,inputs:[]}
+    ]};
+    localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:id}));
+    localStorage.setItem("kata-orbit:4:lesson:"+id,JSON.stringify({board,solved:false}));
+  });
+  await page.reload();
+  const selector=page.getByLabel("書き換える箇所");
+  await selector.selectOption("1");
+  assert.equal(await page.locator("#term").innerText(),"subst[1](e, refl(a))");
+  await page.locator("#undo").click();
+  assert.equal(await selector.inputValue(),"");
+});
+
+test("touch placement works inside the guide dialog",async t=>{
+  const page=await openGame(t,{viewport:{width:390,height:760},hasTouch:true,isMobile:true});
+  const session=await page.context().newCDPSession(page);
+  await page.locator("#help").tap();
+  await page.locator(".guide-select").selectOption("2");
+  const source=page.locator(".guide-source"),target=page.locator(".guide-target");
+  await source.scrollIntoViewIfNeeded();
+  await touch(session,"touchStart",await center(source));
+  await page.locator("dialog .swipe-preview").waitFor();
+  await touch(session,"touchMove",await center(target));
+  await touch(session,"touchEnd");
+  await page.locator(".guide-complete").waitFor();
+});
+

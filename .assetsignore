@@ -1,5 +1,6 @@
 # Only ship the files used by the game.
 *
+!/_headers
 !/index.html
 !/style.css
 !/logo.svg
@@ -7,5 +8,6 @@
 !/rooms.js
 !/shapes.js
 !/progress.js
+!/placement.js
 !/app.js
 !/tutorial.js

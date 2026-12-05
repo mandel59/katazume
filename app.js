@@ -246,15 +246,19 @@ function selectForPlacement(s,d){
  source=s;destination=d;syncPick();
  status(s?sourceName(s)+" の置き場所を選んでください。":targetName(d)+" に置く図形を選んでください。");
 }
-function put(s,d,lastPick="target"){
- if((d.copy||d.kind==="trash")&&!s.id)return;
- if(d.kind==="trash"){edit(()=>S.remove(graph,s.id));return;}
- if(s.id&&!s.copy&&!d.copy&&S.containsDestination(graph,s.id,d)){
-   if(lastPick==="source")selectForPlacement(s,null);
-   else selectForPlacement(null,d);
+function put(item,target,lastPick="target"){
+ if((target.copy||target.kind==="trash")&&!item.id)return;
+ if(target.kind==="trash"){
+   edit(()=>S.remove(graph,item.id));
    return;
  }
- edit(()=>S.place(graph,d.copy?{...s,copy:true}:s,d,level));
+ if(item.id&&!item.copy&&!target.copy&&S.containsDestination(graph,item.id,target)){
+   if(lastPick==="source")selectForPlacement(item,null);
+   else selectForPlacement(null,target);
+   return;
+ }
+ const placement=target.copy?{...item,copy:true}:item;
+ edit(()=>S.place(graph,placement,target,level));
 }
 function pickSource(s){
  if(destination){put(s,destination,"source");return;}
@@ -280,128 +284,27 @@ function syncPick(){
    el.classList.toggle("destination",selected);el.setAttribute("aria-pressed",String(selected));
  }
 }
-function startDrag(e,s){
- if(swipe){e.preventDefault();return;}
- e.stopPropagation();dragging={...s};if(s.id&&(e.ctrlKey||e.altKey))dragging.copy=true;
- e.dataTransfer.effectAllowed=dragging.copy||!s.id?"copy":"copyMove";
- e.dataTransfer.setData("text/plain",sourceName(s));syncPick();
-}
-function dragSource(el,s){
- el.draggable=true;
- el.ondragstart=e=>startDrag(e,s);
- el.ondragend=e=>{e.stopPropagation();dragging=null;document.querySelectorAll(".over").forEach(t=>t.classList.remove("over"));syncPick();};
-}
-function sourceButton(el,s){
- el.dataset.source=JSON.stringify(s);el.onclick=e=>{e.stopPropagation();pickSource(s);};dragSource(el,s);return el;
-}
-// Keep native taps until the finger travels far enough to start moving a piece.
-const editor=document.querySelector(".editor"),pageScroll=document.querySelector(".page-scroll");
-const dropDestinations=new WeakMap();
-let swipe=null;
-
-function swipeTarget(x,y){
- for(let el=document.elementFromPoint(x,y);el;el=el.parentElement){
-   const destinationFor=dropDestinations.get(el);
-   if(destinationFor){
-     const d=destinationFor();
-     return (d.copy||d.kind==="trash")&&!swipe.source.id?null:el;
-   }
-   if(el.matches("button,.expr"))break;
- }
- return null;
-}
-function updateSwipeTarget(){
- const target=swipeTarget(swipe.x,swipe.y);
- if(target!==swipe.target){
-   swipe.target?.classList.remove("over");
-   target?.classList.add("over");
-   swipe.target=target;
- }
-}
-function followSwipe(now){
- const bounds=pageScroll.getBoundingClientRect(),edge=Math.min(56,bounds.height/5);
- const y=swipe.y;
- const speed=y<bounds.top+edge?-Math.min(1,(bounds.top+edge-y)/edge):
-   y>bounds.bottom-edge?Math.min(1,(y-bounds.bottom+edge)/edge):0;
- if(speed)pageScroll.scrollTop+=speed*Math.min(32,now-swipe.lastFrame)*0.65;
- swipe.lastFrame=now;
- updateSwipeTarget();
- swipe.frame=requestAnimationFrame(followSwipe);
-}
-function cancelSwipe(){
- if(!swipe)return;
- if(swipe.preview){
-   cancelAnimationFrame(swipe.frame);
-   swipe.target?.classList.remove("over");
-   swipe.preview.remove();
-   dragging=null;
-   syncPick();
- }
- swipe=null;
-}
-editor.addEventListener("touchstart",e=>{
- if(e.touches.length!==1||swipe)return;
- const el=e.target.closest("button,.expr");
- const item=el?.dataset.source?JSON.parse(el.dataset.source):el?.dataset.id?{id:el.dataset.id}:null;
- if(!item)return;
- const finger=e.changedTouches[0];
- swipe={source:item,id:finger.identifier,startX:finger.clientX,startY:finger.clientY};
-},{passive:true});
-document.addEventListener("touchstart",e=>{if(e.touches.length>1)cancelSwipe();},{passive:true});
-editor.addEventListener("touchmove",e=>{
- if(!swipe)return;
- const finger=e.touches[0];
- if(!e.cancelable||e.touches.length!==1||finger.identifier!==swipe.id){cancelSwipe();return;}
- e.preventDefault();
- swipe.x=finger.clientX;swipe.y=finger.clientY;
- if(!swipe.preview){
-   if(Math.hypot(swipe.x-swipe.startX,swipe.y-swipe.startY)<8)return;
-   dragging=swipe.source;syncPick();
-   swipe.preview=make("div","swipe-preview",sourceName(dragging));
-   swipe.preview.setAttribute("aria-hidden","true");document.body.append(swipe.preview);
-   swipe.lastFrame=performance.now();
-   swipe.frame=requestAnimationFrame(followSwipe);
- }
- swipe.preview.style.left=Math.max(4,Math.min(swipe.x-20,innerWidth-swipe.preview.offsetWidth-4))+"px";
- swipe.preview.style.top=Math.max(4,swipe.y-swipe.preview.offsetHeight-18)+"px";
- updateSwipeTarget();
-},{passive:false});
-editor.addEventListener("touchend",e=>{
- if(!swipe)return;
- const finger=Array.from(e.changedTouches).find(t=>t.identifier===swipe.id);
- if(!finger)return;
- const item=swipe.source;
- let drop;
- if(swipe.preview){
-   e.preventDefault();
-   const target=swipeTarget(finger.clientX,finger.clientY);
-   if(target)drop=dropDestinations.get(target)();
- }
- cancelSwipe();
- if(drop)put(item,drop);
-},{passive:false});
-editor.addEventListener("touchcancel",cancelSwipe);
-window.addEventListener("blur",cancelSwipe);
-function dropEvents(el,getDestination){
- dropDestinations.set(el,getDestination);
- el.ondragover=e=>{
-   if(!dragging)return;e.preventDefault();e.stopPropagation();
-   const d=getDestination(),trash=d.kind==="trash";
-   if((trash&&dragging.copy)||((trash||d.copy)&&!dragging.id)){e.dataTransfer.dropEffect="none";return;}
-   e.dataTransfer.dropEffect=d.copy||dragging.copy||!dragging.id?"copy":"move";el.classList.add("over");
- };
- el.ondragleave=e=>{if(!el.contains(e.relatedTarget))el.classList.remove("over");};
- el.ondrop=e=>{
-   e.preventDefault();e.stopPropagation();el.classList.remove("over");
-   if(!dragging)return;
-   const s=dragging,d=getDestination();dragging=null;syncPick();
-   if(d.kind==="trash"&&s.copy)return;
-   put(s,d);
- };
+const editor=document.querySelector(".editor");
+const boardDrag=placementGestures(editor,{
+ describe:sourceName,
+ place:put,
+ scrollArea:()=>document.querySelector(".page-scroll"),
+ prepare:(item,event)=>item.id&&(event.ctrlKey||event.altKey)?{...item,copy:true}:item,
+ effect(item,target){
+   if(target.kind==="trash"&&(item.copy||!item.id)||target.copy&&!item.id)return "none";
+   return target.copy||item.copy||!item.id?"copy":"move";
+ },
+ changed(item){dragging=item;syncPick();}
+});
+function sourceButton(el,item){
+ el.dataset.source=JSON.stringify(item);
+ el.onclick=event=>{event.stopPropagation();pickSource(item);};
+ boardDrag.source(el,item);
+ return el;
 }
 function targetButton(el,d){
  el.dataset.target=JSON.stringify(d);
- el.onclick=e=>{e.stopPropagation();pickTarget(d);};dropEvents(el,()=>d);return el;
+ el.onclick=e=>{e.stopPropagation();pickTarget(d);};boardDrag.target(el,()=>d);return el;
 }
 function slotName(n,i){
  if(n.op==="apply")return i===0?"関数":"引数";
@@ -564,7 +467,7 @@ function drawShape(id){
    const cells=make("div","cells");n.inputs.forEach((_,i)=>cells.append(drawSlot(n,i)));box.append(cells);
  }
  // The entire silhouette can be picked up, including on a touchscreen.
- dragSource(box,{id});
+ boardDrag.source(box,{id});
  box.onclick=e=>{
    if(e.target.closest("button,label,select")||e.target.closest(".expr")!==box)return;
    e.stopPropagation();pickSource({id});
@@ -635,9 +538,7 @@ function renderProofTerm(){
  scratch.hidden=!editingScratch;
  $("scratchTerm").replaceChildren(...(scratch.hidden?[]:[markedTerm(viewTerm)]));
 }
-function render(){
- cancelSwipe();
- const lesson=puzzles[level];
+function assessBoard(lesson){
  const analyze=()=>inspect(graph,lesson.type,room(),lesson.assumptions,lesson.theory);
  assessment=analyze();
  if(S.nameArguments(graph,assessment.params,lesson.assumptions,assessment.binderNames))assessment=analyze();
@@ -645,7 +546,8 @@ function render(){
  for(const problem of [...assessment.problems,...assessment.scratchProblems]){
    if(problem.node&&!nodeProblems.has(problem.node))nodeProblems.set(problem.node,problem);
  }
- $("nextLesson").hidden=!assessment.ok;
+}
+function renderCrumbs(){
  const locations=[null,...R.ancestors(graph,room()).reverse()];
  const crumbs=$("crumbs");crumbs.replaceChildren();
  for(const fn of locations){
@@ -656,22 +558,41 @@ function render(){
    if(id===room())b.setAttribute("aria-current","location");
    crumbs.append(b);
  }
+}
+function renderField(lesson){
  const goalType=room()?assessment.returns.get(room())??null:lesson.type;
  $("localGoal").replaceChildren("作る型　",typeFormula(goalType));
- palette();
- const field=$("field");field.replaceChildren();dropDestinations.delete(field);field.ondragover=null;field.ondrop=null;
+ const field=$("field");
+ field.replaceChildren();
+ boardDrag.removeTarget(field);
  field.classList.toggle("function-body",!!room());
  if(body())field.append(drawShape(body()));
  else{
-   const d={kind:"body",room:room()};
-   field.append(placementHole(d,room()?"関数の本体に図形を置く":"編集領域に図形を置く",goalType));dropEvents(field,()=>d);
+   const destination={kind:"body",room:room()};
+   field.append(placementHole(destination,room()?"関数の本体に図形を置く":"編集領域に図形を置く",goalType));
+   boardDrag.target(field,()=>destination);
  }
+}
+function renderWorkbench(){
  $("importTerm").hidden=S.outerTrays(graph,room()).length===0;
  const parts=S.tray(graph,room()).map(n=>drawShape(n.id));
  const tray={kind:"tray",room:room()};
  $("parts").replaceChildren(...parts,placementHole(tray,"作業台に図形を追加"),copyHole,trashHole);
- renderProofTerm();$("undo").disabled=!history.length;$("redo").disabled=!future.length;
- syncPick();verdict();
+}
+function render(){
+ boardDrag.cancel();
+ const lesson=puzzles[level];
+ assessBoard(lesson);
+ renderCrumbs();
+ palette();
+ renderField(lesson);
+ renderWorkbench();
+ renderProofTerm();
+ $("nextLesson").hidden=!assessment.ok;
+ $("undo").disabled=!history.length;
+ $("redo").disabled=!future.length;
+ syncPick();
+ verdict();
 }
 $("importTerm").onclick=()=>{
  const inside=room(),groups=S.outerTrays(graph,inside);
@@ -691,12 +612,12 @@ $("importTerm").onclick=()=>{
 function benchAction(id,getDestination){
  const el=$(id);
  el.onclick=()=>{if(source?.id)put(source,getDestination());};
- dropEvents(el,getDestination);
+ boardDrag.target(el,getDestination);
  return el;
 }
 const copyHole=benchAction("benchCopy",()=>({kind:"tray",room:room(),copy:true}));
 const trashHole=benchAction("trash",()=>({kind:"trash"}));
-dropEvents(document.querySelector(".bench"),()=>({kind:"tray",room:room()}));
+boardDrag.target(document.querySelector(".bench"),()=>({kind:"tray",room:room()}));
 $("undo").onclick=()=>restore(history,future);$("redo").onclick=()=>restore(future,history);
 $("boardOptions").onclick=()=>{
  const b=modal("盤面の操作");
