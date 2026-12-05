@@ -124,7 +124,7 @@
     ]},
     {name:"継続を渡す",summary:"A を受け取った後の処理を A → R として先に作り、(A → R) → R の関数に渡します。",meaning:"R が空型なら (A → R) → R は二重否定です。継続を渡す操作を試した後、三重否定をほどき、最後に排中律の二重否定を示します。",lessons:[
       lesson(101,"pass-continuation","用意された継続を渡す",[h("run",cont(A)),h("k",arr(A,R))],R,["apply"],
-        "A の値が届いたら、その値を使って結果 R を作る。その「続きを受け持つ関数」が継続です。ここでは k : A → R が継続です。「適用」で k を run に渡しましょう。",
+        "A の値を受け取ったら、その値を使って結果 R を作る。その「続きを受け持つ関数」が継続です。ここでは k : A → R が継続です。「適用」で k を run に渡しましょう。",
         "run の引数の型は A → R です。「関数」には run、「引数」には k が入ります。"),
       lesson(37,"triple-negation","三重の関数をほどく",[h("t",neg(neg(neg(A))))],neg(A),["lambda","apply"],"A を受け取ったら、t に渡す関数をその場で組み立てましょう。","t が求めるのは (A → Empty) → Empty です。その関数の引数に、外側で受け取った A を渡します。"),
       lesson(38,"map-double-negation","二重の関数越しに写す",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"f を使って、(A → Empty) → Empty から (B → Empty) → Empty を作りましょう。","外側で B → Empty を受け取ります。これと f をつないで A → Empty を作れば、u に渡せます。"),
