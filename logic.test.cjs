@@ -434,6 +434,32 @@ for(const [id,term] of [
     assert.equal(proof.ok,true,proof.error);
   });
 }
+const firstIssue=["apply",["apply","issue","n"],"start"];
+const secondIssue=state=>["apply",["apply","issue",["succ","n"]],state];
+const parityStep=["lambda","n",["lambda","ih",["cases","ih",
+  ["lambda","e",["inr",["apply",["apply","toOdd","n"],"e"]]],
+  ["lambda","o",["inl",["apply",["apply","toEven","n"],"o"]]]
+]]];
+for(const [id,solution,mistake] of [
+  ["chain-fallible-step",["cases","s",["lambda","e",["inl","e"]],"f"],"s"],
+  ["extract-value-with-continuation",["apply",["inst","run"],["lambda","a","a"]],["inst","run"]],
+  ["refute-common-partner",["pair",["lambda","x",["witness","x",["refl","x"]]],
+    ["lambda","s",["openWitness","s",["lambda","y",["lambda","h",["apply","apart",
+      ["rewrite",["apply","h","a"],["apply","h","b"]]]]]]]],
+    ["pair",["lambda","x",["witness","a",["refl","a"]]],"apart"]],
+  ["thread-ticket-state",["pair",["fst",firstIssue],["fst",secondIssue(["snd",firstIssue])]],
+    ["pair",["fst",firstIssue],["fst",secondIssue("start")]]],
+  ["alternate-parity-tags",["induction",["inl","evenZero"],parityStep],
+    ["induction",["inr","evenZero"],parityStep]]
+]){
+  test("chapter proof · "+id,()=>{
+    const p=Kata.puzzlesById.get(id);
+    const check=t=>inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);
+    const proof=check(solution);
+    assert.equal(proof.ok,true,proof.error);
+    assert.equal(check(mistake).ok,false);
+  });
+}
 test("case branch names follow the argument type even on an existing nested proof",()=>{
   const lesson=puzzles[32],term=["cases","s",["lambda","x",["cases","x",
     ["lambda","z",["inl","z"]],["lambda","f",["inr",["inl","f"]]]]],["lambda","y",["inr",["inr","y"]]]];

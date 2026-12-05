@@ -44,6 +44,8 @@
   const zero=individual("nat/zero","0"),succ=x=>indexed("S",x);
   const add=(m,n)=>indexed("add",m,n);
   const one=succ(zero),two=succ(one);
+  const ready=n=>indexed("Ready",n),ticket=n=>indexed("Ticket",n);
+  const even=n=>indexed("Even",n),odd=n=>indexed("Odd",n);
   function dependent(tag,name,domain,build){
     return {...quantify(tag,name,build),domain};
   }
@@ -82,6 +84,9 @@
       lesson(15,"inject-right","直和の右側に入れる",[b],plus,["inr"],"今度は右タグで、型 B の値 b から同じ型 A ⊕ B の値を作りましょう。","b の型は B です。A ⊕ B のどちらのタグが B に対応するでしょうか。"),
       lesson(16,"merge-branches","どちらでも同じ型",[s,h("f",arr(A,C)),h("g",arr(B,C))],C,["cases"],"s に付いているタグで場合分けしましょう。左タグなら中の値は A 型、右タグなら B 型です。どちらのタグでも C の値を返せるようにしましょう。","f は A → C、g は B → C です。「左なら」と「右なら」に、それぞれ入力の型が合う関数を置きましょう。"),
       lesson(17,"fold-same-sum","同じ型の二つの入口",[h("s",sum(A,A))],A,["cases","lambda"],"どちらのタグがついていても、中の値の型は A です。場合分けで取り出しましょう。","「左なら」にも「右なら」にも、受け取った A の値をそのまま返す関数を置けます。"),
+      lesson(106,"chain-fallible-step","成功したときだけ次の処理に進む",[h("s",sum("E",A)),h("f",arr(A,sum("E",B)))],sum("E",B),["cases","lambda","inl"],
+        "左タグにはエラー E、右タグには成功したときの値が入ります。s がエラーなら同じエラーを返し、成功なら中の A の値を f に渡しましょう。",
+        "「左なら」では受け取ったエラーに左タグを付けます。「右なら」には f がそのまま使えます。f の結果にはすでにタグが付いています。"),
       lesson(18,"swap-sum","直和の左右を交換する",[s],sum(B,A),["cases","lambda","inl","inr"],"中の値を保ったまま、左右タグを入れ替えましょう。","s が左タグなら、中の A の値に右タグを付けます。右タグなら、中の B の値に左タグを付けます。")
     ]},
     {name:"単位型と空型",summary:"単位型には値が一つあり、空型には値がありません。最後は、場合分けで Empty が得られたときに空型の除去を使います。",meaning:"空型 Empty は偽 False に対応します。ある場合に矛盾が導けたら、空型の除去でその場合の目標を示せます。",lessons:[
@@ -169,6 +174,9 @@
         "「多相」とは、同じ値をいろいろな型で使えることです。h の型の ∀X は、使うときに X を選べるという意味です。「型を具体化」に h を入れましょう。目標が A → B なので、X は A に決まります。",
         "h はどの型 X を選んでも B を返します。目標の関数が受け取る値の型に合わせるには、X に何を選べばよいでしょうか。"),
       lesson(49,"specialize-result","結果の型を選ぶ",[h("run",runner),f],B,["inst","apply"],"∀X は型 X を選べるという意味です。「型を具体化」で run の結果型を B にして、処理 f を渡しましょう。","run の結果は X で、引数には A → X が必要です。f の型 A → B と見比べると、X に使う型が分かります。"),
+      lesson(107,"extract-value-with-continuation","継続を渡して A の値を取り出す",[h("run",runner)],A,["inst","apply","lambda"],
+        "run は、こちらが選んだ型 X の結果を返します。今回は A そのものが目標です。結果の型を選び、受け取った A の値をそのまま返す継続を渡しましょう。",
+        "X を A にすると run の引数は A → A です。「型を具体化」に run を入れ、「適用」でその関数に継続を渡します。"),
       lesson(50,"specialize-twice","同じ値を二つの型で使う",[h("run",runner),f,h("g",arr(A,C))],prod(B,C),["inst","apply","pair"],"run に異なる処理を渡して、B と C を対にしましょう。","対の両側で run を具体化し、一方には f、もう一方には g を渡します。"),
       lesson(73,"specialize-pair-input","対を入力にする処理を変える",[h("h",all("X",x=>arr(arr(x,C),arr(x,R)))),h("f",arr(both,C))],arr(both,R),["inst","apply"],
         "対を受け取る f を利用して、同じ対から R を返す関数を作りましょう。",
@@ -250,6 +258,11 @@
       lesson(78,"choose-witness-by-tag","タグに合わせて相手を選ぶ",[da,db,h("h",every("x",D,x=>sum(relation(x,ca),relation(x,cb))))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","apply","cases","witness"],
         "各 x について二つの候補 a、b から相手を選び、証拠と組にしましょう。",
         "h に x を渡した結果を場合分けします。タグの中にある証拠の型を見ると、組にする相手が分かります。"),
+      lesson(108,"refute-common-partner","一人ずつの班で反例を作る",[da,db,h("apart",neg(eq(ca,cb)))],
+        prod(every("x",D,x=>some("y",D,y=>eq(y,x))),neg(some("y",D,y=>every("x",D,x=>eq(y,x))))),
+        ["pair","lambda","witness","refl","openWitness","apply","rewrite"],
+        "全員が一人ずつの班にいて、a と b は別人です。同じ班にいる条件は y = x です。「各人に同じ班の相手がいる」と「全員と同じ班の人はいない」の両方を示しましょう。自分を相手に選べます。",
+        "対の左では x 自身を選びます。右では全員と同じ班の人 y がいると仮定します。y = a で y = b を書き換えると、apart に渡せる等式が得られます。"),
       lesson(60,"share-witness","同じ個体をどの入力にも使う",[h("s",some("y",D,y=>every("x",D,x=>relation(x,y))))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","openWitness","witness","apply"],"s に入っている y を使い、どの x に対しても y と R x y の証拠を組にしましょう。","外の関数で x を受け取ります。s を開いて得た関数に x を渡し、s に入っていた個体とその結果で依存対を作ります。")
     ]},
     {name:"発展：個体と証拠をそろえる",summary:"依存対を開いた結果を次の選択に使い、等号や否定の仮定と組み合わせます。",meaning:"存在命題の証拠を使うときは、選ばれた個体と、その個体について分かっていることを一緒に扱います。",lessons:[
@@ -279,6 +292,12 @@
       lesson(83,"advance-from-any-number","任意の数から二歩進める",[h("step",stepFor(P))],every("n",Nat,n=>arr(P(n),P(succ(succ(n))))),["lambda","succ","apply"],
         "出発点 n と P n の証拠を受け取り、二歩先の証拠を作りましょう。",
         "一歩目の出発点は n です。二歩目では、一歩目で得た証拠に合う自然数を step に渡します。"),
+      lesson(109,"thread-ticket-state","次の番号を引き継いで二枚発券する",[
+        h("n",Nat),h("start",ready(constant("n"))),
+        h("issue",every("i",Nat,i=>arr(ready(i),prod(ticket(i),ready(succ(i))))))
+      ],prod(ticket(constant("n")),ticket(succ(constant("n")))),["apply","pair","fst","snd","succ"],
+        "Ready n は次の番号が n の発券機の状態です。issue に番号とその状態を渡すと、発券した切符と次の状態が対で返ります。番号 n と、その次の番号 S n の切符を順にそろえましょう。",
+        "issue に n と start を渡します。対の1つ目が最初の切符です。2枚目を発券するときに必要な Ready (S n) は、同じ対の2つ目にあります。"),
       lesson(96,"peano-one-plus-one","1 + 1 = 2",additionAxioms,eq(add(one,one),two,Nat),["apply","rewrite","zero","succ","add"],
         "1 は S 0、2 は S 1 です。この課題では、ペアノ算術の加法の公理 addZero と addSucc を使って、足し算を等号で書き換えます。",
         "1 + 1 は 1 + S 0 なので、addSucc を 1 と 0 に使えます。得られた等式の右辺 S (1 + 0) の中で、addZero を使えるのはどの部分でしょうか。",
@@ -294,6 +313,12 @@
       lesson(80,"construct-induction-base","出発点の証拠を作る",[h("q",Q(zero)),h("f",arr(Q(zero),P(zero))),h("step",stepFor(P))],every("n",Nat,P),["induction","apply"],
         "Q 0 の証拠から基底を用意して、任意の n について P n を示しましょう。",
         "帰納段階は step で用意できています。基底に必要な P 0 を返す関数が手元にあります。"),
+      lesson(110,"alternate-parity-tags","一歩ごとに偶数・奇数のタグを入れ替える",[
+        h("evenZero",even(zero)),h("toOdd",every("n",Nat,n=>arr(even(n),odd(succ(n))))),
+        h("toEven",every("n",Nat,n=>arr(odd(n),even(succ(n)))))
+      ],every("n",Nat,n=>sum(even(n),odd(n))),["induction","inl","inr","lambda","cases","apply"],
+        "Even n は n が偶数、Odd n は n が奇数である証拠の型です。偶数なら左タグ、奇数なら右タグを付け、どの自然数にもどちらかの証拠があることを示しましょう。",
+        "0 には evenZero で左タグを付けます。n が偶数なら toOdd で次の数の奇数の証拠を作り、右タグを付けます。n が奇数のときはどの関数とタグを使うでしょうか。"),
       lesson(98,"induct-zero-add","左から零を足す",additionAxioms,
         every("n",Nat,n=>eq(add(zero,n),n,Nat)),["induction","lambda","apply","rewrite","zero"],
         "どの自然数 n でも 0 + n = n になることを示しましょう。addZero が教えてくれるのは、右に 0 を足したときの等式です。",
