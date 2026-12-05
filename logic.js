@@ -84,10 +84,10 @@
       lesson(17,"fold-same-sum","同じ型の二つの入口",[h("s",sum(A,A))],A,["cases","lambda"],"どちらのタグがついていても、中の値の型は A です。場合分けで取り出しましょう。","s がどちらのタグでも、中の値は A です。どちらの枝でも、受け取った値をそのまま返せます。"),
       lesson(18,"swap-sum","直和の左右を交換する",[s],sum(B,A),["cases","lambda","inl","inr"],"中の値を保ったまま、左右タグを入れ替えましょう。","左の枝では A の値を右タグに、右の枝では B の値を左タグに入れます。")
     ]},
-    {name:"単位型と空型",summary:"単位値を作り、空型から結果を取り出します。最後は、矛盾に至る枝を空型の除去で閉じます。",meaning:"単位型 Unit は真 True、型 Empty は偽 False に対応します。矛盾を導いた枝では、空型の除去によって他の枝と同じ結論が得られます。",lessons:[
-      lesson(19,"unit","単位値を置く",[],top,["unit"],"単位型 Unit の値は ⋆ ひとつだけです。ツールから「単位値」を選んで置いてみましょう。","Unit の値は ⋆ ひとつだけです。変数がなくても、この値を使えます。"),
+    {name:"単位型と空型",summary:"単位型には値が一つあり、空型には値がありません。最後は、矛盾に至る枝を空型の除去で閉じます。",meaning:"単位型 Unit は真 True、型 Empty は偽 False に対応します。矛盾を導いた枝では、空型の除去によって他の枝と同じ結論が得られます。",lessons:[
+      lesson(19,"unit","単位値を置く",[],top,["unit"],"単位型 Unit の値は ⋆ 一つだけです。空型 Empty には値が一つもありません。今回の目標は Unit です。「単位値」を置きましょう。","Unit の値は ⋆ ひとつだけです。変数がなくても、この値を使えます。"),
       lesson(20,"pair-with-unit","単位値を添える",[a],prod(A,top),["pair","unit"],"a と単位値 ⋆ で、型 A × Unit の対を作りましょう。","対の1つ目に必要な A は a で得られます。2つ目には Unit の値 ⋆ を置けます。"),
-      lesson(21,"eliminate-empty","空の型を使う",[h("z",bottom)],A,["absurd"],"型 Empty の変数 z から、型 A の式を作りましょう。","z の型は Empty です。Empty には値が一つもないので、空型の除去では場合分けの枝を用意せずに目標の A を作れます。"),
+      lesson(21,"eliminate-empty","空の型を使う",[h("z",bottom)],A,["absurd"],"この課題では z : Empty を仮定します。Empty には値がないので、z について調べる場合は一つもありません。「空型の除去」に z を入れて目標の A を示しましょう。","z の型は Empty です。Empty には値が一つもないので、空型の除去では場合分けの枝を用意せずに目標の A を作れます。"),
       lesson(22,"apply-negation","空型を返す関数を使う",[a,na],bottom,["apply"],"a と関数 n を使って、型 Empty の式を作りましょう。","n の型は A → Empty です。引数に a を渡します。"),
       lesson(23,"through-empty","空型を経由する",[a,na],B,["apply","absurd"],"まず型 Empty の式を作り、空型の除去で型 B の式を作りましょう。","n に a を渡すと、型 Empty の式が得られます。空型の除去の結果は、目標の B にできます。"),
       lesson(35,"close-empty-branch","空型に至る枝を閉じる",[s,h("p",prod(neg(A),arr(B,C)))],C,["cases","lambda","fst","snd","apply","absurd"],"対 p の中の関数は片方が Empty、もう片方が C を返します。両方の枝を C に揃えましょう。","p の2つ目は B を C に変えます。左の枝で得られる A は、p の1つ目を使うと Empty に変わります。そこから C を作るには何が使えるでしょうか。")
@@ -114,12 +114,18 @@
       lesson(36,"split-negation","直和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"直和から Empty を返す一つの関数を、左右それぞれから Empty を返す二つの関数に変えましょう。","各関数の引数にタグをつけると n が使えます。二つの関数を対にします。"),
       lesson(24,"introduce-double-negation","関数を引数に取る",[a],neg(neg(A)),["lambda","apply"],"a を使って、型 A → Empty の関数を受け取り Empty を返す関数を作りましょう。","引数は A → Empty の関数です。その関数に何を渡せば、目標の Empty が得られるでしょうか。")
     ]},
-    {name:"命題とその否定で場合分けする",summary:"左タグには A の証拠、右タグには A を否定する証拠が入ります。どちらのタグが付いているかで場合分けします。",meaning:"判定は A ∨ ¬A の証拠です。判定できる命題 A には二重否定除去が使え、二つの判定から関数型の判定も作れます。",lessons:[
-      lesson(40,"decide-double-negation","場合分けで A の値を取り出す",[h("d",decision(A)),h("u",neg(neg(A)))],A,["cases","lambda","apply","absurd"],"d は A ⊕ (A → Empty) の値です。左タグなら A の証拠、右タグなら A を否定する証拠を持っています。このような d を「A の判定」と呼びます。d で場合分けし、u も使って A の値を作りましょう。","d の左の枝では引数を返せます。右の枝では引数を u に渡すと Empty が得られます。"),
+    {name:"命題の判定で場合分けする",summary:"左タグには A の証拠、右タグには A を否定する証拠が入ります。どちらのタグが付いているかで場合分けします。",meaning:"判定は A ∨ ¬A の証拠です。判定できる命題 A には二重否定除去が使え、二つの判定から関数型の判定も作れます。",lessons:[
+      lesson(100,"decide-from-proof","A の証拠にタグを付ける",[a],decision(A),["inl","inr"],
+        "「A の判定」は、A の証拠に左タグを付けた値か、A の否定（A → Empty）の証拠に右タグを付けた値です。手元の a は A の証拠です。どちらのタグに入れますか。",
+        "目標 A ⊕ (A → Empty) の左側は A です。「左タグ」に a を入れましょう。"),
+      lesson(40,"decide-double-negation","場合分けで A の値を取り出す",[h("d",decision(A)),h("u",neg(neg(A)))],A,["cases","lambda","apply","absurd"],"今度は A の判定 d が与えられています。d で場合分けして A の値を返しましょう。右の枝では、A の否定を受け取る関数 u が使えます。","d の左の枝では引数を返せます。右の枝では引数を u に渡すと Empty が得られます。"),
       lesson(41,"decide-negated-product","対が作れない理由を選ぶ",[h("n",neg(both)),h("d",decision(A))],sum(neg(A),neg(B)),["cases","lambda","apply","pair","inl","inr"],"A × B からは Empty が得られます。A と B のどちらから Empty を作れるか、タグを付けて返しましょう。","A がある枝で B を受け取れば、対を n に渡せます。もう一方の枝では A → Empty がすでにあります。"),
       lesson(42,"decide-implication","関数を作れるか判定する",[h("d",decision(A)),h("e",decision(B))],decision(arr(A,B)),["cases","lambda","apply","absurd","inl","inr"],"A と B の判定から、A → B の判定を組み立てましょう。","A → Empty がある枝では、A から Empty を経由して B を返せます。A がある枝で B → Empty が得られたら、仮に A → B を受け取ると何ができるでしょうか。")
     ]},
-    {name:"継続を渡す",summary:"A を受け取った後の処理を A → R として先に作り、(A → R) → R の関数に渡します。",meaning:"R が空型なら (A → R) → R は二重否定です。三重否定から始め、一般の結果型 R で同じ組み方を使い、最後に排中律の二重否定を示します。",lessons:[
+    {name:"継続を渡す",summary:"A を受け取った後の処理を A → R として先に作り、(A → R) → R の関数に渡します。",meaning:"R が空型なら (A → R) → R は二重否定です。継続を渡す操作を試した後、三重否定をほどき、最後に排中律の二重否定を示します。",lessons:[
+      lesson(101,"pass-continuation","用意された継続を渡す",[h("run",cont(A)),h("k",arr(A,R))],R,["apply"],
+        "A の値が届いたら、その値を使って結果 R を作る。その「続きを受け持つ関数」が継続です。ここでは k : A → R が継続です。「適用」で k を run に渡しましょう。",
+        "run の引数の型は A → R です。「関数」には run、「引数」には k が入ります。"),
       lesson(37,"triple-negation","三重の関数をほどく",[h("t",neg(neg(neg(A))))],neg(A),["lambda","apply"],"A を受け取ったら、t に渡す関数をその場で組み立てましょう。","t が求めるのは (A → Empty) → Empty です。その関数の引数に、外側で受け取った A を渡します。"),
       lesson(38,"map-double-negation","二重の関数越しに写す",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"f を使って、(A → Empty) → Empty から (B → Empty) → Empty を作りましょう。","外側で B → Empty を受け取ります。これと f をつないで A → Empty を作れば、u に渡せます。"),
       lesson(44,"flatten-continuation","二段の受け渡しを一段にする",[h("u",cont(cont(A)))],cont(A),["lambda","apply"],"A → R を受け取ったら、u に処理を渡して R を返しましょう。","u に渡す関数には (A → R) → R が届きます。そこで、外側で受け取った A → R が使えます。"),
@@ -146,7 +152,7 @@
   ]},{name:"二階命題論理",summary:"命題そのものを量化します。型の側では、∃X は型を隠すカプセル、∀X はどの型でも使える値です。",chapters:[
     {name:"多相の値を使う",summary:"多相の値を使うたびに、目標に合う型を選びます。",meaning:"全称型の値は、必要な型に具体化して使えます。",lessons:[
       lesson(66,"specialize-input","入力の型を選ぶ",[h("h",all("X",x=>arr(x,B)))],arr(A,B),["inst"],
-        "どの型の値からでも B を返せる h を使って、A → B の関数を作りましょう。",
+        "「多相」とは、同じ値をいろいろな型で使えることです。h の型の ∀X は、使うときに X を選べるという意味です。「型を具体化」に h を入れましょう。目標が A → B なので、X は A に決まります。",
         "h はどの型 X を選んでも B を返します。目標の関数が受け取る値の型に合わせるには、X に何を選べばよいでしょうか。"),
       lesson(49,"specialize-result","結果の型を選ぶ",[h("run",runner),f],B,["inst","apply"],"∀X は型 X を選べるという意味です。「型を具体化」で run の結果型を B にして、処理 f を渡しましょう。","run の結果は X で、引数には A → X が必要です。f の型 A → B と見比べると、X に使う型が分かります。"),
       lesson(50,"specialize-twice","同じ値を二つの型で使う",[h("run",runner),f,h("g",arr(A,C))],prod(B,C),["inst","apply","pair"],"run に異なる処理を渡して、B と C を対にしましょう。","対の両側で run を具体化し、一方には f、もう一方には g を渡します。"),
@@ -198,7 +204,7 @@
     ]}
   ]},{name:"述語論理",summary:"個体を選ぶと、その個体についての証拠が必要になります。D は個体の型、P a は a についての命題です。",chapters:[
     {name:"個体をそろえる",summary:"個体を受け取る関数を使い、証拠の型に現れる個体をそろえます。",meaning:"全称命題の証拠から、選んだ個体についての証拠が得られます。",lessons:[
-      lesson(55,"apply-predicate","どの個体について示すか",[da,db,h("h",every("x",D,P))],P(cb),["apply"],"(x : D) → P x は、個体 x を受け取る関数の型です。「適用」で a か b を h に渡して P b を作りましょう。","h に渡した個体が、そのまま結果の P x の x に入ります。目標の P b に合わせるには、どの個体が必要でしょうか。"),
+      lesson(55,"apply-predicate","どの個体について示すか",[da,db,h("h",every("x",D,P))],P(cb),["apply"],"D の値 a や b を「個体」と呼びます。P b は「b が性質 P を持つ」という命題です。h は渡した個体についての証拠を返します。「適用」で、P b に必要な個体を h に渡しましょう。","h に渡した個体が、そのまま結果の P x の x に入ります。目標の P b に合わせるには、どの個体が必要でしょうか。"),
       lesson(56,"chain-predicate","同じ個体で証拠をつなぐ",[da,h("p",P(ca)),h("h",implication())],Q(ca),["apply"],"手元の証拠 p を使えるように、h の個体を選びましょう。","h に a を渡すと P a → Q a が得られます。その関数に p を渡します。"),
       lesson(57,"pair-predicates","任意の個体で対を作る",[h("h",every("x",D,P)),h("g",every("x",D,Q))],every("x",D,x=>prod(P(x),Q(x))),["lambda","pair","apply"],"どの個体が届いても、その個体についての二つの証拠を返しましょう。","関数の中で h と g に同じ引数を渡し、結果を対にします。"),
       lesson(77,"exchange-individuals","二つの個体を逆順に受け取る",[h("h",every("x",D,x=>every("y",D,y=>relation(x,y))))],every("y",D,y=>every("x",D,x=>relation(x,y))),["lambda","apply"],
@@ -264,8 +270,8 @@
         "1 + 1 は 1 + S 0 なので、addSucc を 1 と 0 に使えます。得られた等式の右辺 S (1 + 0) の中で、addZero を使えるのはどの部分でしょうか。",
         axiomaticAddition)
     ]},
-    {name:"任意の自然数まで進める",summary:"基底と帰納段階を用意して、任意の自然数について証明します。",meaning:"P 0 と、任意の n について P n から P (Nat.succ n) を導く証明があれば、帰納法が使えます。",lessons:[
-      lesson(64,"induction","すべての自然数で示す",inductionData(),every("n",Nat,P),["induction"],"base と step を使って、任意の自然数について P を示しましょう。","base は P 0 の証拠です。step は、どの n についても P n の証拠から P (S n) の証拠を作れます。この二つが帰納法に必要な条件です。"),
+    {name:"自然数の帰納法を使う",summary:"0 で成り立つことと、n で成り立てばその次でも成り立つことを示し、すべての自然数について証明します。",meaning:"P 0 と、任意の n について P n から P (Nat.succ n) を導く証明があれば、帰納法が使えます。",lessons:[
+      lesson(64,"induction","すべての自然数で示す",inductionData(),every("n",Nat,P),["induction"],"0 で P が成り立つ証拠が「基底」の base です。n での証拠から次の数 S n での証拠を作るのが「帰納段階」の step です。「帰納法」の二つの欄にそれぞれを置くと、すべての自然数について P が示せます。","base は P 0 の証拠です。step は、どの n についても P n の証拠から P (S n) の証拠を作れます。この二つが帰納法に必要な条件です。"),
       lesson(68,"compose-induction-step","二つの関数で一歩進める",[
         h("base",P(zero)),h("f",every("n",Nat,n=>arr(P(n),Q(n)))),h("g",every("n",Nat,n=>arr(Q(n),P(succ(n)))))
       ],every("n",Nat,P),["induction","lambda","apply"],
