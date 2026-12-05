@@ -114,8 +114,8 @@
       lesson(36,"split-negation","直和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"直和から Empty を返す一つの関数を、左右それぞれから Empty を返す二つの関数に変えましょう。","各関数の引数にタグをつけると n が使えます。二つの関数を対にします。"),
       lesson(24,"introduce-double-negation","関数を引数に取る",[a],neg(neg(A)),["lambda","apply"],"a を使って、型 A → Empty の関数を受け取り Empty を返す関数を作りましょう。","引数は A → Empty の関数です。その関数に何を渡せば、目標の Empty が得られるでしょうか。")
     ]},
-    {name:"判定を使う",summary:"A の値か A → Empty の関数が与えられたとき、枝ごとに証明を組み立てます。",meaning:"判定は A ∨ ¬A の証拠です。判定できる命題 A には二重否定除去が使え、二つの判定から関数型の判定も作れます。",lessons:[
-      lesson(40,"decide-double-negation","判定を使って値を取り出す",[h("d",decision(A)),h("u",neg(neg(A)))],A,["cases","lambda","apply","absurd"],"d の判定と u を使って、型 A の値を取り出しましょう。","d の左の枝では引数を返せます。右の枝では引数を u に渡すと Empty が得られます。"),
+    {name:"命題とその否定で場合分けする",summary:"左タグには A の証拠、右タグには A を否定する証拠が入ります。どちらのタグが付いているかで場合分けします。",meaning:"判定は A ∨ ¬A の証拠です。判定できる命題 A には二重否定除去が使え、二つの判定から関数型の判定も作れます。",lessons:[
+      lesson(40,"decide-double-negation","場合分けで A の値を取り出す",[h("d",decision(A)),h("u",neg(neg(A)))],A,["cases","lambda","apply","absurd"],"d は A ⊕ (A → Empty) の値です。左タグなら A の証拠、右タグなら A を否定する証拠を持っています。このような d を「A の判定」と呼びます。d で場合分けし、u も使って A の値を作りましょう。","d の左の枝では引数を返せます。右の枝では引数を u に渡すと Empty が得られます。"),
       lesson(41,"decide-negated-product","対が作れない理由を選ぶ",[h("n",neg(both)),h("d",decision(A))],sum(neg(A),neg(B)),["cases","lambda","apply","pair","inl","inr"],"A × B からは Empty が得られます。A と B のどちらから Empty を作れるか、タグを付けて返しましょう。","A がある枝で B を受け取れば、対を n に渡せます。もう一方の枝では A → Empty がすでにあります。"),
       lesson(42,"decide-implication","関数を作れるか判定する",[h("d",decision(A)),h("e",decision(B))],decision(arr(A,B)),["cases","lambda","apply","absurd","inl","inr"],"A と B の判定から、A → B の判定を組み立てましょう。","A → Empty がある枝では、A から Empty を経由して B を返せます。A がある枝で B → Empty が得られたら、仮に A → B を受け取ると何ができるでしょうか。")
     ]},
