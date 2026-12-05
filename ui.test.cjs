@@ -126,6 +126,44 @@ test("a damaged saved lesson opens with a recovery notice and can be solved",asy
   await page.getByText("証明が完成しました。",{exact:true}).waitFor();
 });
 
+async function openExpression(page,lesson,expression){
+  await page.evaluate(({lesson,expression})=>{
+    const nodes=[];
+    function build(term){
+      const id="s"+(nodes.length+1);
+      const node=typeof term==="string"?{id,op:"given",given:term}:{id,op:term[0]};
+      nodes.push(node);
+      node.scope=null;
+      node.inputs=typeof term==="string"?[]:term.slice(1).map(build);
+      return id;
+    }
+    const root=build(expression);
+    localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:lesson}));
+    localStorage.setItem("kata-orbit:4:lesson:"+lesson,JSON.stringify({
+      board:{version:3,serial:nodes.length,root,view:null,nodes}
+    }));
+  },{lesson,expression});
+  await page.reload();
+}
+
+for(const [lesson,tag,name] of [["inject-left","inl","a"],["inject-right","inr","b"]]){
+  test(tag+" fits its input inside another frame",async t=>{
+    const page=await openGame(t);
+    await openExpression(page,lesson,["fst",["pair",[tag,name],[tag,["pair",name,name]]]]);
+    const field=page.locator("#field");
+    const tags=field.locator(".expr."+tag);
+    await tags.last().waitFor();
+    for(const width of [1280,390,320]){
+      await page.setViewportSize({width,height:800});
+      const small=await tags.first().boundingBox(),large=await tags.last().boundingBox();
+      assert.ok(large.width>small.width);
+      assert.ok(await field.evaluate(el=>[el,...el.querySelectorAll(".expr,.cell")].every(
+        shape=>shape.scrollWidth<=shape.clientWidth+1
+      )));
+    }
+  });
+}
+
 const apply=(f,x)=>["apply",f,x];
 const firstTicket=apply(apply("issue","n"),"start");
 const secondTicket=apply(apply("issue",["succ","n"]),["snd",firstTicket]);
@@ -139,23 +177,7 @@ for(const [lesson,expression] of [
   const tool=expression[0];
   test(tool+" makes room for nested inputs and stacks them on narrow screens",async t=>{
     const page=await openGame(t);
-    await page.evaluate(({lesson,expression})=>{
-      const nodes=[];
-      function build(term){
-        const id="s"+(nodes.length+1);
-        const node=typeof term==="string"?{id,op:"given",given:term}:{id,op:term[0]};
-        nodes.push(node);
-        node.scope=null;
-        node.inputs=typeof term==="string"?[]:term.slice(1).map(build);
-        return id;
-      }
-      const root=build(expression);
-      localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:lesson}));
-      localStorage.setItem("kata-orbit:4:lesson:"+lesson,JSON.stringify({
-        board:{version:3,serial:nodes.length,root,view:null,nodes}
-      }));
-    },{lesson,expression});
-    await page.reload();
+    await openExpression(page,lesson,expression);
     const frame=page.locator("#field>."+tool);
     await frame.waitFor();
     const cells=frame.locator(":scope > :is(.cells,.case-branches) > .cell");

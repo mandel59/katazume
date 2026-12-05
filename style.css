@@ -37,6 +37,11 @@ i.greek{display:inline;font-style:italic}.glyph{display:inline-grid;place-items:
 .type{color:#62546e;font:14px Georgia,serif;overflow-wrap:anywhere}
 .cells{display:flex;gap:8px;align-items:stretch;min-width:0}.cell{display:flex;flex-direction:column;align-items:stretch;justify-content:center;min-width:0;gap:4px}.cell-caption{font-size:11px;color:#625769;padding-left:3px}.cells>.cell{flex:1}
 .hole{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;color:#746681;font-size:13px;min-height:45px;min-width:70px;padding:7px 12px;background:#ffffffb8;border:1.5px dashed #b3a4bb;border-radius:9px}.copy-hole{border-style:double;border-width:3px}.hole .slot-type{font:17px Georgia,serif}
+:is(#field,#parts) .frame:has(>.cells>.cell:only-child){
+  width:max-content;
+  grid-template-columns:minmax(0,1fr);
+}
+:is(#field,#parts) .cells>.cell:only-child{flex-basis:auto}
 :where(#field,.guide-field,.guide-diagram)>.pair{width:min(100%,465px)}
 :is(.bench-parts,.guide-field) .pair>.cells>.cell{flex-basis:auto}
 .expr:is(.pair,.witness,.add):has(.function-overview){width:min(100%,60rem);grid-template-columns:minmax(0,1fr)}
