@@ -24,12 +24,6 @@
     return box;
   }
 
-  function across(...items) {
-    const line = make("div", "guide-across");
-    line.append(...items);
-    return line;
-  }
-
   function frame(op, type, ...contents) {
     const {box} = shapeShell({op}, type, make("span", "grip"));
     const slots = make("div", "cells");
@@ -273,16 +267,6 @@
       text: "f の型が A → B なら、A の値を渡すと B の値が返ります。この呼び出しには「適用」の枠を使います。",
       draw: () => diagram(frame("apply", "B", reference("f", {tag:"arr", a:"A", b:"B"}), reference("a", "A"))),
       note: "上に関数 f、下に引数 a を置きます。枠全体が B の値になり、証明項には f a と表示されます。"
-    }, {
-      title: "タグで二つの行き先を分ける",
-      text: "直和型 A ⊕ B は、左タグの付いた A の値か、右タグの付いた B の値です。どちらか一方を作れば、この型の値になります。",
-      draw: () => diagram(across(frame("inl", "A ⊕ B", reference("a", "A")), frame("inr", "A ⊕ B", reference("b", "B")))),
-      note: "受け取った値を使うときは「場合分け」に置きます。左なら A を受け取る関数、右なら B を受け取る関数が働きます。どちらの関数も同じ型の結果を返します。"
-    }, {
-      title: "Unit と Empty を読む",
-      text: "Unit は、値が ⋆ の一つだけある型です。ツールの「単位値」を置くと、この値が得られます。",
-      draw: () => diagram(across(labeled("Unit の値", shapeShell({op:"unit"}, "⊤", make("span", "grip")).box), labeled("Empty の値", make("span", "guide-empty", "値はありません")))),
-      note: "Empty は値を持たない型です。課題で z : Empty が与えられたときは、「空型の除去」の枠に z を置くと、目標の型の式が得られます。"
     }
   ];
 

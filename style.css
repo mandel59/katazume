@@ -190,7 +190,6 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 .guide-title:focus{outline:none}
 .guide-page p{margin:10px 0 0;line-height:1.75}
 .guide-diagram{display:grid;gap:16px;align-content:center;min-height:144px;margin:18px 0;padding:20px;background:#f5f3f9;border:1px solid #e0dbe9;border-radius:12px}
-.guide-across{display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,22px)}
 .guide-group{display:grid;align-content:start;justify-items:start;gap:6px;min-width:0}
 .guide-task{display:grid;grid-template-columns:minmax(0,auto) auto minmax(0,auto);align-items:end;justify-content:center;gap:clamp(8px,2vw,20px);padding:14px 10px}
 .guide-task .guide-label{color:#dcd6ee}
@@ -214,7 +213,6 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 .guide-complete .guide-feedback{color:#276446}
 .guide-reset,.guide-prev{border:1px solid #c8c0d4;border-radius:8px;padding:8px 14px;background:white;font-size:14px;min-height:44px}
 .guide-reset{justify-self:center}
-.guide-empty{color:#61596b;font-size:14px}
 .guide-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:12px 2px 2px;border-top:1px solid var(--line)}
 .guide-prev{justify-self:start}
 .guide-nav>.primary{justify-self:end;min-height:44px}
@@ -225,6 +223,5 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
   #modal:has(.guide){padding:16px}
   .guide-diagram{padding:13px}
   .guide-diagram:has(.guide-source){gap:10px;margin-block:12px;padding-block:11px}
-  .guide-across:has(>.frame){display:grid;grid-template-columns:minmax(0,1fr)}
   .guide-nav>.primary,.guide-prev{padding-inline:12px}
 }
