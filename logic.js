@@ -258,11 +258,11 @@
       lesson(78,"choose-witness-by-tag","タグに合わせて相手を選ぶ",[da,db,h("h",every("x",D,x=>sum(relation(x,ca),relation(x,cb))))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","apply","cases","witness"],
         "各 x について二つの候補 a、b から相手を選び、証拠と組にしましょう。",
         "h に x を渡した結果を場合分けします。タグの中にある証拠の型を見ると、組にする相手が分かります。"),
-      lesson(108,"refute-common-partner","一人ずつの班で反例を作る",[da,db,h("apart",neg(eq(ca,cb)))],
+      lesson(108,"refute-common-partner","名簿から本人を選ぶ",[da,db,h("apart",neg(eq(ca,cb)))],
         prod(every("x",D,x=>some("y",D,y=>eq(y,x))),neg(some("y",D,y=>every("x",D,x=>eq(y,x))))),
         ["pair","lambda","witness","refl","openWitness","apply","rewrite"],
-        "全員が一人ずつの班にいて、a と b は別人です。同じ班にいる条件は y = x です。「各人に同じ班の相手がいる」と「全員と同じ班の人はいない」の両方を示しましょう。自分を相手に選べます。",
-        "対の左では x 自身を選びます。右では全員と同じ班の人 y がいると仮定します。y = a で y = b を書き換えると、apart に渡せる等式が得られます。"),
+        "名簿には、別人の a と b が載っています。呼ばれた人を x、名簿から選ぶ人を y とすると、正解の条件は y = x です。対の左では、誰が呼ばれても、その人を選べることを示しましょう。右では、誰を呼んでも正解になるような一人を先に選んでおくことはできないと示しましょう。",
+        "対の左では、呼ばれた x 自身を選べます。右では、同じ y で毎回正解できると仮定します。a を呼べば y = a、b を呼べば y = b です。この二つから、apart と矛盾する等式を作れますか。"),
       lesson(60,"share-witness","同じ個体をどの入力にも使う",[h("s",some("y",D,y=>every("x",D,x=>relation(x,y))))],every("x",D,x=>some("y",D,y=>relation(x,y))),["lambda","openWitness","witness","apply"],"s に入っている y を使い、どの x に対しても y と R x y の証拠を組にしましょう。","外の関数で x を受け取ります。s を開いて得た関数に x を渡し、s に入っていた個体とその結果で依存対を作ります。")
     ]},
     {name:"発展：個体と証拠をそろえる",summary:"依存対を開いた結果を次の選択に使い、等号や否定の仮定と組み合わせます。",meaning:"存在命題の証拠を使うときは、選ばれた個体と、その個体について分かっていることを一緒に扱います。",lessons:[
