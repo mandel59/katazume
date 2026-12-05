@@ -490,7 +490,7 @@ function palette(){
    drawReference(b,referenceDetails(h.label,h.type,"given"));
    b.title=nameOf({op:"given",given:h.label})+" : "+show(h.type)+" を置く";$("givens").append(b);
  }
- const chain=R.ancestors(graph,room());
+ const chain=R.ancestors(graph,room()).reverse();
  $("arguments").hidden=!chain.length;$("values").replaceChildren();
  for(const n of chain){
    const b=sourceButton(button("value-source","",()=>{}),{op:"variable",bind:n.id});

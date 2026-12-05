@@ -42,6 +42,28 @@ test("place in either order, undo, redo, and drag a piece",async t=>{
   await completed.waitFor();
 });
 
+test("nested arguments stay below the arguments of enclosing functions",async t=>{
+  const page=await openGame(t);
+  await page.locator("#levels").click();
+  const lesson=page.getByText("最初の引数を覚える",{exact:true});
+  await page.locator(".chapter-list").filter({has:lesson}).locator("summary").click();
+  await lesson.click();
+  const editBody=page.locator("#field .open-room");
+  await editBody.click();
+  await editBody.click();
+
+  const args=page.locator("#values button");
+  assert.deepEqual(await args.evaluateAll(buttons=>buttons.map(b=>b.dataset.origin)),["outer","local"]);
+  for(const width of [1280,390]){
+    await page.setViewportSize({width,height:800});
+    const outer=await args.first().boundingBox(),inner=await args.last().boundingBox();
+    assert.ok(outer.y+outer.height<=inner.y);
+  }
+  await args.first().click();
+  await page.locator("#field .hole").click();
+  await page.getByText("証明が完成しました。",{exact:true}).waitFor();
+});
+
 test("the guide accepts the same mouse placement",async t=>{
   const page=await openGame(t);
   await page.locator("#help").click();
