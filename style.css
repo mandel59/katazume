@@ -107,7 +107,7 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(
 .outline-piece:is(.induction,.unpack,.openWitness,.rewrite){display:inline-grid;grid-template-columns:minmax(0,1fr)}
 .zero,.succ,.add,.induction,.expr.succ,.expr.add,.expr.induction{--edge:#67764d;--t:#dbe6c8;--pale:#f4f7ed}
 .atom.zero{border:2px solid var(--edge);background:var(--pale)}
-:is(.unpack,.pack,.inst,.poly,.witness,.openWitness,.rewrite,.induction) .glyph{padding-inline:4px;white-space:nowrap}
+:is(.cases,.unpack,.pack,.inst,.poly,.witness,.openWitness,.rewrite,.induction) .glyph{padding-inline:4px;white-space:nowrap}
 .type-argument{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .inst,.poly,.expr.inst,.expr.poly{--edge:#6c659d;--t:#dad8f4;--pale:#f2f1fb}
 .unpack,.pack,.expr.pack,.expr.unpack{--edge:#42777a;--t:#c9e5e2;--pale:#edf7f5}.expr.unpack{border-style:double;border-width:4px}
