@@ -126,6 +126,46 @@ test("a damaged saved lesson opens with a recovery notice and can be solved",asy
   await page.getByText("証明が完成しました。",{exact:true}).waitFor();
 });
 
+test("a pair with nested ticket expressions expands and stacks when space is tight",async t=>{
+  const page=await openGame(t);
+  await page.evaluate(()=>{
+    const id="thread-ticket-state";
+    const apply=(f,x)=>["apply",f,x];
+    const first=apply(apply("issue","n"),"start");
+    const second=apply(apply("issue",["succ","n"]),["snd",first]);
+    const nodes=[];
+    function build(term){
+      const id="s"+(nodes.length+1);
+      const node=typeof term==="string"?{id,op:"given",given:term}:{id,op:term[0]};
+      nodes.push(node);
+      node.scope=null;
+      node.inputs=typeof term==="string"?[]:term.slice(1).map(build);
+      return id;
+    }
+    const root=build(["pair",["fst",first],["fst",second]]);
+    localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:id}));
+    localStorage.setItem("kata-orbit:4:lesson:"+id,JSON.stringify({board:{version:3,serial:nodes.length,root,view:null,nodes}}));
+  });
+  await page.reload();
+  const pair=page.locator("#field>.pair");
+  await pair.waitFor();
+  const cells=pair.locator(":scope > .cells > .cell");
+  for(const width of [1280,390,320]){
+    await page.setViewportSize({width,height:800});
+    const first=await cells.first().boundingBox(),second=await cells.last().boundingBox();
+    if(width===1280){
+      assert.ok((await pair.boundingBox()).width>465);
+      assert.equal(first.y,second.y);
+    }else{
+      assert.ok(second.y>=first.y+first.height);
+    }
+    assert.ok(await pair.evaluate(el=>[el,...el.querySelectorAll(".expr")].every(
+      shape=>shape.scrollWidth<=shape.clientWidth+1
+    )));
+    assert.ok(await page.locator("#field").evaluate(el=>el.scrollWidth<=el.clientWidth));
+  }
+});
+
 test("an equality frame can select one occurrence and undo the selection",async t=>{
   const page=await openGame(t);
   await page.evaluate(()=>{
