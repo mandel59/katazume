@@ -28,6 +28,10 @@ node --test logic.test.cjs
 
 盤面や課題構成の設計は [DESIGN.md](DESIGN.md) にまとめています。
 
+### 開発に使用したAIエージェント
+
+コーディングには Codex（GPT-6.2 Astra）を、コードレビューには Claude Code（Opus 5.5）を使用しました。
+
 ## Cloudflare へのデプロイ
 
 Cloudflare Workers の静的アセット配信を使います。Node.js 22.12 以降を用意し、リポジトリのルートで以下を実行します。初回は `ryusei.dev` を管理する Cloudflare アカウントでログインしてください。
