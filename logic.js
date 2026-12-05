@@ -337,7 +337,7 @@
     unpack:{name:"カプセルを開く",glyph:"∃E",ins:["カプセル","中身を使う関数"]},
     inl:{name:"左タグ",glyph:"ι₁",ins:["左の値"]},
     inr:{name:"右タグ",glyph:"ι₂",ins:["右の値"]},
-    cases:{name:"場合分け",glyph:"⋔",ins:["調べる値","左なら","右なら"]},
+    cases:{name:"場合分け",glyph:"⊕E",ins:["調べる値","左なら","右なら"]},
     unit:{name:"単位値",glyph:"⋆",ins:[]},
     absurd:{name:"空型の除去",glyph:"∅E",ins:["型 Empty の式"]},
     given:{name:"変数",glyph:"◇",ins:[],tone:"mint",desc:"この課題で使える変数です。"},
