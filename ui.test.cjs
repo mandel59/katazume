@@ -207,6 +207,11 @@ test("a long press places a piece in the editing area below it",async t=>{
   await touch(session,"touchStart",from);
   const preview=page.locator(".swipe-preview");
   await preview.waitFor();
+  const badge=preview.locator(".reference-badge"),sourceBadge=source.locator(".reference-badge");
+  assert.equal(await badge.textContent(),await sourceBadge.textContent());
+  assert.equal(await badge.evaluate(el=>getComputedStyle(el).backgroundColor),
+    await sourceBadge.evaluate(el=>getComputedStyle(el).backgroundColor));
+  assert.equal(await preview.getAttribute("data-kind"),await source.getAttribute("data-kind"));
   async function checkPreview(point){
     const chip=await center(preview);
     assert.ok(Math.abs(chip.x-point.x)<1 && Math.abs(chip.y-point.y)<1);
@@ -258,6 +263,22 @@ async function openExpression(page,lesson,expression){
   },{lesson,expression});
   await page.reload();
 }
+
+test("a held frame uses its own glyph and colors even when it contains other pieces",async t=>{
+  const page=await openGame(t,{viewport:{width:390,height:760},hasTouch:true,isMobile:true});
+  await openExpression(page,"make-pair",["pair","a",null]);
+  const session=await page.context().newCDPSession(page);
+  const frame=page.locator("#field > .pair"),grip=frame.locator(":scope > .shape-head > .grip");
+  await grip.scrollIntoViewIfNeeded();
+  await touch(session,"touchStart",await center(grip));
+  const chip=page.locator(".swipe-preview");
+  await chip.waitFor();
+  assert.equal(await chip.locator(".glyph").textContent(),await grip.locator("strong").textContent());
+  const edge=el=>getComputedStyle(el).getPropertyValue("--edge");
+  assert.equal(await chip.evaluate(edge),await frame.evaluate(edge));
+  await touch(session,"touchCancel");
+  await chip.waitFor({state:"detached"});
+});
 
 test("a simple pair stays compact as each slot is filled",async t=>{
   const page=await openGame(t);

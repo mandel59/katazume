@@ -288,6 +288,11 @@ function syncPick(){
 const editor=document.querySelector(".editor");
 const boardDrag=placementGestures(editor,{
  describe:sourceName,
+ createPreview(item){
+   const n=item.id?lookup(item.id):{...item,scope:room()};
+   const reference=n.op==="given"||n.op==="variable"?referenceInfo(n):null;
+   return swipePreview(n,reference);
+ },
  place:put,
  scrollArea:()=>document.querySelector(".page-scroll"),
  prepare:(item,event)=>item.id&&(event.ctrlKey||event.altKey)?{...item,copy:true}:item,
@@ -364,11 +369,13 @@ function referenceDetails(name,type,origin){
  const role=valueKinds[kind]||(kind.startsWith("predicate")?"証拠":"値");
  return {name,type,kind,origin,role};
 }
-function drawReference(el,{name,type,kind,origin,role},surface=el){
+function referenceBadge(surface,{name,kind,origin}){
  surface.dataset.kind=kind;
  surface.dataset.origin=origin;
- const badge=make("var","reference-badge",name);
- el.replaceChildren(badge,make("span","reference-role",role),make("span","type",typeFormula(type)));
+ return make("var","reference-badge",name);
+}
+function drawReference(el,reference,surface=el){
+ el.replaceChildren(referenceBadge(surface,reference),make("span","reference-role",reference.role),make("span","type",typeFormula(reference.type)));
 }
 function lambdaIcon(n){
  const icon=make("span","","λ");
@@ -475,10 +482,23 @@ function drawShape(id){
  };
  return box;
 }
+function toolGlyph({op,label}){
+ const solid=op==="lambda"||op==="unit"||op==="zero";
+ const symbol=op==="lambda"&&label?lambdaIcon({label}):glyphs[op];
+ return make("span",solid?"glyph":"glyph glyph-frame",symbol);
+}
+function swipePreview(n,reference){
+ const chip=make("div","swipe-preview "+n.op);
+ const caption=make("div","swipe-caption");
+ const icon=reference?referenceBadge(chip,reference):toolGlyph(n);
+ caption.append(icon,make("span","",reference?reference.role:labels[n.op]));
+ chip.append(caption);
+ return chip;
+}
 function toolButton(op){
  const b=make("button","palette-row "+op);
  b.type="button";
- b.append(make("span","glyph"+(op==="lambda"||op==="unit"||op==="zero"?"":" glyph-frame"),glyphs[op]),make("span","",labels[op]));
+ b.append(toolGlyph({op}),make("span","",labels[op]));
  b.title=labels[op]+(op==="lambda"||op==="unit"||op==="zero"?"を置く":"の枠を置く");
  return b;
 }

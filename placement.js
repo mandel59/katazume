@@ -1,6 +1,6 @@
 "use strict";
 // A quick swipe scrolls the page. Holding a piece first claims the gesture for placement.
-function placementGestures(area,{describe,place,scrollArea,prepare=item=>item,effect=()=>"copy",changed=()=>{}}){
+function placementGestures(area,{describe,createPreview,place,scrollArea,prepare=item=>item,effect=()=>"copy",changed=()=>{}}){
   const sources=new WeakMap(),targets=new WeakMap();
   let item=null,hover=null,touch=null,preview=null,frame=0,lastFrame=0;
 
@@ -69,9 +69,7 @@ function placementGestures(area,{describe,place,scrollArea,prepare=item=>item,ef
       if(!area.isConnected){cancel();return;}
       item=source;
       changed(item);
-      preview=document.createElement("div");
-      preview.className="swipe-preview";
-      preview.textContent=describe(item);
+      preview=createPreview(item);
       preview.setAttribute("aria-hidden","true");
       (area.closest("dialog")??document.body).append(preview);
       positionPreview();

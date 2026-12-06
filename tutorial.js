@@ -114,6 +114,11 @@
     let selected = null;
     const gestures = placementGestures(box, {
       describe: source => sources.get(source).label,
+      createPreview(control) {
+        if (control === pairTool) return swipePreview({op:"pair"});
+        const {label, type} = sources.get(control);
+        return swipePreview({op:"given"}, referenceDetails(label, type, "given"));
+      },
       place,
       scrollArea: () => box.closest(".guide-page")
     });
