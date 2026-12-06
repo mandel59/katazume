@@ -231,6 +231,20 @@ test("each initial board opens at the proof overview",()=>{
     else assert.equal(E.get(g,g.root).op,"lambda");
   });
 });
+test("keep-second follows keep-first with only the outer function supplied",()=>{
+  const i=Kata.lessonOrder[Kata.lessonOrder.indexOf(puzzles.findIndex(p=>p?.id==="keep-first"))+1];
+  assert.equal(puzzles[i].id,"keep-second");
+  const g=E.openBoard(null,i),outer=E.get(g,g.root);
+  assert.equal(g.nodes.length,1);
+  assert.equal(outer.op,"lambda");
+  assert.deepEqual(outer.inputs,[null]);
+  const inner=E.place(g,{op:"lambda"},bodySlot(outer.id),i);
+  const wrong=E.place(g,{op:"variable",bind:outer.id},bodySlot(inner),i);
+  assert.equal(inspect(g,puzzles[i].type).ok,false);
+  E.remove(g,wrong);
+  E.place(g,{op:"variable",bind:inner},bodySlot(inner),i);
+  assert.equal(inspect(g,puzzles[i].type).ok,true);
+});
 test("an existing swap-pair board keeps its workbench and open function",()=>{
   const saved=E.migrate(R.starter(0));
   assert.ok(E.tray(saved,saved.root).length);
