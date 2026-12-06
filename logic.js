@@ -118,19 +118,19 @@
       lesson(27,"negate-sum","直和から空型への関数",[na,nb],neg(plus),["lambda","cases"],"どちらのタグを受け取っても Empty を返す関数を作りましょう。","A ⊕ B を受け取る関数を作り、場合分けします。左は n、右は m に任せれば、どちらも Empty を返します。"),
       lesson(36,"split-negation","直和の各側から空型へ",[h("n",neg(plus))],prod(neg(A),neg(B)),["pair","lambda","apply","inl","inr"],"直和から Empty を返す一つの関数を、左右それぞれから Empty を返す二つの関数に変えましょう。","各関数の引数にタグをつけると n が使えます。二つの関数を対にします。")
     ]},
-    {name:"二重否定を使う",summary:"否定を仮定して矛盾を導くことで、二重否定を示します。",meaning:"¬¬A は「A の否定を仮定すると矛盾する」という意味です。最初の課題では、手元の A の証拠を使ってこの矛盾を導きます。",lessons:[
-      lesson(24,"introduce-double-negation","A の証拠から二重否定を示す",[a],neg(neg(A)),["lambda","apply"],"A の否定は A → Empty、A の二重否定は (A → Empty) → Empty です。A の否定を引数に取り、手元の a を渡して Empty を示しましょう。","引数は A → Empty の関数です。その関数に何を渡せば、目標の Empty が得られるでしょうか。"),
-      lesson(37,"triple-negation","三重否定から否定を示す",[h("t",neg(neg(neg(A))))],neg(A),["lambda","apply"],"目標は A の否定です。A の値を仮定すると、前の課題と同じ方法で A の二重否定を作れます。それを t に渡して矛盾を導きましょう。","t が求めるのは (A → Empty) → Empty です。その関数の引数に、外側で受け取った A を渡します。"),
-      lesson(38,"map-double-negation","A の二重否定から B の二重否定へ",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"B の否定を仮定しましょう。f : A → B を使うと A の否定が作れます。それを u に渡して Empty を示しましょう。","外側で B → Empty を受け取ります。これと f をつないで A → Empty を作れば、u に渡せます。"),
-      lesson(39,"double-negated-excluded-middle","排中律の二重否定を示す",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"「A または A の否定が成り立つ」という命題を排中律と呼びます。今回はその二重否定が目標です。A ⊕ (A → Empty) の否定を仮定して、Empty を示しましょう。","引数の関数に右タグで作った値を渡します。その中の A → Empty を作るには、同じ関数に今度は左タグで作った値を渡します。")
-    ]},
-    {name:"命題の判定で場合分けする",summary:"左タグには A の証拠、右タグには A を否定する証拠が入ります。どちらのタグが付いているかで場合分けします。",meaning:"判定は A ∨ ¬A の証拠です。判定できる命題 A には二重否定除去が使え、二つの判定から関数型の判定も作れます。",lessons:[
+    {name:"判定と二重否定を作る",summary:"手元の A の証拠を使って、まずタグ付きの判定を作り、次に A の二重否定を示します。",meaning:"A ∨ ¬A の証拠には、どちらの側が成り立つかを示すタグがあります。¬¬A の証拠は、A の否定を受け取って矛盾を導く関数です。",lessons:[
       lesson(100,"decide-from-proof","A の証拠にタグを付ける",[a],decision(A),["inl","inr"],
         "「A の判定」は、A の証拠に左タグを付けた値か、A の否定（A → Empty）の証拠に右タグを付けた値です。手元の a は A の証拠です。どちらのタグに入れますか。",
         "目標 A ⊕ (A → Empty) の左側は A です。「左タグ」に a を入れましょう。"),
-      lesson(40,"decide-double-negation","場合分けで A の値を取り出す",[h("d",decision(A)),h("u",neg(neg(A)))],A,["cases","lambda","apply","absurd"],"今度は A の判定 d が与えられています。d で場合分けして A の値を返しましょう。d が右タグなら、A の否定を受け取る関数 u が使えます。","d が左タグなら中の A の値をそのまま返せます。右タグなら中の A → Empty を u に渡すと Empty が得られます。"),
+      lesson(24,"introduce-double-negation","A の証拠から二重否定を示す",[a],neg(neg(A)),["lambda","apply"],"前の課題と同じ a を使って、今度は A の二重否定を示します。A の否定は A → Empty、A の二重否定は (A → Empty) → Empty です。A の否定を引数に取り、手元の a を渡して Empty を示しましょう。","引数は A → Empty の関数です。その関数に何を渡せば、目標の Empty が得られるでしょうか。"),
+      lesson(37,"triple-negation","三重否定から否定を示す",[h("t",neg(neg(neg(A))))],neg(A),["lambda","apply"],"目標は A の否定です。A の値を仮定すると、前の課題と同じ方法で A の二重否定を作れます。それを t に渡して矛盾を導きましょう。","t が求めるのは (A → Empty) → Empty です。その関数の引数に、外側で受け取った A を渡します。"),
+      lesson(38,"map-double-negation","A の二重否定から B の二重否定へ",[f,h("u",neg(neg(A)))],neg(neg(B)),["lambda","apply"],"B の否定を仮定しましょう。f : A → B を使うと A の否定が作れます。それを u に渡して Empty を示しましょう。","外側で B → Empty を受け取ります。これと f をつないで A → Empty を作れば、u に渡せます。")
+    ]},
+    {name:"命題の判定と排中律",summary:"判定のタグで場合分けして、値を取り出したり別の命題を判定したりします。最後に、判定が与えられていない場合を考えます。",meaning:"A ∨ ¬A の証拠があれば、¬¬A から A を導けます。A の判定が与えられていなくても、¬¬(A ∨ ¬A) は示せます。",lessons:[
+      lesson(40,"decide-double-negation","場合分けで A の値を取り出す",[h("d",decision(A)),h("u",neg(neg(A)))],A,["cases","lambda","apply","absurd"],"A の判定 d : A ⊕ (A → Empty) と、A の二重否定 u が与えられています。d で場合分けして A の値を返しましょう。","d が左タグなら中の A の値をそのまま返せます。右タグなら中の A → Empty を u に渡すと Empty が得られます。"),
       lesson(41,"decide-negated-product","対が作れない理由を選ぶ",[h("n",neg(both)),h("d",decision(A))],sum(neg(A),neg(B)),["cases","lambda","apply","pair","inl","inr"],"A × B からは Empty が得られます。A と B のどちらから Empty を作れるか、タグを付けて返しましょう。","d が左タグなら A の値が使えます。B を受け取る関数を作れば、その二つの値を対にして n に渡せます。右タグなら A → Empty がすでにあります。"),
-      lesson(42,"decide-implication","関数を作れるか判定する",[h("d",decision(A)),h("e",decision(B))],decision(arr(A,B)),["cases","lambda","apply","absurd","inl","inr"],"A と B の判定から、A → B の判定を組み立てましょう。","d が右タグなら A → Empty が使えるので、A から Empty を経由して B を返せます。d が左タグで e が右タグなら、A の値と B → Empty が使えます。そこで仮に A → B を受け取ると何ができるでしょうか。")
+      lesson(42,"decide-implication","関数を作れるか判定する",[h("d",decision(A)),h("e",decision(B))],decision(arr(A,B)),["cases","lambda","apply","absurd","inl","inr"],"A と B の判定から、A → B の判定を組み立てましょう。","d が右タグなら A → Empty が使えるので、A から Empty を経由して B を返せます。d が左タグで e が右タグなら、A の値と B → Empty が使えます。そこで仮に A → B を受け取ると何ができるでしょうか。"),
+      lesson(39,"double-negated-excluded-middle","排中律の二重否定を示す",[],neg(neg(sum(A,neg(A)))),["lambda","apply","inl","inr"],"ここまでは判定が与えられていました。今度は手元に何もない状態から始めます。「A または A の否定が成り立つ」という命題を排中律と呼びます。今回はその二重否定が目標です。A ⊕ (A → Empty) の否定を仮定して、Empty を示しましょう。","引数の関数に右タグで作った値を渡します。その中の A → Empty を作るには、同じ関数に今度は左タグで作った値を渡します。")
     ]},
     {name:"継続を渡す",summary:"A を受け取った後の処理を A → R として先に作り、(A → R) → R の関数に渡します。",meaning:"A → R は、A の証拠から結果 R を導く方法です。(A → R) → R の関数にその方法を渡すと、R の証拠が得られます。",lessons:[
       lesson(101,"pass-continuation","用意された継続を渡す",[h("run",cont(A)),h("k",arr(A,R))],R,["apply"],
