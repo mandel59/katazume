@@ -666,17 +666,48 @@ test("observing an application with an unknown argument preserves the body goal"
   assert.deepEqual(display.ports.get(fn.inputs[0]),["A","B"]);
 });
 
-test("Lean resumes inside case branches using the types at the curriculum boundary",()=>{
+test("Lean determines both branch types even with an error in the first branch",()=>{
   const type={tag:"prod",a:"A",b:"B"}, sum={tag:"sum",a:"A",b:"C"};
   const given=[{label:"s",type:sum}];
   const graph=proofTree(["cases","s",["lambda","v",["pair",["snd","v"],null]],null],given);
   const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
   const display=emptyDisplay();
-  display.ports.set(graph.root,[sum,{tag:"arr",a:"A",b:type},{tag:"arr",a:"C",b:type}]);
   const errors=KataPreview(nodes,graph.root,type,given,display);
   const pair=graph.nodes.find(n=>n.op==="pair");
+  assert.deepEqual(display.ports.get(graph.root).slice(1),[{tag:"arr",a:"A",b:type},{tag:"arr",a:"C",b:type}]);
+  assert.equal(display.params.get(graph.nodes.find(n=>n.op==="lambda").id),"A");
   assert.equal(display.ports.get(pair.id)[1],"B");
   assert.deepEqual(errors.map(p=>p.edge),[{dest:pair.inputs[0],i:0}]);
+});
+
+test("Lean propagates nested sum goals through both tags and scopes branch arguments separately",()=>{
+  const sum=(a,b)=>({tag:"sum",a,b});
+  const given=[{label:"s",type:sum("A","B")}], goal=sum(sum("B","C"),"A");
+  const board=proofTree(["cases","s",["lambda","x",["inr","x"]],["lambda","x",["inl",["inl",null]]]],given);
+  const display=emptyDisplay(), nodes=new Map(board.nodes.map(n=>[n.id,n]));
+  assert.deepEqual(KataPreview(nodes,board.root,goal,given,display),[]);
+  const [left,right]=board.nodes.filter(n=>n.op==="lambda");
+  assert.equal(display.params.get(left.id),"A");
+  assert.equal(display.params.get(right.id),"B");
+  assert.deepEqual(display.labels.get(left.inputs[0]),goal);
+  const inner=nodes.get(right.inputs[0]).inputs[0];
+  assert.deepEqual(display.ports.get(inner),["B"]);
+  nodes.get(inner).op="inr";
+  KataPreview(nodes,board.root,goal,given,display);
+  assert.deepEqual(display.ports.get(inner),["C"]);
+});
+
+test("Lean locates sum shape errors and preserves a branch result when its binder is unknown",()=>{
+  const given=[{label:"a",type:"A"}], display=emptyDisplay();
+  const board=proofTree(["cases","a",["lambda","x",["inl",null]],["lambda","y",null]],given);
+  const nodes=new Map(board.nodes.map(n=>[n.id,n]));
+  const errors=KataPreview(nodes,board.root,"R",given,display);
+  const [left,right]=board.nodes.filter(n=>n.op==="lambda");
+  assert.deepEqual(errors.map(e=>[e.reason,e.edge]),[
+    ["expectedSum",{dest:board.root,i:0}],["expectedSum",{dest:left.id,i:0}]
+  ]);
+  assert.equal(display.params.has(right.id),false);
+  assert.deepEqual(display.ports.get(right.id),["R"]);
 });
 
 test("separate failures on the workbench stay local to the workbench",()=>{

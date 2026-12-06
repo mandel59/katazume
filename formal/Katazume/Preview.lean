@@ -2,6 +2,32 @@ import Katazume.Editor
 
 namespace Katazume
 
+/-- The editable language includes operations outside the core elaborator. -/
+inductive EditingTerm where
+  | var (index : Nat)
+  | lam (body : EditingTerm)
+  | app (fn arg : EditingTerm)
+  | pair (left right : EditingTerm)
+  | fst (pair : EditingTerm)
+  | snd (pair : EditingTerm)
+  | pack (value : EditingTerm)
+  | unpack (pkg handler : EditingTerm)
+  | hole (id : Nat)
+  | inl (value : EditingTerm)
+  | inr (value : EditingTerm)
+  | cases (scrutinee left right : EditingTerm)
+
+def Draft.toEditingTerm : Draft → EditingTerm
+  | .var i => .var i
+  | .lam b => .lam b.toEditingTerm
+  | .app f x => .app f.toEditingTerm x.toEditingTerm
+  | .pair l r => .pair l.toEditingTerm r.toEditingTerm
+  | .fst p => .fst p.toEditingTerm
+  | .snd p => .snd p.toEditingTerm
+  | .pack v => .pack v.toEditingTerm
+  | .unpack s k => .unpack s.toEditingTerm k.toEditingTerm
+  | .hole i => .hole i
+
 /-- A snapshot follows the slots of the draft. Each node carries its own type-binder depth. -/
 inductive DisplayTree where
   | node (actual expected domain : Option (Ty n)) (issue : Option Issue) (inputs : List DisplayTree)
@@ -27,9 +53,16 @@ private def arrowResult : Ty n → Option (Ty n)
   | .arr _ b => some b
   | _ => none
 
+private def sumParts : Ty n → Option (Ty n × Ty n)
+  | .sum a b => some (a, b)
+  | _ => none
+
+private def sumIssue (t : Ty n) : Option Issue :=
+  if (sumParts t).isNone then some (.expectedSum t) else none
+
 -- Unknown bindings keep their place so outer variables still resolve correctly.
 -- A missing premise leaves an observation unknown. Siblings are always visited.
-def observe (ctx : List (Option (Ty n))) (draft : Draft) (expected : Option (Ty n))
+def observe (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Option (Ty n))
     (binderHint resultHint : Option (Ty n) := none) : Observation n :=
   match draft with
   | .hole _ => observed expected none
@@ -68,6 +101,29 @@ def observe (ctx : List (Option (Ty n))) (draft : Draft) (expected : Option (Ty 
     let issue := f.actual.bind fun t =>
       if (arrowDomain t).isNone then some (.atInput 0 (.expectedFunction t)) else none
     observed expected (f.actual.bind arrowResult) [f.tree, x.tree] issue
+  | .inl value | .inr value =>
+    let sides := expected.bind sumParts
+    let payloadGoal := sides.map (match draft with | .inl _ => Prod.fst | _ => Prod.snd)
+    let v := observe ctx value payloadGoal
+    let actual := do
+      let (a, b) ← sides
+      let payload ← v.actual
+      return match draft with | .inl _ => Ty.sum payload b | _ => Ty.sum a payload
+    observed expected actual [v.tree] (expected.bind sumIssue) (compareResult := false)
+  | .cases scrutinee left right =>
+    let s := observe ctx scrutinee none
+    let sides := s.actual.bind sumParts
+    let a := sides.map Prod.fst
+    let b := sides.map Prod.snd
+    let l := observe ctx left (Ty.arr <$> a <*> expected) a expected
+    let r := observe ctx right (Ty.arr <$> b <*> expected) b expected
+    let actual := do
+      let (da, db) ← sides
+      let .arr la lr ← l.actual | none
+      let .arr ra rr ← r.actual | none
+      if da = la && db = ra && lr = rr then some lr else none
+    let issue := (s.actual.bind sumIssue).map (.atInput 0)
+    observed expected actual [s.tree, l.tree, r.tree] issue (compareResult := false)
   | .unpack pkg handler =>
     let s := observe ctx pkg none
     let payload := s.actual.bind fun t => match t with | .ex p => some p | _ => none
@@ -83,15 +139,38 @@ def observe (ctx : List (Option (Ty n))) (draft : Draft) (expected : Option (Ty 
     observed expected none [v.tree] issue
 
 /-- A failed or unknown left input cannot affect the observations of the right input. -/
-theorem observe_pair_inputs (ctx : List (Option (Ty n))) (left right : Draft) (a b : Ty n) :
+theorem observe_pair_inputs (ctx : List (Option (Ty n))) (left right : EditingTerm) (a b : Ty n) :
     ∃ actual issue, (observe ctx (.pair left right) (some (.prod a b))).tree =
       .node actual (some (.prod a b)) none issue
         [(observe ctx left (some a)).tree, (observe ctx right (some b)).tree] := by
   rw [observe]
   exact ⟨_, _, rfl⟩
 
+def DisplayTree.problem : DisplayTree → Option Issue
+  | .node _ _ _ issue _ => issue
+
+/-- A tag reports a shape error exactly when no choice of its two summands
+    could give it the requested type. This holds for every payload, including holes. -/
+theorem observe_injection_expectedSum_iff (ctx : List (Option (Ty n))) (v : EditingTerm)
+    (goal : Ty n) (left : Bool) :
+    (observe ctx (if left then .inl v else .inr v) (some goal)).tree.problem =
+      some (.expectedSum goal) ↔ ¬ ∃ a b, goal = .sum a b := by
+  cases left <;> cases goal <;> simp [observe, observed, DisplayTree.problem, sumIssue, sumParts]
+
+/-- For a known sum and goal, each branch sees its own function type regardless of
+    the holes or errors in the other branch. -/
+theorem observe_cases_inputs (ctx : List (Option (Ty n))) (s l r : EditingTerm)
+    (a b c : Ty n) (known : (observe ctx s none).actual = some (.sum a b)) :
+    ∃ actual, (observe ctx (.cases s l r) (some c)).tree =
+      .node actual (some c) none none [(observe ctx s none).tree,
+        (observe ctx l (some (.arr a c)) (some a) (some c)).tree,
+        (observe ctx r (some (.arr b c)) (some b) (some c)).tree] := by
+  rw [observe]
+  simp only [known, Option.bind_some, sumParts, Option.map_some]
+  exact ⟨_, rfl⟩
+
 /-- Opening a known package fixes the lambda parameter even if its body has errors. -/
-theorem observe_unpack_binder (ctx : List (Option (Ty n))) (pkg body : Draft) (p : Ty (n+1))
+theorem observe_unpack_binder (ctx : List (Option (Ty n))) (pkg body : EditingTerm) (p : Ty (n+1))
     (goal : Ty n) (known : (observe ctx pkg none).actual = some (.ex p)) :
     ∃ actual issue contents, (observe ctx (.unpack pkg (.lam body)) (some goal)).tree =
       .node none (some goal) none none [(observe ctx pkg none).tree,

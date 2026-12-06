@@ -9,6 +9,7 @@ inductive Ty : Nat → Type where
   | arr (domain codomain : Ty n) : Ty n
   | prod (left right : Ty n) : Ty n
   | ex (body : Ty (n+1)) : Ty n
+  | sum (left right : Ty n) : Ty n
   deriving DecidableEq, Repr
 
 abbrev Ctx (n : Nat) := List (Ty n)
@@ -23,6 +24,7 @@ def rename (ρ : Fin n → Fin m) : Ty n → Ty m
   | .bound i => .bound (ρ i)
   | .arr a b => .arr (rename ρ a) (rename ρ b)
   | .prod a b => .prod (rename ρ a) (rename ρ b)
+  | .sum a b => .sum (rename ρ a) (rename ρ b)
   | .ex b => .ex (rename (under ρ) b)
 
 def weaken (a : Ty n) : Ty (n+1) := rename Fin.succ a
@@ -35,6 +37,7 @@ def subst (σ : Fin n → Ty m) : Ty n → Ty m
   | .bound i => σ i
   | .arr a b => .arr (subst σ a) (subst σ b)
   | .prod a b => .prod (subst σ a) (subst σ b)
+  | .sum a b => .sum (subst σ a) (subst σ b)
   | .ex b => .ex (subst (underSubst σ) b)
 
 def instantiate (body : Ty (n+1)) (witness : Ty n) : Ty n :=
@@ -49,6 +52,7 @@ theorem subst_rename_cancel (t : Ty n) (ρ : Fin n → Fin m) (σ : Fin m → Ty
   | bound i => exact h i
   | arr _ _ hl hr => simp [rename, subst, hl ρ σ h, hr ρ σ h]
   | prod _ _ hl hr => simp [rename, subst, hl ρ σ h, hr ρ σ h]
+  | sum _ _ hl hr => simp [rename, subst, hl ρ σ h, hr ρ σ h]
   | ex b ih =>
     simp only [rename, subst, Ty.ex.injEq]
     apply ih (under ρ) (underSubst σ)

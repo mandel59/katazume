@@ -7,8 +7,9 @@
     ["lambda", [1, 1]], ["apply", [2, 2]], ["pair", [3, 2]], ["fst", [4, 1]],
     ["snd", [5, 1]], ["pack", [6, 1]], ["unpack", [7, 2]]
   ]);
+  const editingSyntax = new Map([...syntax, ["inl", [9, 1]], ["inr", [10, 1]], ["cases", [11, 3]]]);
   const issueNames = ["unbound", "needType", "expectedFunction", "expectedPair", "expectedPackage",
-    "atInput", "inUnpackHandler", "mismatch"];
+    "atInput", "inUnpackHandler", "mismatch", "expectedSum"];
   const outside = Symbol("outside the Lean fragment");
   const invalid = Symbol("invalid board");
   const limit = Symbol("traversal limit");
@@ -104,8 +105,9 @@
         return [1, scope.length, index];
       }
       if (t.tag === "exists") return [4, scope.length, type(t.body, [t.param, ...scope], annotation)];
-      if (t.tag !== "arr" && t.tag !== "prod") throw outside;
-      return [t.tag === "arr" ? 2 : 3, scope.length, type(t.a, scope, annotation), type(t.b, scope, annotation)];
+      const tag = t.tag === "arr" ? 2 : t.tag === "prod" ? 3 : preview && t.tag === "sum" ? 5 : null;
+      if (tag === null) throw outside;
+      return [tag, scope.length, type(t.a, scope, annotation), type(t.b, scope, annotation)];
     }
 
     function encode(id, locals, scope, explicit) {
@@ -127,7 +129,7 @@
         const position = n.op === "given" ? locals.length + index : index;
         return explicit ? [0, depth, position] : [0, position];
       }
-      const spec = syntax.get(n.op);
+      const spec = (preview ? editingSyntax : syntax).get(n.op);
       if (!spec) {
         if (preview) return [8, holes++];
         throw outside;
@@ -229,7 +231,8 @@
           return binder;
         }
         case 2:
-        case 3: return {tag:t[0] === 2 ? "arr" : "prod", a:decode(t[2], binders, model?.a),
+        case 3:
+        case 5: return {tag:t[0] === 2 ? "arr" : t[0] === 3 ? "prod" : "sum", a:decode(t[2], binders, model?.a),
           b:decode(t[3], binders, model?.b)};
         case 4: {
           const param = model?.tag === "exists" ? model.param :
@@ -261,12 +264,13 @@
         if (kind === 3) message = "ここには対の型が必要です。型 " + show(issue[2]) + " は対ではありません。";
         if (kind === 2) message = "ここには関数の型が必要です。";
         if (kind === 4) message = "ここには存在型が必要です。";
+        if (kind === 8) message = "ここには直和の型が必要です。見つかった型は " + show(issue[2]) + " です。";
         if (kind === 7) message = "型 " + show(issue[3]) + " と " + show(issue[2]) + " が一致しません。";
         if (message) diagnostics.push({node, edge:at, message, reason:issueNames[kind]});
       }
       // A curriculum operator can contain simple subterms. Its input types
       // come from the curriculum editor; Lean resumes at each such boundary.
-      if (!syntax.has(n.op) && n.op !== "variable" && n.op !== "given") {
+      if (!editingSyntax.has(n.op) && n.op !== "variable" && n.op !== "given") {
         if (!boundaries.has(id) && Array.isArray(n.inputs)) {
           boundaries.add(id);
           n.inputs.forEach((child,i) => {

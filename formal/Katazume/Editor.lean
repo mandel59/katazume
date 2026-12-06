@@ -40,6 +40,7 @@ inductive Issue where
   | atInput (slot : Nat) (cause : Issue)
   | inUnpackHandler (payload : Ty (n+1)) (cause : Issue)
   | mismatch (expected found : Ty n)
+  | expectedSum (found : Ty n)
   deriving Repr
 
 structure View (n : Nat) where

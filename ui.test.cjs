@@ -379,6 +379,28 @@ test("an erroneous capsule projection leaves the other input's type visible",asy
   assert.ok(await page.locator("#nextLesson").isHidden());
 });
 
+test("swap-sum keeps the right tag's hole typed after a bad projection in the left branch",async t=>{
+  const page=await openGame(t);
+  await page.evaluate(()=>{
+    const id="swap-sum", nodes=[
+      {id:"root",op:"cases",scope:null,inputs:["s","left","right"]},
+      {id:"s",op:"given",given:"s",scope:null,inputs:[]},
+      {id:"left",op:"lambda",label:"a",scope:null,inputs:["bad"]},
+      {id:"bad",op:"fst",scope:"left",inputs:["a"]},
+      {id:"a",op:"variable",bind:"left",scope:"left",inputs:[]},
+      {id:"right",op:"lambda",label:"b",scope:null,inputs:["tag"]},
+      {id:"tag",op:"inl",scope:"right",inputs:[null]}
+    ];
+    const board={version:3,serial:nodes.length,root:"root",view:"right",viewExplicit:true,nodes};
+    localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:id}));
+    localStorage.setItem("kata-orbit:4:lesson:"+id,JSON.stringify({board}));
+  });
+  await page.reload();
+  const hole=page.locator("#field .inl .hole .slot-type");
+  assert.equal((await hole.innerText()).normalize("NFKC"),"B");
+  assert.ok(await page.locator("#nextLesson").isHidden());
+});
+
 for(const withProjection of [false,true]){
   const component=withProjection?"a projection":"an empty slot";
   test("a tagged pair fits "+component+" beside the branch argument with room to the border",async t=>{
