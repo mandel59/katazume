@@ -43,8 +43,8 @@ function placementGestures(area,{describe,place,scrollArea,prepare=item=>item,ef
     if(target)place(moving,destination);
   }
   function positionPreview(){
-    preview.style.left=Math.max(4,Math.min(touch.x-20,innerWidth-preview.offsetWidth-4))+"px";
-    preview.style.top=Math.max(4,touch.y-preview.offsetHeight-18)+"px";
+    preview.style.left=touch.x+"px";
+    preview.style.top=touch.y+"px";
     highlight(targetAt(document.elementFromPoint(touch.x,touch.y)));
   }
   function scroll(now){

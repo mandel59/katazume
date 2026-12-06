@@ -205,8 +205,22 @@ test("a long press places a piece in the editing area below it",async t=>{
   const from=await center(source),to=await center(hole);
   assert.ok(from.y>56&&to.y>from.y&&to.y<page.viewportSize().height-56);
   await touch(session,"touchStart",from);
-  await page.locator(".swipe-preview").waitFor();
+  const preview=page.locator(".swipe-preview");
+  await preview.waitFor();
+  async function checkPreview(point){
+    const chip=await center(preview);
+    assert.ok(Math.abs(chip.x-point.x)<1 && Math.abs(chip.y-point.y)<1);
+    const labelBottom=await preview.evaluate(el=>{
+      const label=document.createRange();
+      label.selectNodeContents(el);
+      return label.getBoundingClientRect().bottom;
+    });
+    assert.ok(labelBottom<=point.y-20);
+  }
+  await checkPreview(from);
   await touch(session,"touchMove",to);
+  await checkPreview(to);
+  await page.locator("#field .hole.over").waitFor();
   await touch(session,"touchEnd");
   await page.getByText("証明が完成しました。",{exact:true}).waitFor();
 });
