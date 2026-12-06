@@ -42,6 +42,28 @@ test("place in either order, undo, redo, and drag a piece",async t=>{
   await completed.waitFor();
 });
 
+test("expanding the toolbox shares the extra height between the field and the workbench",async t=>{
+  const page=await openGame(t);
+  const field=page.locator("#field"),bench=page.locator(".editor .bench");
+  const work=page.locator(".editor .work");
+  for(const width of [1280,800,390]){
+    await page.setViewportSize({width,height:800});
+    const initialField=await field.boundingBox(),initialBench=await bench.boundingBox();
+    await page.locator("#extraTools summary").click();
+    const expandedField=await field.boundingBox(),expandedBench=await bench.boundingBox();
+    const panelBottom=await work.evaluate(el=>el.getBoundingClientRect().top+el.clientTop+el.clientHeight);
+    assert.ok(Math.abs(expandedBench.y+expandedBench.height-panelBottom)<1);
+    if(width>680){
+      assert.ok(expandedField.height>initialField.height);
+      assert.ok(expandedBench.height>initialBench.height);
+    }else{
+      assert.equal(expandedField.height,initialField.height);
+      assert.equal(expandedBench.height,initialBench.height);
+    }
+    await page.locator("#extraTools summary").click();
+  }
+});
+
 test("nested arguments stay below the arguments of enclosing functions",async t=>{
   const page=await openGame(t);
   await page.locator("#levels").click();
