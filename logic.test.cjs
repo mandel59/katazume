@@ -591,6 +591,29 @@ test("a workbench function keeps the B inferred from its body while editing it",
   }
 });
 
+test("an invalid projection in an unpack handler preserves the type supplied by the package",()=>{
+  const {type,assumptions}=Kata.puzzlesById.get("reuse-hidden-value");
+  function edit(body){
+    const graph=proofTree(["unpack","s",["lambda","p",body]],assumptions);
+    const fn=graph.nodes.find(n=>n.op==="lambda");
+    return {graph,fn,proof:inspect(graph,type,fn.id,assumptions)};
+  }
+  const empty=edit(null);
+  const expected=Kata.show(empty.proof.params.get(empty.fn.id));
+  assert.equal(expected,"X × ((X → A) × (X → B))");
+  const wrong=["apply",["snd",["fst","p"]],["fst","p"]];
+  const {graph,fn,proof}=edit(["pair",wrong,null]);
+  const projection=graph.nodes.find(n=>n.op==="snd");
+  assert.equal(Kata.show(proof.params.get(fn.id)),expected);
+  for(const ref of graph.nodes.filter(n=>n.op==="variable")){
+    assert.equal(Kata.show(proof.labels.get(ref.id)),expected);
+  }
+  assert.equal(proof.ok,false);
+  assert.equal(proof.holes,1);
+  assert.deepEqual(proof.problems.map(p=>p.edge),[{dest:projection.id,i:0}]);
+  const use=op=>["apply",[op,["snd","p"]],["fst","p"]];
+  assert.ok(edit(["pair",use("fst"),use("snd")]).proof.ok);
+});
 test("unpacking requires a package and a result independent of its hidden type",()=>{
   const {assumptions,type}=puzzles[46];
   const check=(tree,goal=null)=>inspect(proofTree(tree,assumptions),goal,null,assumptions);

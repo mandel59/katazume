@@ -639,43 +639,25 @@
     const holes=new Set(),problems=[],path=new Set();
     let activeBody=null;
     let count=0;
-    const constraints=[],typeScopes=new Map();
-    // Either a goal or a later use (such as application) can determine the quantified type.
+    const typeScopes=new Map(),typeScopeChecks=[];
     const delayed=[],functionConstraints=[],scopeChecks=[];
     function finishInference({reportUnresolved}){
-      let pending=constraints.slice(),rules=delayed.splice(0),calls=functionConstraints.splice(0);
-      while(pending.length||rules.length||calls.length){
-        const before=pending.length+rules.length+calls.length;
-        pending=pending.filter(entry=>{
-          const {id,op,kind,witness,body}=entry,type=prune(entry.type);
-          if(type.tag==="var")return true;
-          if(type.tag!==kind){
-            problems.push({node:id,message:"「"+ops[op].name+"」には"+(kind==="exists"?"存在型":"全称型")+"が必要です。"});return false;
-          }
-          if(witness.tag==="hidden"){
-            let name=type.param.name;
-            while(entry.scope.some(t=>t.name===name))name+="′";
-            witness.name=name;
-          }
-          try{unify(body,instantiate(type.body,type.param,witness));}
-          catch(e){problems.push({node:id,message:e.message});}
-          return false;
-        });
+      let rules=delayed.splice(0),calls=functionConstraints.splice(0);
+      while(rules.length||calls.length){
+        const before=rules.length+calls.length;
         rules=rules.filter(rule=>!rule());
         calls=calls.filter(call=>!call(false));
-        if(pending.length+rules.length+calls.length<before)continue;
+        if(rules.length+calls.length<before)continue;
         // Without a known dependent signature, infer an ordinary arrow.
         if(calls.length){calls.shift()(true);continue;}
         if(reportUnresolved&&!holes.size){
-          for(const {id,op,kind} of pending)problems.push({node:id,message:"「"+ops[op].name+"」の"+(kind==="exists"?"存在型":"全称型")+"がまだ決まっていません。"});
-          for(const rule of rules)problems.push({node:rule.node,message:"枠の型を決めるための情報が足りません。"});
+          for(const rule of rules)problems.push({node:rule.node,message:rule.unresolvedMessage??"枠の型を決めるための情報が足りません。"});
         }
         break;
       }
-      for(const {id,op,witness,outside} of constraints){
-        if(outside?.some(t=>occurs(witness,t)))problems.push({node:id,message:(op==="unpack"?"カプセルの中":"抽象化の中")+"だけで使える型 "+witness.name+" が外に出ています。"});
+      for(const {id,op,witness,outside} of typeScopeChecks.splice(0)){
+        if(outside.some(t=>occurs(witness,t)))problems.push({node:id,message:(op==="unpack"?"カプセルの中":"抽象化の中")+"だけで使える型 "+witness.name+" が外に出ています。"});
       }
-      constraints.length=0;
       for(const {id,local,outside} of scopeChecks.splice(0)){
         if(outside.some(t=>t&&occurs(local,t)))problems.push({node:id,message:"関数の中で受け取った個体が外に出ています。"});
       }
@@ -834,9 +816,23 @@
           const op=n.op,eliminate=op==="unpack"||op==="inst";
           const local=op==="unpack"||op==="poly";
           const witness=local?rigid("X"):fresh();
-          const type=eliminate?a:result,body=op==="inst"?result:b;
-          constraints.push({id,op,type,body,witness,scope,kind:op==="unpack"||op==="pack"?"exists":"forall",
-            outside:local?[result,...env.values()]:null});
+          const input=eliminate?a:result,body=op==="inst"?result:b;
+          const kind=op==="unpack"||op==="pack"?"exists":"forall";
+          // Refine as soon as the package or goal is known, before uses in the body
+          // can constrain its binder. Retry later when that type is still unknown.
+          rule=()=>{
+            const type=requireShape(input,kind,"「"+ops[op].name+"」には"+(kind==="exists"?"存在型":"全称型")+"が必要です。");
+            if(!type)return false;
+            if(local){
+              let name=type.param.name;
+              while(scope.some(t=>t.name===name))name+="′";
+              witness.name=name;
+            }
+            unify(body,instantiate(type.body,type.param,witness));
+            return true;
+          };
+          refine.unresolvedMessage="「"+ops[op].name+"」の"+(kind==="exists"?"存在型":"全称型")+"がまだ決まっていません。";
+          if(local)typeScopeChecks.push({id,op,witness,outside:[result,...env.values()]});
           typeArguments.set(id,witness);
           wants=op==="unpack"?[a,arr(b,result)]:[op==="inst"?a:b];
           break;
