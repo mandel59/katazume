@@ -2,6 +2,7 @@
   "name": "katazume",
   "private": true,
   "scripts": {
+    "build:checker": "cd formal && lake build && lake env lean ExportBrowser.lean",
     "test": "node --test logic.test.cjs",
     "test:ui": "node --test ui.test.cjs"
   },

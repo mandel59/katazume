@@ -446,6 +446,18 @@ addedProofs.forEach((term,k)=>test("chapter proof · "+puzzles[k+10].name,()=>{
   assert.equal(proof.ok,true,proof.error);
 }));
 for(const [id,term] of [
+  ["keep-first",["lambda","a",["lambda","b","a"]]],
+  ["make-reversed-pair",["pair","b","a"]],
+  ["pair-with-whole-pair",["pair","p","c"]],
+  ["make-nested-pair",["pair",["pair","a","b"],"c"]],
+  ["project-nested-pair",["snd",["fst","p"]]],
+  ["pair-given-and-argument",["lambda","b",["pair","a","b"]]],
+  ["pair-successive-arguments",["lambda","a",["lambda","b",["pair","a","b"]]]],
+  ["group-three-arguments",["lambda","a",["lambda","b",["lambda","c",["pair",["pair","a","b"],"c"]]]]],
+  ["apply-two-arguments",["apply",["apply","f","a"],"b"]],
+  ["apply-three-arguments",["apply",["apply",["apply","f","a"],"b"],"c"]],
+  ["pass-result-to-function",["apply","g",["apply","f","a"]]],
+  ["pass-result-through-three-functions",["apply","h",["apply","g",["apply","f","a"]]]],
   ["decide-from-proof",["inl","a"]],
   ["pass-continuation",["apply","run","k"]],
   ["return-to-continuation",["lambda","k",["apply","k","a"]]],
@@ -591,6 +603,36 @@ test("a workbench function keeps the B inferred from its body while editing it",
   }
 });
 
+test("the Lean checker validates proposed annotations for an ambiguous application",()=>{
+  const goal={tag:"arr",a:"A",b:"A"};
+  const graph=proofTree(["apply",["lambda","x","x"],["lambda","y","y"]],[]);
+  const proof=inspect(graph,goal,null,[]);
+  assert.equal(proof.verification.status,"accepted");
+  assert.equal(proof.ok,true);
+});
+
+test("the curriculum checker independently applies the lesson's addition setting",()=>{
+  const {type}=Kata.puzzlesById.get("peano-one-plus-one");
+  const graph=proofTree(["refl",["succ",["succ",["zero"]]]],[]);
+  const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
+  const proof=inspect(graph,type,null,[],{reduceAddition:true});
+  assert.equal(proof.verification.status,"accepted");
+  const strict=KataVerify(nodes,graph.root,type,[],proof,false);
+  assert.deepEqual(strict,{status:"rejected",checker:"curriculum"});
+});
+
+test("curriculum rules reject incorrect annotations even when the editor proposes a complete proof",()=>{
+  const assumptions=[{label:"a",type:"D"},{label:"b",type:"D"}];
+  const goal=Kata.puzzlesById.get("individual-reflexivity").type;
+  const graph=proofTree(["refl","b"],assumptions);
+  const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
+  const proposed=inspect(graph,goal,null,assumptions);
+  proposed.ok=true;
+  proposed.labels.set(graph.root,goal);
+  const verdict=KataVerify(nodes,graph.root,goal,assumptions,proposed,true);
+  assert.deepEqual(verdict,{status:"rejected",checker:"curriculum"});
+});
+
 test("an invalid projection in an unpack handler preserves the type supplied by the package",()=>{
   const {type,assumptions}=Kata.puzzlesById.get("reuse-hidden-value");
   function edit(body){
@@ -604,6 +646,8 @@ test("an invalid projection in an unpack handler preserves the type supplied by 
   const wrong=["apply",["snd",["fst","p"]],["fst","p"]];
   const {graph,fn,proof}=edit(["pair",wrong,null]);
   const projection=graph.nodes.find(n=>n.op==="snd");
+  assert.equal(proof.verification.reason,"expectedPair");
+  assert.deepEqual(proof.verification.edge,{dest:projection.id,i:0});
   assert.equal(Kata.show(proof.params.get(fn.id)),expected);
   for(const ref of graph.nodes.filter(n=>n.op==="variable")){
     assert.equal(Kata.show(proof.labels.get(ref.id)),expected);

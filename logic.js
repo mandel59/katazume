@@ -1,4 +1,8 @@
 "use strict";
+if (typeof module === "object" && module.exports) {
+  require("./lean-checker.js");
+  require("./board-checker.js");
+}
 // Types and proof terms for the puzzle editor. Child IDs identify subterms.
 (function (host) {
   const arr = (a,b) => ({tag:"arr",a,b});
@@ -921,6 +925,17 @@
     const result={ok:!proofHoles.size&&!proofErrors.length,holes:proofHoles.size,missing:proofHoles,
       problems:proofErrors,error:proofErrors[0]?.message,term,bodyRange,type:proofType?show(proofType):null,
       labels,ports,params,returns,binderNames,typeArguments,rewriteCounts};
+    result.verification=host.KataVerify(nodes,graph.root,goal,assumptions,result,reduceAddition);
+    const verified=result.verification;
+    if(verified.status==="rejected"||verified.status==="limit"||(goal&&result.ok&&verified.status!=="accepted")){
+      result.ok=false;
+      if(!proofErrors.length){
+        const message=verified.status==="limit"?"式が大きすぎて型を確認できません。":
+          verified.reason==="expectedPair"?"ここには対の型が必要です。":"この項は目標の型を持ちません。";
+        result.problems=[{node:verified.node??graph.root,edge:verified.edge,message}];
+        result.error=message;
+      }
+    }
     if(previewScope!==undefined){
       // Disconnected experiments may use the visible arguments. Give each
       // experiment its own inference context and keep the proof verdict intact.

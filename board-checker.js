@@ -1,0 +1,194 @@
+"use strict";
+
+// Browser boundary for the pinned Lean compiler. Constructors with fields use
+// [tag, ...fields]. Indexed Ty and Term constructors also carry their binder depth.
+(function (host) {
+  const syntax = new Map([
+    ["lambda", [1, 1]], ["apply", [2, 2]], ["pair", [3, 2]], ["fst", [4, 1]],
+    ["snd", [5, 1]], ["pack", [6, 1]], ["unpack", [7, 2]]
+  ]);
+  const outside = Symbol("outside the Lean fragment");
+  const invalid = Symbol("invalid board");
+  const limit = Symbol("traversal limit");
+
+
+  // The curriculum checker uses a common, locally nameless notation for type
+  // families and individual indices. All arrows are constant-family Pi types.
+  function verifyCurriculum(nodes, root, goal, assumptions, proof, reduceAddition, tick) {
+    if (!goal) return {status:"unsupported"};
+    if (!proof.ok) return {status:proof.holes || !root ? "incomplete" : "undetermined"};
+    const sym = name => [0, name], bound = i => [1, i], app = (f,x) => [2, f, x], abs = x => [3, x];
+    const bin = (name,a,b) => app(app(sym(name),a),b);
+    const unknown = sym("type:⊤");
+
+    function expr(t, scope, quoteDepth=0) {
+      tick();
+      if (typeof t === "string") return sym("type:" + t);
+      if (!t) throw invalid;
+      const recur = child => expr(child, scope, quoteDepth);
+      if (t.tag === "var") return t.link ? recur(t.link) : unknown;
+      if (t.tag === "arr") return bin("pi", recur(t.a), abs(expr(t.b, [null, ...scope], quoteDepth)));
+      if (t.tag === "prod" || t.tag === "sum") return bin(t.tag, recur(t.a), recur(t.b));
+      if (["pi", "sigma", "exists", "forall"].includes(t.tag)) {
+        const family = abs(expr(t.body, [t.param, ...scope], quoteDepth));
+        return t.domain ? bin(t.tag, recur(t.domain), family) : app(sym(t.tag), family);
+      }
+      if (t.tag === "indexed") {
+        if (t.name === "λ") {
+          const param = {tag:"object",id:"index/" + quoteDepth};
+          return abs(expr(t.args[0], [param, ...scope], quoteDepth+1));
+        }
+        const op = t.name === "S" ? "succ" : t.name === "add" ? "add" : "predicate:" + t.name;
+        const head = t.name === "=" ? app(sym("eq"), recur(t.domain)) : sym(op);
+        return t.args.reduce((f, x) => app(f, recur(x)), head);
+      }
+      if (t.tag === "object" && t.id === "nat/zero") return sym("zero");
+      if (t.tag === "object" && String(t.id).startsWith("given/")) {
+        const index = assumptions.findLastIndex(a => "given/" + a.label === t.id);
+        return index < 0 ? sym(t.id) : [4, index];
+      }
+      const pos = scope.findIndex(v => v && v.tag === t.tag && v.id === t.id);
+      if (pos < 0) throw invalid;
+      return bound(pos);
+    }
+
+    function tree(id, scope) {
+      tick();
+      const n = nodes.get(id);
+      if (!n) throw invalid;
+      const op = host.KataLean.ops.indexOf(n.op);
+      if (op < 0 || n.inputs.length > 3) throw invalid;
+      const claim = expr(proof.labels.get(id), scope);
+      let index = 0, argument = unknown;
+      if (n.op === "given") index = assumptions.findLastIndex(a => a.label === n.given);
+      if (n.op === "variable") index = scope.findIndex(v => v.tag === "object" && v.id === "lambda/" + n.bind);
+      if (n.op === "rewrite") index = n.occurrence ?? 0;
+      if (!Number.isSafeInteger(index) || index < 0) throw invalid;
+      if (n.op === "inst" || n.op === "pack") argument = expr(proof.typeArguments.get(id), scope);
+      const children = n.inputs.map((child, slot) => {
+        let inner = scope;
+        if (n.op === "lambda") inner = [{tag:"object", id:"lambda/" + id}, ...scope];
+        if (n.op === "poly" || (n.op === "unpack" && slot === 1)) inner = [proof.typeArguments.get(id), ...scope];
+        return tree(child, inner);
+      });
+      // Step's three pointer fields precede the scalar Op in compiled Lean IR.
+      return [children.length, [0, claim, index, argument, op], ...children];
+    }
+
+    const ctx = assumptions.reduceRight((tail,a) => [1, expr(a.type, []), tail], 0);
+    const accepted = host.KataLean.checkPuzzle(Number(reduceAddition), ctx, expr(goal, []), tree(root, []));
+    return {status:accepted ? "accepted" : "rejected", checker:"curriculum"};
+  }
+
+  function verify(nodes, root, goal, assumptions, proof, reduceAddition) {
+    const path = new Set();
+    let holes = 0;
+    let visits = 0;
+    const tick = () => { if (++visits > 160000) throw limit; };
+
+    function type(t, scope, annotation = false) {
+      tick();
+      if (typeof t === "string") return [0, scope.length, t];
+      if (!t) throw outside;
+      if (t.tag === "var") {
+        if (t.link) return type(t.link, scope, annotation);
+        // A closed proof may admit many annotations. Test a concrete choice.
+        if (annotation) return [0, scope.length, "⊤"];
+        throw outside;
+      }
+      if (t.tag === "bound" || t.tag === "hidden") {
+        const index = scope.findIndex(v => v && v.tag === t.tag && v.id === t.id);
+        if (index < 0) throw invalid;
+        return [1, scope.length, index];
+      }
+      if (t.tag === "exists") return [4, scope.length, type(t.body, [t.param, ...scope], annotation)];
+      if (t.tag !== "arr" && t.tag !== "prod") throw outside;
+      return [t.tag === "arr" ? 2 : 3, scope.length, type(t.a, scope, annotation), type(t.b, scope, annotation)];
+    }
+
+    function encode(id, locals, scope, explicit) {
+      tick();
+      if (id == null) {
+        if (explicit) throw invalid;
+        return [8, holes++];
+      }
+      const n = nodes.get(id);
+      if (!n || path.has(id)) throw invalid;
+      const depth = scope.length;
+      if (n.op === "given" || n.op === "variable") {
+        const index = n.op === "variable" ? locals.indexOf(n.bind) :
+          assumptions.findLastIndex(a => a.label === n.given);
+        if (index < 0) throw invalid;
+        const position = n.op === "given" ? locals.length + index : index;
+        return explicit ? [0, depth, position] : [0, position];
+      }
+      const spec = syntax.get(n.op);
+      if (!spec) throw outside;
+      const [tag, arity] = spec;
+      if (!Array.isArray(n.inputs)) throw invalid;
+      path.add(id);
+      const children = [];
+      for (let i = 0; i < arity; i++) {
+        const opens = explicit && n.op === "unpack" && i === 1;
+        children.push(encode(n.inputs[i], n.op === "lambda" ? [id, ...locals] : locals,
+          opens ? [proof.typeArguments.get(id), ...scope] : scope, explicit));
+      }
+      path.delete(id);
+      if (!explicit) return [tag, ...children];
+      const fields = [tag, depth];
+      if (n.op === "lambda") fields.push(type(proof.params.get(id), scope, true));
+      if (n.op === "unpack") fields.push(type(proof.labels.get(id), scope, true));
+      if (n.op === "pack") {
+        const packageType = type(proof.labels.get(id), scope, true);
+        if (packageType[0] !== 4) throw invalid;
+        fields.push(packageType[2], type(proof.typeArguments.get(id), scope, true));
+      }
+      return fields.concat(children);
+    }
+
+    function locate(issue) {
+      let id = root, edge = null;
+      while (Array.isArray(issue) && (issue[0] === 5 || issue[0] === 6)) {
+        const i = issue[0] === 6 ? 1 : issue[1];
+        edge = {dest:id, i};
+        id = nodes.get(id)?.inputs[i];
+        issue = issue[issue.length - 1];
+      }
+      return {kind:Array.isArray(issue) ? issue[0] : issue, node:id, edge};
+    }
+
+    function checkFragment() {
+      const expected = type(goal, []);
+      const ctx = assumptions.reduceRight((tail, a) => [1, type(a.type, []), tail], 0);
+      const draft = encode(root, [], [], false);
+      const answer = host.KataLean.elaborate(0, ctx, draft, [1, expected]);
+      if (answer[0] === 0) {
+        const issue = locate(answer[1]);
+        // Only this diagnostic has a proof excluding every well-typed filling.
+        if (issue.kind === 3) return {status:"rejected", reason:"expectedPair", node:issue.node, edge:issue.edge};
+      } else {
+        const view = answer[1], term = view[2];
+        if (term !== 0) {
+          return {status:host.KataLean.checkCandidate(ctx, draft, term[1], expected) ? "accepted" : "rejected"};
+        }
+      }
+      if (holes) return {status:"incomplete"};
+      // Inference for unannotated drafts is partial. Check the editor's proposed
+      // annotations against the exact same draft and goal before awarding credit.
+      if (!proof.ok) return {status:"undetermined"};
+      const term = encode(root, [], [], true);
+      return {status:host.KataLean.checkCandidate(ctx, draft, term, expected) ? "accepted" : "rejected"};
+    }
+    try {
+      try { return checkFragment(); }
+      catch (err) { if (err !== outside) throw err; }
+      return verifyCurriculum(nodes, root, goal, assumptions, proof, reduceAddition, tick);
+    } catch (err) {
+      if (err === invalid) return {status:"rejected"};
+      if (err === limit || err instanceof RangeError) return {status:"limit"};
+      throw err;
+    }
+  }
+
+  host.KataVerify = verify;
+})(globalThis);

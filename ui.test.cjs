@@ -42,6 +42,27 @@ test("place in either order, undo, redo, and drag a piece",async t=>{
   await completed.waitFor();
 });
 
+test("the checked verdict controls completion, navigation and the saved result",async t=>{
+  const page=await openGame(t);
+  await page.evaluate(()=>{
+    globalThis.KataLean={...KataLean,checkCandidate:()=>0};
+  });
+  await page.locator("#givens button").first().click();
+  await page.locator("#field .hole").click();
+  await page.getByText("この項は目標の型を持ちません。",{exact:true}).first().waitFor();
+  assert.ok(await page.locator("#nextLesson").isHidden());
+  const saved=await page.evaluate(async()=>{
+    await progress.retry();
+    const reopened=await Kata.openProgress(localStorage,[...Kata.puzzlesById.keys()]);
+    return {hasProof:!!reopened.board("use-variable")?.root, solved:reopened.solved("use-variable")};
+  });
+  assert.deepEqual(saved,{hasProof:true,solved:false});
+  await page.reload();
+  await page.locator("#nextLesson").waitFor();
+  await page.locator("#nextLesson").click();
+  await page.waitForFunction(()=>document.getElementById("levelName").textContent===Kata.puzzlesById.get("make-pair").name);
+});
+
 test("expanding the toolbox shares the extra height between the field and the workbench",async t=>{
   const page=await openGame(t);
   const field=page.locator("#field"),bench=page.locator(".editor .bench");
