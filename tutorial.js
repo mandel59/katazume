@@ -156,7 +156,9 @@
     function start() {
       selected = null;
       targets.clear();
-      field.replaceChildren(target("編集領域", lesson.type));
+      const hole = target("編集領域", lesson.type);
+      field.replaceChildren(hole);
+      gestures.target(field, () => hole);
       updateSources();
       box.classList.remove("guide-complete");
       reset.hidden = true;
@@ -188,8 +190,9 @@
       }
       const moveFocus = box.contains(document.activeElement);
       reset.hidden = false;
+      gestures.removeTarget(field);
+      targets.delete(hole);
       if (control === pairTool) {
-        targets.delete(hole);
         hole.replaceWith(frame("pair", type, target(ops.pair.ins[0], type.a), target(ops.pair.ins[1], type.b)));
         updateSources();
         feedback.textContent = "対の枠を置きました。1つ目に a を、2つ目に b を置きましょう。";
@@ -197,7 +200,6 @@
         return;
       }
       hole.replaceWith(reference(label, type));
-      targets.delete(hole);
       updateSources();
       if (targets.size) {
         feedback.textContent = label + " を置きました。もう一方の空欄も埋めましょう。";

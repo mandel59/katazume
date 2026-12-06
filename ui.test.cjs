@@ -133,12 +133,18 @@ test("the guide lets you build and fill a pair on the same page",async t=>{
   });
   await checkLayout();
   const initialPositions=await positions();
-  await tool.dragTo(holes.first());
+  const field=guide.locator(".guide-field");
+  const edge={targetPosition:{x:2,y:2}};
+  await tool.dragTo(field,edge);
   await checkSources(true,true,false);
   await checkLayout();
   assert.deepEqual(await positions(),initialPositions);
   assert.equal(await holes.count(),2);
   assert.equal(await guide.locator(".guide-complete").count(),0);
+  const hint=guide.locator(".guide-feedback"),beforeDrop=await hint.textContent();
+  await values.first().dragTo(field,edge);
+  assert.equal(await hint.textContent(),beforeDrop);
+  assert.equal(await holes.count(),2);
   await holes.first().click();
   await values.last().click();
   assert.equal(await holes.count(),2);
@@ -157,8 +163,7 @@ test("the guide lets you build and fill a pair on the same page",async t=>{
   await guide.locator(".guide-reset").click();
   assert.equal(await holes.count(),1);
   await checkSources(false,false,true);
-  await holes.first().click();
-  await tool.click();
+  await tool.dragTo(field,edge);
   assert.equal(await holes.count(),2);
 });
 
@@ -471,11 +476,13 @@ test("touch placement works inside the guide dialog",async t=>{
   const session=await page.context().newCDPSession(page);
   await page.locator("#help").tap();
   await page.locator(".guide-select").selectOption("2");
-  const source=page.locator(".guide-source"),target=page.locator(".guide-target");
+  const source=page.locator(".guide-source"),field=page.locator(".guide-field");
   await source.scrollIntoViewIfNeeded();
   await touch(session,"touchStart",await center(source));
   await page.locator("dialog .swipe-preview").waitFor();
-  await touch(session,"touchMove",await center(target));
+  const bounds=await field.boundingBox();
+  await touch(session,"touchMove",{x:bounds.x+2,y:bounds.y+bounds.height/2});
+  await page.locator(".guide-field.over").waitFor();
   await touch(session,"touchEnd");
   await page.locator(".guide-complete").waitFor();
 });
