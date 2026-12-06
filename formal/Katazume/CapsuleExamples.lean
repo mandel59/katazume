@@ -1,4 +1,5 @@
 import Katazume.ProductDiagnostics
+import Katazume.Preview
 
 namespace Katazume.CapsuleExamples
 
@@ -26,6 +27,21 @@ private theorem wrong_projection_error : elaborate [capsule] (opened (.pair wron
 example (fits : (opened (.pair wrong (.hole 9))).Fits t) : ¬ HasType [capsule] t goal :=
   expectedPair_excludes_filling wrong_projection_error
     (p := [1, 0, 0, 0, 0]) (found := X) (by repeat constructor) (Or.inr rfl) fits
+
+private def reportAt (tree : DisplayTree) : List Nat → Option DisplayTree
+  | [] => some tree
+  | i :: rest => match tree with
+    | .node _ _ _ _ children => children[i]?.bind (fun t => reportAt t rest)
+
+private def partialReport :=
+  (observe [some capsule] (opened (.pair wrong (.hole 9))) (some goal)).tree
+
+-- One observation contains both the local projection error and the untouched right socket.
+example : ∃ children, reportAt partialReport [1, 0, 0, 0] =
+    some (.node (n := 1) none none none (some (.atInput 0 (.expectedPair X))) children) :=
+  ⟨_, rfl⟩
+example : reportAt partialReport [1, 0, 1] =
+    some (.node none (some B.weaken) none none []) := rfl
 
 private def left := Draft.app (.fst (.snd p)) (.fst p)
 private def right := Draft.app (.snd (.snd p)) (.fst p)

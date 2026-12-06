@@ -7,6 +7,8 @@
     ["lambda", [1, 1]], ["apply", [2, 2]], ["pair", [3, 2]], ["fst", [4, 1]],
     ["snd", [5, 1]], ["pack", [6, 1]], ["unpack", [7, 2]]
   ]);
+  const issueNames = ["unbound", "needType", "expectedFunction", "expectedPair", "expectedPackage",
+    "atInput", "inUnpackHandler", "mismatch"];
   const outside = Symbol("outside the Lean fragment");
   const invalid = Symbol("invalid board");
   const limit = Symbol("traversal limit");
@@ -80,7 +82,7 @@
     return {status:accepted ? "accepted" : "rejected", checker:"curriculum"};
   }
 
-  function verify(nodes, root, goal, assumptions, proof, reduceAddition) {
+  function coreCodec(nodes, assumptions, proof, preview = false) {
     const path = new Set();
     let holes = 0;
     let visits = 0;
@@ -118,12 +120,18 @@
       if (n.op === "given" || n.op === "variable") {
         const index = n.op === "variable" ? locals.indexOf(n.bind) :
           assumptions.findLastIndex(a => a.label === n.given);
-        if (index < 0) throw invalid;
+        if (index < 0) {
+          if (preview) return [8, holes++];
+          throw invalid;
+        }
         const position = n.op === "given" ? locals.length + index : index;
         return explicit ? [0, depth, position] : [0, position];
       }
       const spec = syntax.get(n.op);
-      if (!spec) throw outside;
+      if (!spec) {
+        if (preview) return [8, holes++];
+        throw outside;
+      }
       const [tag, arity] = spec;
       if (!Array.isArray(n.inputs)) throw invalid;
       path.add(id);
@@ -146,16 +154,22 @@
       return fields.concat(children);
     }
 
-    function locate(issue) {
-      let id = root, edge = null;
-      while (Array.isArray(issue) && (issue[0] === 5 || issue[0] === 6)) {
-        const i = issue[0] === 6 ? 1 : issue[1];
-        edge = {dest:id, i};
-        id = nodes.get(id)?.inputs[i];
-        issue = issue[issue.length - 1];
-      }
-      return {kind:Array.isArray(issue) ? issue[0] : issue, node:id, edge};
+    return {type, encode, tick, get holes() { return holes; }};
+  }
+
+  function locate(nodes, id, issue, edge = null) {
+    while (Array.isArray(issue) && (issue[0] === 5 || issue[0] === 6)) {
+      const i = issue[0] === 6 ? 1 : issue[1];
+      edge = {dest:id, i};
+      id = nodes.get(id)?.inputs[i];
+      issue = issue[issue.length - 1];
     }
+    return {kind:Array.isArray(issue) ? issue[0] : issue, node:id, edge, issue};
+  }
+
+  function verify(nodes, root, goal, assumptions, proof, reduceAddition) {
+    const codec = coreCodec(nodes, assumptions, proof);
+    const {encode, type, tick} = codec;
 
     function checkFragment() {
       const expected = type(goal, []);
@@ -163,7 +177,7 @@
       const draft = encode(root, [], [], false);
       const answer = host.KataLean.elaborate(0, ctx, draft, [1, expected]);
       if (answer[0] === 0) {
-        const issue = locate(answer[1]);
+        const issue = locate(nodes, root, answer[1]);
         // Only this diagnostic has a proof excluding every well-typed filling.
         if (issue.kind === 3) return {status:"rejected", reason:"expectedPair", node:issue.node, edge:issue.edge};
       } else {
@@ -172,7 +186,7 @@
           return {status:host.KataLean.checkCandidate(ctx, draft, term[1], expected) ? "accepted" : "rejected"};
         }
       }
-      if (holes) return {status:"incomplete"};
+      if (codec.holes) return {status:"incomplete"};
       // Inference for unannotated drafts is partial. Check the editor's proposed
       // annotations against the exact same draft and goal before awarding credit.
       if (!proof.ok) return {status:"undetermined"};
@@ -190,5 +204,122 @@
     }
   }
 
+  // Decode display facts only. Keep each opened existential's identity when a
+  // type crosses from Lean's de Bruijn scope back into the editor's named one.
+  function preview(nodes, root, goal, assumptions, proof, locals = [], scope = [], protectedNodes) {
+    if (!root) return [];
+    const codec = coreCodec(nodes, assumptions, proof, true);
+    const facts = [], diagnostics = [];
+    const boundaries = new Set();
+    let nextBinder = 0;
+
+    function optional(t, binders) {
+      try { return t == null ? 0 : [1, codec.type(t, binders)]; }
+      catch (err) { if (err === outside || err === invalid) return 0; throw err; }
+    }
+
+    function decode(t, binders, model) {
+      codec.tick();
+      while (model?.tag === "var" && model.link) model = model.link;
+      switch (t[0]) {
+        case 0: return t[2];
+        case 1: {
+          const binder = binders[t[2]];
+          if (!binder) throw invalid;
+          return binder;
+        }
+        case 2:
+        case 3: return {tag:t[0] === 2 ? "arr" : "prod", a:decode(t[2], binders, model?.a),
+          b:decode(t[3], binders, model?.b)};
+        case 4: {
+          const param = model?.tag === "exists" ? model.param :
+            {tag:"bound", id:"preview/" + root + "/" + nextBinder++, name:"X"};
+          return {tag:"exists", param, body:decode(t[2], [param, ...binders], model?.body)};
+        }
+        default: throw invalid;
+      }
+    }
+
+    function collect(tree, id, edge, binders, bindings) {
+      codec.tick();
+      if (id != null && protectedNodes?.has(id)) return;
+      const [, , actual, expected, domain, problem, children] = tree;
+      const n = nodes.get(id);
+      if (edge && expected) {
+        const port = decode(expected[1], binders, proof.ports.get(edge.dest)?.[edge.i]);
+        facts.push([proof.ports, edge.dest, port, edge.i]);
+        if (nodes.get(edge.dest)?.op === "lambda") facts.push([proof.returns, edge.dest, port]);
+      }
+      if (!n) return;
+      if (actual) facts.push([proof.labels, id, decode(actual[1], binders, proof.labels.get(id))]);
+      const param = domain ? decode(domain[1], binders, proof.params.get(id)) : proof.params.get(id);
+      if (domain) facts.push([proof.params, id, param]);
+      if (problem) {
+        const {kind, node, edge:at, issue} = locate(nodes, id, problem[1], edge);
+        const show = ty => host.Kata.show(decode(ty, binders));
+        let message;
+        if (kind === 3) message = "ここには対の型が必要です。型 " + show(issue[2]) + " は対ではありません。";
+        if (kind === 2) message = "ここには関数の型が必要です。";
+        if (kind === 4) message = "ここには存在型が必要です。";
+        if (kind === 7) message = "型 " + show(issue[3]) + " と " + show(issue[2]) + " が一致しません。";
+        if (message) diagnostics.push({node, edge:at, message, reason:issueNames[kind]});
+      }
+      // A curriculum operator can contain simple subterms. Its input types
+      // come from the curriculum editor; Lean resumes at each such boundary.
+      if (!syntax.has(n.op) && n.op !== "variable" && n.op !== "given") {
+        if (!boundaries.has(id) && Array.isArray(n.inputs)) {
+          boundaries.add(id);
+          n.inputs.forEach((child,i) => {
+            if (!child) return;
+            const inner = n.op === "poly" ? [proof.typeArguments.get(id), ...binders] : binders;
+            inspectRegion(child, proof.ports.get(id)?.[i], bindings, inner, {dest:id, i});
+          });
+        }
+        return;
+      }
+      let slot = 0;
+      for (let list = children; list !== 0; list = list[2], slot++) {
+        let inner = binders;
+        if (n.op === "unpack" && slot === 1) {
+          let witness = proof.typeArguments.get(id);
+          if (!witness) {
+            let name = "X";
+            while (binders.some(b => b?.name === name)) name += "′";
+            witness = {tag:"hidden", id:"preview/open/" + id, name};
+          }
+          inner = [witness, ...binders];
+        }
+        const nextBindings = n.op === "lambda" ? [{id, type:param}, ...bindings] : bindings;
+        collect(list[1], n.inputs[slot], {dest:id, i:slot}, inner, nextBindings);
+      }
+    }
+
+    function inspectRegion(id, want, bindings, binders, edge) {
+      const types = [...bindings.map(b => b.type), ...assumptions.map(a => a.type)];
+      const ctx = types.reduceRight((rest,t) => [1, optional(t, binders), rest], 0);
+      const draft = codec.encode(id, bindings.map(b => b.id), binders, false);
+      const report = host.KataLean.observe(binders.length, ctx, draft, optional(want, binders), 0, 0);
+      collect(report[2], id, edge, binders, bindings);
+    }
+    try {
+      inspectRegion(root, goal, locals.map(id => ({id, type:proof.params.get(id)})), scope, null);
+    } catch (err) {
+      if (err === invalid || err === limit || err instanceof RangeError) return [];
+      throw err;
+    }
+    // Publish only after decoding the entire tree. Unknown facts leave the
+    // existing editor's inferred types available, including on opaque nodes.
+    for (const [map, id, value, slot] of facts) {
+      if (slot === undefined) map.set(id, value);
+      else {
+        const ports = (map.get(id) ?? []).slice();
+        ports[slot] = value;
+        map.set(id, ports);
+      }
+    }
+    return diagnostics;
+  }
+
+  host.KataPreview = preview;
   host.KataVerify = verify;
 })(globalThis);

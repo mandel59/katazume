@@ -633,6 +633,64 @@ test("curriculum rules reject incorrect annotations even when the editor propose
   assert.deepEqual(verdict,{status:"rejected",checker:"curriculum"});
 });
 
+function emptyDisplay() {
+  return {labels:new Map(), ports:new Map(), params:new Map(), returns:new Map(), typeArguments:new Map()};
+}
+
+test("Lean supplies binder types, the projection error and the opposite hole without JS inference maps",()=>{
+  const {type,assumptions}=Kata.puzzlesById.get("reuse-hidden-value");
+  const wrong=["apply",["snd",["fst","p"]],["fst","p"]];
+  const graph=proofTree(["unpack","s",["lambda","p",["pair",wrong,null]]],assumptions);
+  const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
+  const display=emptyDisplay();
+  const problems=KataPreview(nodes,graph.root,type,assumptions,display);
+  const id=op=>graph.nodes.find(n=>n.op===op).id;
+  assert.deepEqual(problems.map(p=>p.edge),[{dest:id("snd"),i:0}]);
+  assert.match(problems[0].message,/型 X/);
+  const param=display.params.get(id("lambda"));
+  assert.equal(Kata.show(param),"X × ((X → A) × (X → B))");
+  assert.equal(display.ports.get(id("pair"))[1],"B");
+  assert.equal(Kata.show(display.returns.get(id("lambda"))),"A × B");
+  for(const ref of graph.nodes.filter(n=>n.op==="variable")){
+    assert.equal(display.labels.get(ref.id).a,param.a);
+  }
+});
+
+test("observing an application with an unknown argument preserves the body goal",()=>{
+  const graph=proofTree(["apply",["lambda","x",["pair",null,null]],null],[]);
+  const display=emptyDisplay();
+  KataPreview(new Map(graph.nodes.map(n=>[n.id,n])),graph.root,{tag:"prod",a:"A",b:"B"},[],display);
+  const fn=graph.nodes.find(n=>n.op==="lambda");
+  assert.equal(display.params.has(fn.id),false);
+  assert.equal(Kata.show(display.returns.get(fn.id)),"A × B");
+  assert.deepEqual(display.ports.get(fn.inputs[0]),["A","B"]);
+});
+
+test("Lean resumes inside case branches using the types at the curriculum boundary",()=>{
+  const type={tag:"prod",a:"A",b:"B"}, sum={tag:"sum",a:"A",b:"C"};
+  const given=[{label:"s",type:sum}];
+  const graph=proofTree(["cases","s",["lambda","v",["pair",["snd","v"],null]],null],given);
+  const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
+  const display=emptyDisplay();
+  display.ports.set(graph.root,[sum,{tag:"arr",a:"A",b:type},{tag:"arr",a:"C",b:type}]);
+  const errors=KataPreview(nodes,graph.root,type,given,display);
+  const pair=graph.nodes.find(n=>n.op==="pair");
+  assert.equal(display.ports.get(pair.id)[1],"B");
+  assert.deepEqual(errors.map(p=>p.edge),[{dest:pair.inputs[0],i:0}]);
+});
+
+test("separate failures on the workbench stay local to the workbench",()=>{
+  const givens=[{label:"a",type:"A"}], graph=proofTree(["pair",["fst","a"],["snd","a"]],givens);
+  graph.nodes.push({id:"answer",op:"given",given:"a",scope:null,inputs:[]});
+  graph.root="answer";
+  const proof=inspect(graph,"A",null,givens);
+  assert.equal(proof.ok,true);
+  assert.deepEqual(proof.problems,[]);
+  const slots=graph.nodes.filter(n=>["fst","snd"].includes(n.op)).map(n=>({dest:n.id,i:0}));
+  assert.deepEqual(proof.scratchProblems.map(p=>p.edge),slots);
+  assert.ok(proof.scratchProblems.every(p=>p.message.includes("型 A")));
+});
+
 test("an invalid projection in an unpack handler preserves the type supplied by the package",()=>{
   const {type,assumptions}=Kata.puzzlesById.get("reuse-hidden-value");
   function edit(body){

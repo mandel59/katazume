@@ -936,11 +936,14 @@ if (typeof module === "object" && module.exports) {
         result.error=message;
       }
     }
+    const scratchTrees=[];
+    let proofNodes;
     if(previewScope!==undefined){
       // Disconnected experiments may use the visible arguments. Give each
       // experiment its own inference context and keep the proof verdict intact.
       const proofMaps=[labels,ports,params,returns,binderNames];
       const proved=proofMaps.map(map=>new Map(map));
+      proofNodes=proved[0];
       // Inspect each detached tree from its root. Visiting a body on its own
       // loses constraints between the binder and occurrences of its argument.
       const attached=new Set(graph.nodes.flatMap(n=>n.inputs));
@@ -957,11 +960,32 @@ if (typeof module === "object" && module.exports) {
         for(let owner=n.scope;owner;owner=nodes.get(owner)?.scope){
           env.set(owner,structuredClone(params.get(owner)||fresh()));
         }
+        scratchTrees.push({id:n.id,locals:[...env.keys()],scope:[...(typeScopes.get(n.scope)??[])].reverse()});
         path.clear();holes.clear();
         try{visit(n.id,env,null,null,typeScopes.get(n.scope));finishInference({reportUnresolved:false});}catch{break;}
       }
       result.scratchProblems=problems.slice(proofErrors.length);
       proofMaps.forEach((map,i)=>proved[i].forEach((v,k)=>map.set(k,v)));
+    }
+    // Resolve editing observations after the verdict and detached inference are final.
+    const editingProblems=host.KataPreview(nodes,graph.root,goal,assumptions,result);
+    function mergeProblems(existing, observations){
+      const key=p=>JSON.stringify([p.node,p.edge?.dest,p.edge?.i]);
+      const byInput=new Map(observations.map(p=>[key(p),p]));
+      const merged=existing.map(p=>{
+        const location=key(p), observation=byInput.get(location);
+        byInput.delete(location);
+        return observation?.reason==="expectedPair"?observation:p;
+      });
+      return merged.concat([...byInput.values()]);
+    }
+    if(!result.ok&&editingProblems.length){
+      result.problems=mergeProblems(result.problems,editingProblems);
+      result.error=result.problems[0]?.message;
+    }
+    if(scratchTrees.length){
+      const observations=scratchTrees.flatMap(t=>host.KataPreview(nodes,t.id,null,assumptions,result,t.locals,t.scope,proofNodes));
+      result.scratchProblems=mergeProblems(result.scratchProblems,observations);
     }
     result.viewTerm=previewScope?(bodyRange?term.slice(bodyRange.start,bodyRange.end):printTerm(activeBody||["□"]).term):term;
     return result;

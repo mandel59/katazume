@@ -351,6 +351,34 @@ for(const [lesson,tag,name] of [["inject-left","inl","a"],["inject-right","inr",
   });
 }
 
+test("an erroneous capsule projection leaves the other input's type visible",async t=>{
+  const page=await openGame(t);
+  await page.evaluate(()=>{
+    const id="reuse-hidden-value", fn="handler";
+    const nodes=[
+      {id:"open",op:"unpack",scope:null,inputs:["s",fn]},
+      {id:"s",op:"given",given:"s",scope:null,inputs:[]},
+      {id:fn,op:"lambda",label:"p",scope:null,inputs:["pair"]},
+      {id:"pair",op:"pair",scope:fn,inputs:["call",null]},
+      {id:"call",op:"apply",scope:fn,inputs:["bad","arg"]},
+      {id:"bad",op:"snd",scope:fn,inputs:["value"]},
+      {id:"value",op:"fst",scope:fn,inputs:["p1"]},
+      {id:"arg",op:"fst",scope:fn,inputs:["p2"]},
+      ...["p1","p2"].map(ref=>({id:ref,op:"variable",bind:fn,scope:fn,inputs:[]}))
+    ];
+    const board={version:3,serial:nodes.length,root:"open",view:fn,viewExplicit:true,nodes};
+    localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:id}));
+    localStorage.setItem("kata-orbit:4:lesson:"+id,JSON.stringify({board}));
+  });
+  await page.reload();
+  const goal=page.locator("#field .pair > .cells > .cell").last().locator(".hole .slot-type");
+  await goal.waitFor();
+  assert.equal((await goal.innerText()).normalize("NFKC"),"B");
+  assert.equal(await page.locator("#field .snd > .cells > .cell.mismatch").count(),1);
+  assert.match((await page.locator("#status").innerText()).normalize("NFKC"),/型 X/);
+  assert.ok(await page.locator("#nextLesson").isHidden());
+});
+
 for(const withProjection of [false,true]){
   const component=withProjection?"a projection":"an empty slot";
   test("a tagged pair fits "+component+" beside the branch argument with room to the border",async t=>{

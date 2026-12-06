@@ -2,6 +2,7 @@ import Lean.Elab.Command
 import Lean.Compiler.IR.EmitUtil
 import Katazume.Browser
 import Katazume.Puzzle
+import Katazume.Preview
 
 open Lean IR Elab Command
 namespace Katazume.Export
@@ -76,7 +77,7 @@ private def native (n : Name) : Except String String := do
   | _ => throw s!"Unsupported external function: {n}"
 
 private def emit (env : Environment) : Except String String := do
-  let decls ← reachable env [`Katazume.elaborate, `Katazume.checkCandidate, `Katazume.Puzzle.accepts]
+  let decls ← reachable env [`Katazume.elaborate, `Katazume.checkCandidate, `Katazume.Puzzle.accepts, `Katazume.observe]
   let mut js := "// Generated from Lean compiler IR by formal/ExportBrowser.lean.\n\"use strict\";\n(() => {\nconst code = Object.create(null);\nconst tag = x => Array.isArray(x) ? x[0] : x;\n"
   js := js ++ "function partial(fn, captured) {\n  return (...args) => {\n    const all = captured.concat(args);\n    if (all.length < fn.length) return partial(fn, all);\n    const value = fn(...all.slice(0, fn.length));\n    return all.length === fn.length ? value : value(...all.slice(fn.length));\n  };\n}\n"
   for d in decls do
@@ -87,7 +88,7 @@ private def emit (env : Environment) : Except String String := do
     | .extern n .. => js := js ++ fn n ++ " = " ++ (← native n) ++ ";\n"
   let some (.inductInfo ops) := env.find? `Katazume.Puzzle.Op | throw "Missing Op declaration"
   let names := toJson (ops.ctors.map Name.getString!)
-  return js ++ "globalThis.KataLean = Object.freeze({ops: Object.freeze(" ++ names.compress ++ "), elaborate: code['Katazume.elaborate'], checkCandidate: code['Katazume.checkCandidate'], checkPuzzle: code['Katazume.Puzzle.accepts']});\n})();\n"
+  return js ++ "globalThis.KataLean = Object.freeze({ops: Object.freeze(" ++ names.compress ++ "), observe: code['Katazume.observe'], elaborate: code['Katazume.elaborate'], checkCandidate: code['Katazume.checkCandidate'], checkPuzzle: code['Katazume.Puzzle.accepts']});\n})();\n"
 
 run_cmd
   match emit (← getEnv) with
