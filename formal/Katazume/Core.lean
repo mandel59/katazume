@@ -1,71 +1,82 @@
-import Std
+import Katazume.Types
 
 namespace Katazume
 
-inductive Ty where
-  | atom (name : String)
-  | arr (domain codomain : Ty)
-  | prod (left right : Ty)
-  deriving DecidableEq, Repr
-
--- Index zero denotes the nearest binder. Free assumptions follow the binders.
-abbrev Ctx := List Ty
-
-inductive Term where
-  | var (index : Nat)
-  | lam (domain : Ty) (body : Term)
-  | app (fn arg : Term)
-  | pair (left right : Term)
-  | fst (pair : Term)
-  | snd (pair : Term)
+inductive Term : Nat → Type where
+  | var (index : Nat) : Term n
+  | lam (domain : Ty n) (body : Term n) : Term n
+  | app (fn arg : Term n) : Term n
+  | pair (left right : Term n) : Term n
+  | fst (pair : Term n) : Term n
+  | snd (pair : Term n) : Term n
+  | pack (body : Ty (n+1)) (witness : Ty n) (value : Term n) : Term n
+  | unpack (result : Ty n) (pkg : Term n) (handler : Term (n+1)) : Term n
   deriving Repr
 
-inductive HasType : Ctx → Term → Ty → Prop where
+inductive HasType : {n : Nat} → Ctx n → Term n → Ty n → Prop where
   | var : Γ[i]? = some A → HasType Γ (.var i) A
   | lam : HasType (A :: Γ) body B → HasType Γ (.lam A body) (.arr A B)
   | app : HasType Γ fn (.arr A B) → HasType Γ arg A → HasType Γ (.app fn arg) B
   | pair : HasType Γ l A → HasType Γ r B → HasType Γ (.pair l r) (.prod A B)
   | fst : HasType Γ p (.prod A B) → HasType Γ (.fst p) A
   | snd : HasType Γ p (.prod A B) → HasType Γ (.snd p) B
+  | pack : HasType Γ v (P.instantiate W) → HasType Γ (.pack P W v) (.ex P)
+  | unpack : HasType Γ s (.ex P) →
+      HasType (Γ.map Ty.weaken) k (.arr P C.weaken) →
+      HasType Γ (.unpack C s k) C
 
-def appResult : Ty → Ty → Option Ty
+def appResult : Ty n → Ty n → Option (Ty n)
   | .arr A B, arg => if arg = A then some B else none
   | _, _ => none
 
-def leftType : Ty → Option Ty
+def leftType : Ty n → Option (Ty n)
   | .prod A _ => some A
   | _ => none
 
-def rightType : Ty → Option Ty
+def rightType : Ty n → Option (Ty n)
   | .prod _ B => some B
   | _ => none
 
-def infer (Γ : Ctx) : Term → Option Ty
+private def unpackResult (pkg : Ty n) (handler : Ty (n+1)) (C : Ty n) : Option (Ty n) :=
+  match pkg with
+  | .ex P => if handler = .arr P C.weaken then some C else none
+  | _ => none
+
+def infer (Γ : Ctx n) : Term n → Option (Ty n)
   | .var i => Γ[i]?
   | .lam A body => (infer (A :: Γ) body).map (.arr A)
   | .app fn arg => do appResult (← infer Γ fn) (← infer Γ arg)
   | .pair l r => do return .prod (← infer Γ l) (← infer Γ r)
   | .fst p => (infer Γ p).bind leftType
   | .snd p => (infer Γ p).bind rightType
+  | .pack P W v => do
+    let V ← infer Γ v
+    if V = P.instantiate W then some (.ex P) else none
+  | .unpack C s k => do unpackResult (← infer Γ s) (← infer (Γ.map Ty.weaken) k) C
 
 theorem infer_complete (h : HasType Γ t T) : infer Γ t = some T := by
-  induction h <;> simp_all [infer, appResult, leftType, rightType]
+  induction h <;> simp_all [infer, appResult, leftType, rightType, unpackResult]
 
-private theorem appResult_spec {F A B : Ty} (h : appResult F A = some B) :
+private theorem appResult_spec {F A B : Ty n} (h : appResult F A = some B) :
     F = .arr A B := by
   cases F <;> simp_all [appResult]
 
-private theorem leftType_spec {P A : Ty} (h : leftType P = some A) :
+private theorem leftType_spec {P A : Ty n} (h : leftType P = some A) :
     ∃ B, P = .prod A B := by
   cases P <;> simp_all [leftType]
 
-private theorem rightType_spec {P B : Ty} (h : rightType P = some B) :
+private theorem rightType_spec {P B : Ty n} (h : rightType P = some B) :
     ∃ A, P = .prod A B := by
   cases P <;> simp_all [rightType]
 
-theorem infer_sound {Γ : Ctx} {t : Term} {T : Ty} (h : infer Γ t = some T) :
+private theorem unpackResult_spec {S C T : Ty n} {F : Ty (n+1)}
+    (h : unpackResult S F C = some T) :
+    ∃ P, S = .ex P ∧ F = .arr P C.weaken ∧ C = T := by
+  cases S <;> simp_all [unpackResult]
+
+theorem infer_sound {Γ : Ctx n} {t : Term n} {T : Ty n} (h : infer Γ t = some T) :
     HasType Γ t T := by
-  induction t generalizing Γ T with
+  induction t with
   | var => exact .var h
   | lam A body ih =>
     obtain ⟨B, hb, rfl⟩ := Option.map_eq_some_iff.mp h
@@ -88,8 +99,29 @@ theorem infer_sound {Γ : Ctx} {t : Term} {T : Ty} (h : infer Γ t = some T) :
     obtain ⟨P, hp, hr⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨_, rfl⟩ := rightType_spec hr
     exact .snd (ih hp)
+  | pack P W v ih =>
+    obtain ⟨V, hv, hr⟩ := Option.bind_eq_some_iff.mp h
+    split at hr
+    next eq =>
+      cases eq
+      cases hr
+      exact .pack (ih hv)
+    next => contradiction
+  | unpack C s k ihS ihK =>
+    obtain ⟨S, hs, rest⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨F, hk, hr⟩ := Option.bind_eq_some_iff.mp rest
+    obtain ⟨P, rfl, rfl, rfl⟩ := unpackResult_spec hr
+    exact .unpack (ihS hs) (ihK hk)
 
 theorem infer_iff : infer Γ t = some T ↔ HasType Γ t T :=
   ⟨infer_sound, infer_complete⟩
+
+-- Opening ∃X. X cannot turn its payload into any externally chosen type C.
+theorem no_hidden_escape (Γ : Ctx n) (C : Ty n) :
+    ¬ HasType ((Ty.ex (.bound 0)) :: Γ)
+      (.unpack C (.var 0) (.lam (.bound 0) (.var 0))) C := by
+  intro derivation
+  have h := infer_complete derivation
+  simp [infer, unpackResult, Ne.symm (Ty.weaken_ne_fresh C)] at h
 
 end Katazume

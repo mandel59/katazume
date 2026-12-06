@@ -1,0 +1,71 @@
+import Std
+
+namespace Katazume
+
+-- n counts type binders; term binders live in the separate context Ctx.
+inductive Ty : Nat → Type where
+  | atom (name : String) : Ty n
+  | bound (index : Fin n) : Ty n
+  | arr (domain codomain : Ty n) : Ty n
+  | prod (left right : Ty n) : Ty n
+  | ex (body : Ty (n+1)) : Ty n
+  deriving DecidableEq, Repr
+
+abbrev Ctx (n : Nat) := List (Ty n)
+
+namespace Ty
+
+def under (ρ : Fin n → Fin m) : Fin (n+1) → Fin (m+1) :=
+  Fin.cases 0 (fun i => (ρ i).succ)
+
+def rename (ρ : Fin n → Fin m) : Ty n → Ty m
+  | .atom s => .atom s
+  | .bound i => .bound (ρ i)
+  | .arr a b => .arr (rename ρ a) (rename ρ b)
+  | .prod a b => .prod (rename ρ a) (rename ρ b)
+  | .ex b => .ex (rename (under ρ) b)
+
+def weaken (a : Ty n) : Ty (n+1) := rename Fin.succ a
+
+def underSubst (σ : Fin n → Ty m) : Fin (n+1) → Ty (m+1) :=
+  Fin.cases (.bound 0) (fun i => (σ i).weaken)
+
+def subst (σ : Fin n → Ty m) : Ty n → Ty m
+  | .atom s => .atom s
+  | .bound i => σ i
+  | .arr a b => .arr (subst σ a) (subst σ b)
+  | .prod a b => .prod (subst σ a) (subst σ b)
+  | .ex b => .ex (subst (underSubst σ) b)
+
+def instantiate (body : Ty (n+1)) (witness : Ty n) : Ty n :=
+  body.subst (Fin.cases witness Ty.bound)
+
+-- Substitution after a renaming that it undoes preserves every type,
+-- including types containing further existential binders.
+theorem subst_rename_cancel (t : Ty n) (ρ : Fin n → Fin m) (σ : Fin m → Ty n)
+    (h : ∀ i, σ (ρ i) = .bound i) : (t.rename ρ).subst σ = t := by
+  induction t generalizing m with
+  | atom => rfl
+  | bound i => exact h i
+  | arr _ _ hl hr => simp [rename, subst, hl ρ σ h, hr ρ σ h]
+  | prod _ _ hl hr => simp [rename, subst, hl ρ σ h, hr ρ σ h]
+  | ex b ih =>
+    simp only [rename, subst, Ty.ex.injEq]
+    apply ih (under ρ) (underSubst σ)
+    intro j
+    refine Fin.cases ?_ (fun i => ?_) j
+    · rfl
+    · simp [under, underSubst, h, weaken, rename]
+
+-- The new bound variable is different from every type from the outer scope.
+theorem weaken_ne_fresh (t : Ty n) : t.weaken ≠ .bound 0 := by
+  cases t <;> simp [weaken, rename, Fin.succ_ne_zero]
+
+theorem instantiate_weaken (t w : Ty n) : t.weaken.instantiate w = t := by
+  unfold instantiate weaken
+  apply subst_rename_cancel
+  intro i
+  rfl
+
+end Ty
+end Katazume
