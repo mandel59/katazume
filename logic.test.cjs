@@ -454,6 +454,8 @@ const parityStep=["lambda","n",["lambda","ih",["cases","ih",
 for(const [id,solution,mistake] of [
   ["make-reversed-pair",["pair","b","a"],["pair","a","b"]],
   ["pair-with-whole-pair",["pair","p","c"],["pair",["fst","p"],"c"]],
+  ["make-nested-pair",["pair",["pair","a","b"],"c"],["pair","a",["pair","b","c"]]],
+  ["project-nested-pair",["snd",["fst","p"]],["fst",["fst","p"]]],
   ["chain-fallible-step",["cases","s",["lambda","e",["inl","e"]],"f"],"s"],
   ["extract-value-with-continuation",["apply",["inst","run"],["lambda","a","a"]],["inst","run"]],
   ["choose-equal-witness",["lambda","x",["witness","x",["refl","x"]]],["lambda","x",["refl","x"]]],
