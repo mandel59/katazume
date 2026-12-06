@@ -90,6 +90,8 @@ lake build
 - 編集中の盤面では、穴にその位置の文脈と期待型を記録する。カプセルの型と結果の期待型が分かっていれば、ハンドラーの検査がどの理由で失敗しても、診断にはカプセル由来の中身の型と元のエラーが残る（`unpack_handler_error`）。完成盤面を受理した場合は、得られた項が目標の型を持ち、型注釈を消すと入力の盤面に戻る（`accept_sound`）。[Editor.lean](formal/Katazume/Editor.lean)
 - 上のカプセルの課題について、空の本体、矛盾する射影、修正後の解答を検証している。外側の λ 適用の引数からカプセルの型が判明する例、同じカプセルを二度開いたときに別々の局所型を混ぜる例、値をカプセルに包み直して返す例も含む。[CapsuleExamples.lean](formal/Katazume/CapsuleExamples.lean)・[Examples.lean](formal/Katazume/Examples.lean)
 
+対に関する診断 `expectedPair` には、任意の編集中の盤面について二つの保証がある。`expectedPair_origin` は、報告された入力位置をたどると、対を作る項の期待型か、`fst`・`snd` の引数の推論型が、報告どおりの非積型であることを示す。`expectedPair_excludes_filling` は、文脈と目標を固定して穴をどう埋め、型注釈をどう補っても、元の配置でその目標を満たせないことを示す。期待型を指定せず推論した場合は、どの結果型についても同じ結論が成り立つ。`needType` など他の診断や、エラーを一度にいくつ示すかは、この定理の対象外である。[ProductDiagnostics.lean](formal/Katazume/ProductDiagnostics.lean)
+
 注釈を省いた盤面の推論は部分的である。`(λx. x) a` は引数から型を決められるが、引数自身も注釈のない λ の場合は `needType` を返す。`unpack` には結果の期待型が必要で、`pack` は中身の型から関数・対をたどって隠す型を読み取り、代入後の型全体との一致を検査する。診断は最初のエラーで止まる。
 
 第2段階の残りは直和・単位・空型・全称型。一般の単一化、依存型、保存盤面の変換、ブラウザーでの並行検証も後続の作業となる。現在のゲームは引き続き `Kata.inspect` で判定する。

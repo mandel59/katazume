@@ -1,4 +1,4 @@
-import Katazume.Editor
+import Katazume.ProductDiagnostics
 
 namespace Katazume.CapsuleExamples
 
@@ -18,9 +18,14 @@ example : ((elaborate [capsule] (opened (.hole 7)) (some goal)).toOption.map Vie
 
 -- The reported slot is the input of snd. Its argument fst(p) has rigid type X.
 private def wrong := Draft.app (.snd (.fst p)) (.fst p)
-example : elaborate [capsule] (opened (.pair wrong (.hole 9))) (some goal) =
+private theorem wrong_projection_error : elaborate [capsule] (opened (.pair wrong (.hole 9))) (some goal) =
     .error (.inUnpackHandler payload
       (.atInput 0 (.atInput 0 (.atInput 0 (.atInput 0 (.expectedPair X)))))) := by rfl
+
+-- Filling the right hole or choosing different annotations cannot repair the left projection.
+example (fits : (opened (.pair wrong (.hole 9))).Fits t) : ¬ HasType [capsule] t goal :=
+  expectedPair_excludes_filling wrong_projection_error
+    (p := [1, 0, 0, 0, 0]) (found := X) (by repeat constructor) (Or.inr rfl) fits
 
 private def left := Draft.app (.fst (.snd p)) (.fst p)
 private def right := Draft.app (.snd (.snd p)) (.fst p)
