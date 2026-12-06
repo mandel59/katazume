@@ -1,0 +1,8 @@
+name = "katazume"
+defaultTargets = ["Katazume"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "Katazume"
