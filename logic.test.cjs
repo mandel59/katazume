@@ -466,6 +466,8 @@ const parityStep=["lambda","n",["lambda","ih",["cases","ih",
   ["lambda","o",["inl",["apply",["apply","toEven","n"],"o"]]]
 ]]];
 for(const [id,solution,mistake] of [
+  ["pass-result-to-function",["apply","g",["apply","f","a"]],["apply",["apply","g","f"],"a"]],
+  ["pass-result-through-three-functions",["apply","h",["apply","g",["apply","f","a"]]],["apply","h",["apply","f","a"]]],
   ["apply-two-arguments",["apply",["apply","f","a"],"b"],["apply","f",["apply","a","b"]]],
   ["apply-three-arguments",["apply",["apply",["apply","f","a"],"b"],"c"],["apply",["apply","f","a"],"b"]],
   ["pair-given-and-argument",["lambda","y",["pair","a","y"]],["lambda","y",["pair","y","a"]]],
