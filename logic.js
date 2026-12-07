@@ -1,8 +1,4 @@
 "use strict";
-if (typeof module === "object" && module.exports) {
-  require("./lean-checker.js");
-  require("./board-checker.js");
-}
 // Types and proof terms for the puzzle editor. Child IDs identify subterms.
 (function (host) {
   const arr = (a,b) => ({tag:"arr",a,b});
@@ -725,7 +721,7 @@ if (typeof module === "object" && module.exports) {
       }
       return quote(evaluate(id,new Map()));
     }
-    function visit(id,env,expected,edge,scope=[]){
+    function visit(id,env,expected,edge,scope=[],checkType=unify){
       if(++count>16000)throw Error("式が大きすぎます。図形の構成を見直してください。");
       if(path.has(id))throw Error("循環する接続があります。");
       const n=nodes.get(id);
@@ -867,7 +863,7 @@ if (typeof module === "object" && module.exports) {
       }
       function checkExpected(){
         if(!expected)return;
-        try{unify(result,expected);}
+        try{checkType(result,expected);}
         catch(e){problems.push({node:id,edge,message:e.message});}
       }
       const inferFirst=["fst","snd","apply"].includes(n.op)||(n.op==="lambda"&&(!expectedType||expectedType.tag==="var"));
@@ -882,7 +878,21 @@ if (typeof module === "object" && module.exports) {
           return ["□"];
         }
         const bindsType=n.op==="poly"||(n.op==="unpack"&&i===1);
-        const term=visit(source,env,type,{dest:id,i},bindsType?[...scope,typeArguments.get(id)]:scope);
+        // With a missing scrutinee, each branch independently constrains one
+        // summand. A result conflict cannot undo a successful domain check.
+        const checkBranch=(found,wanted)=>{
+          const fn=prune(found);
+          if(fn?.tag!=="arr")return unify(found,wanted);
+          unify(fn.a,wanted.a);
+          try{unify(fn.b,wanted.b);}
+          catch(error){
+            const left=i===2&&!expected?prune(labels.get(n.inputs[1])):null;
+            if(left?.tag==="arr")throw Error("場合分けの左の枝は "+show(left.b)+"、右の枝は "+show(fn.b)+" を返します。両方の枝で同じ型を返してください。");
+            throw error;
+          }
+        };
+        const term=visit(source,env,type,{dest:id,i},bindsType?[...scope,typeArguments.get(id)]:scope,
+          n.op==="cases"&&!n.inputs[0]&&i>0?checkBranch:unify);
         if(n.op==="apply"&&i===0){
           const applyType=useArrow=>{
             const fn=prune(a);
@@ -939,25 +949,11 @@ if (typeof module === "object" && module.exports) {
     const result={ok:!proofHoles.size&&!proofErrors.length,holes:proofHoles.size,missing:proofHoles,
       problems:proofErrors,error:proofErrors[0]?.message,term,bodyRange,type:proofType?show(proofType):null,
       labels,ports,params,returns,binderNames,typeArguments,rewriteCounts};
-    result.verification=host.KataVerify(nodes,graph.root,goal,assumptions,result,reduceAddition);
-    const verified=result.verification;
-    if(verified.status==="rejected"||verified.status==="limit"||(goal&&result.ok&&verified.status!=="accepted")){
-      result.ok=false;
-      if(!proofErrors.length){
-        const message=verified.status==="limit"?"式が大きすぎて型を確認できません。":
-          verified.reason==="expectedPair"?"ここには対の型が必要です。":"この項は目標の型を持ちません。";
-        result.problems=[{node:verified.node??graph.root,edge:verified.edge,message}];
-        result.error=message;
-      }
-    }
-    const scratchTrees=[];
-    let proofNodes;
     if(previewScope!==undefined){
       // Disconnected experiments may use the visible arguments. Give each
       // experiment its own inference context and keep the proof verdict intact.
       const proofMaps=[labels,ports,params,returns,binderNames];
       const proved=proofMaps.map(map=>new Map(map));
-      proofNodes=proved[0];
       // Inspect each detached tree from its root. Visiting a body on its own
       // loses constraints between the binder and occurrences of its argument.
       const attached=new Set(graph.nodes.flatMap(n=>n.inputs));
@@ -974,32 +970,11 @@ if (typeof module === "object" && module.exports) {
         for(let owner=n.scope;owner;owner=nodes.get(owner)?.scope){
           env.set(owner,structuredClone(params.get(owner)||fresh()));
         }
-        scratchTrees.push({id:n.id,locals:[...env.keys()],scope:[...(typeScopes.get(n.scope)??[])].reverse()});
         path.clear();holes.clear();
         try{visit(n.id,env,null,null,typeScopes.get(n.scope));finishInference({reportUnresolved:false});}catch{break;}
       }
       result.scratchProblems=problems.slice(proofErrors.length);
       proofMaps.forEach((map,i)=>proved[i].forEach((v,k)=>map.set(k,v)));
-    }
-    // Resolve editing observations after the verdict and detached inference are final.
-    const editingProblems=host.KataPreview(nodes,graph.root,goal,assumptions,result);
-    function mergeProblems(existing, observations){
-      const key=p=>JSON.stringify([p.node,p.edge?.dest,p.edge?.i]);
-      const byInput=new Map(observations.map(p=>[key(p),p]));
-      const merged=existing.map(p=>{
-        const location=key(p), observation=byInput.get(location);
-        byInput.delete(location);
-        return ["expectedPair","expectedSum","branchResults","expectedForall","noInstance","noFunctionInstance"].includes(observation?.reason)?observation:p;
-      });
-      return merged.concat([...byInput.values()]);
-    }
-    if(!result.ok&&editingProblems.length){
-      result.problems=mergeProblems(result.problems,editingProblems);
-      result.error=result.problems[0]?.message;
-    }
-    if(scratchTrees.length){
-      const observations=scratchTrees.flatMap(t=>host.KataPreview(nodes,t.id,null,assumptions,result,t.locals,t.scope,proofNodes));
-      result.scratchProblems=mergeProblems(result.scratchProblems,observations);
     }
     result.viewTerm=previewScope?(bodyRange?term.slice(bodyRange.start,bodyRange.end):printTerm(activeBody||["□"]).term):term;
     return result;

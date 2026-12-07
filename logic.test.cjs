@@ -2,6 +2,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 require("./logic.js");
+require("./lean-checker.js");
+require("./board-checker.js");
 const { puzzles, inspect } = globalThis.Kata;
 
 // Helpers build the same directed graph as the editor, including shared subterms.
@@ -603,11 +605,68 @@ test("a workbench function keeps the B inferred from its body while editing it",
   }
 });
 
+// Enumerate the source language before running either implementation. In
+// particular, JavaScript rejection must never filter out a reference input.
+test("independent Lean verdicts agree with JavaScript on small scoped boards",t=>{
+  const given=[{label:"a",type:"A"},{label:"f",type:{tag:"arr",a:"A",b:"B"}},
+    {label:"p",type:{tag:"prod",a:"A",b:"B"}}];
+  const goals=["A","B",given[1].type,given[2].type,{tag:"arr",a:"A",b:"A"},
+    {tag:"arr",a:given[1].type,b:"B"}];
+  function* terms(size,locals){
+    if(size===1){
+      yield* given.map(h=>h.label);
+      yield* locals;
+      return;
+    }
+    const binder="x"+locals.length;
+    for(const body of terms(size-1,[...locals,binder])) yield ["lambda",binder,body];
+    for(const operand of terms(size-1,locals)){
+      yield ["fst",operand];
+      yield ["snd",operand];
+    }
+    for(let leftSize=1;leftSize<size-1;leftSize++)
+      for(const left of terms(leftSize,locals))
+        for(const right of terms(size-1-leftSize,locals)){
+          yield ["apply",left,right];
+          yield ["pair",left,right];
+        }
+  }
+  const counts={accepted:0,rejected:0,undetermined:0};
+  for(let size=1;size<=5;size++) for(const term of terms(size,[])){
+    const board=proofTree(term,given),nodes=new Map(board.nodes.map(n=>[n.id,n]));
+    for(const goal of goals){
+      const verdict=KataReference(nodes,board.root,goal,given);
+      assert.ok(Object.hasOwn(counts,verdict),verdict);
+      counts[verdict]++;
+      const js=inspect(board,goal,undefined,given);
+      if(verdict!=="undetermined")
+        assert.equal(js.ok,verdict==="accepted",JSON.stringify({term,goal,verdict,jsError:js.error}));
+    }
+  }
+  assert.ok(counts.accepted>0 && counts.rejected>0 && counts.undetermined>0);
+  t.diagnostic("Independent Lean verdicts: "+JSON.stringify(counts));
+});
+
+test("a hole, an unsupported rule and an inconclusive reference are distinct from rejection",()=>{
+  const goal={tag:"arr",a:"A",b:"A"};
+  const check=(term,want)=>{
+    const board=proofTree(term,[]);
+    return KataReference(new Map(board.nodes.map(n=>[n.id,n])),board.root,want,[]);
+  };
+  assert.equal(check(["lambda","x","x"],goal),"accepted");
+  assert.equal(check(["lambda","x","x"],"A"),"rejected");
+  assert.equal(check(["lambda","x",null],goal),"incomplete");
+  assert.equal(check(["unit"],"⊤"),"unsupported");
+  const malformed=new Map([["bad",{op:"lambda",inputs:[null,null]}]]);
+  assert.equal(KataReference(malformed,"bad",goal,[]),"invalid");
+  assert.equal(check(["apply",["lambda","x","x"],["lambda","y","y"]],goal),"undetermined");
+});
+
 test("the Lean checker validates proposed annotations for an ambiguous application",()=>{
   const goal={tag:"arr",a:"A",b:"A"};
   const graph=proofTree(["apply",["lambda","x","x"],["lambda","y","y"]],[]);
   const proof=inspect(graph,goal,null,[]);
-  assert.equal(proof.verification.status,"accepted");
+  assert.equal(KataVerify(new Map(graph.nodes.map(n=>[n.id,n])),graph.root,goal,[],proof,true).status,"accepted");
   assert.equal(proof.ok,true);
 });
 
@@ -616,7 +675,7 @@ test("the curriculum checker independently applies the lesson's addition setting
   const graph=proofTree(["refl",["succ",["succ",["zero"]]]],[]);
   const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
   const proof=inspect(graph,type,null,[],{reduceAddition:true});
-  assert.equal(proof.verification.status,"accepted");
+  assert.equal(KataVerify(nodes,graph.root,type,[],proof,true).status,"accepted");
   const strict=KataVerify(nodes,graph.root,type,[],proof,false);
   assert.deepEqual(strict,{status:"rejected",checker:"curriculum"});
 });
@@ -695,6 +754,9 @@ test("Lean recovers a missing case input from both branches before and after a r
   const display=emptyDisplay(), errors=KataPreview(nodes,graph.root,type,changed,display);
   assert.deepEqual(display.ports.get(graph.root)[0],sum);
   assert.deepEqual(errors.map(e=>[e.reason,e.edge]),[["mismatch",{dest:graph.root,i:2}]]);
+  const game=inspect(graph,type,undefined,changed);
+  assert.equal(Kata.show(game.ports.get(graph.root)[0]),Kata.show(display.ports.get(graph.root)[0]));
+  assert.deepEqual(game.problems.map(p=>[p.node,p.edge]),errors.map(p=>[p.node,p.edge]));
   const loose=emptyDisplay();
   const conflict=KataPreview(nodes,graph.root,null,changed,loose);
   assert.deepEqual(loose.ports.get(graph.root)[0],sum);
@@ -704,7 +766,9 @@ test("Lean recovers a missing case input from both branches before and after a r
   graph.root="answer";
   const scratch=inspect(graph,sum,null,changed);
   assert.equal(scratch.ok,true);
-  assert.deepEqual(scratch.scratchProblems,conflict);
+  assert.deepEqual(scratch.scratchProblems.map(p=>[p.node,p.edge]),conflict.map(p=>[p.node,p.edge]));
+  assert.equal(Kata.show(scratch.ports.get(conflict[0].edge.dest)[0]),Kata.show(sum));
+  assert.match(scratch.scratchProblems[0].message,/左の枝は C、右の枝は D/);
 });
 
 test("Lean takes case domains from projections and leaves an undetermined sum open",()=>{
@@ -858,8 +922,9 @@ test("an invalid projection in an unpack handler preserves the type supplied by 
   const wrong=["apply",["snd",["fst","p"]],["fst","p"]];
   const {graph,fn,proof}=edit(["pair",wrong,null]);
   const projection=graph.nodes.find(n=>n.op==="snd");
-  assert.equal(proof.verification.reason,"expectedPair");
-  assert.deepEqual(proof.verification.edge,{dest:projection.id,i:0});
+  const reference=KataVerify(new Map(graph.nodes.map(n=>[n.id,n])),graph.root,type,assumptions,proof,true);
+  assert.equal(reference.reason,"expectedPair");
+  assert.deepEqual(reference.edge,{dest:projection.id,i:0});
   assert.equal(Kata.show(proof.params.get(fn.id)),expected);
   for(const ref of graph.nodes.filter(n=>n.op==="variable")){
     assert.equal(Kata.show(proof.labels.get(ref.id)),expected);
@@ -1024,27 +1089,19 @@ test("both projections constrain the same unknown binder on the workbench",()=>{
   assert.equal(preview().params.get(board.root),undefined);
 });
 
-test("a failed product match contributes no type argument to the legacy or displayed result",t=>{
+test("a failed product match contributes no type argument in either implementation",()=>{
   const x={tag:"bound",id:1,name:"X"}, pair=(a,b)=>({tag:"prod",a,b});
-  const preview=globalThis.KataPreview;
-  let raw;
-  t.mock.method(globalThis,"KataPreview",(nodes,root,goal,assumptions,display,...rest)=>{
-    const inst=nodes.get(root).inputs[0];
-    raw=[Kata.show(display.typeArguments.get(inst)),Kata.show(display.labels.get(root))];
-    return preview(nodes,root,goal,assumptions,display,...rest);
-  });
   for(const [right,goal,want,valid] of [["C",null,"?",false],["A",null,"B",true],["C","B","B",false]]){
     const given=[{label:"f",type:{tag:"forall",param:x,body:{tag:"arr",a:pair(x,"A"),b:x}}},
       {label:"p",type:pair("B",right)}];
     const board=proofTree(["apply",["inst","f"],"p"],given), nodes=new Map(board.nodes.map(n=>[n.id,n]));
     const inst=nodes.get(board.root).inputs[0], independent=emptyDisplay();
-    const errors=preview(nodes,board.root,goal,given,independent);
+    const errors=KataPreview(nodes,board.root,goal,given,independent);
     assert.equal(independent.typeArguments.get(inst),want==="?"?undefined:want);
     assert.equal(independent.labels.get(board.root),want==="?"?undefined:want);
     assert.equal(errors.length,valid?0:1);
     if(!valid) assert.deepEqual(errors[0].edge,{dest:board.root,i:1});
     const game=inspect(board,goal,undefined,given);
-    assert.deepEqual(raw,[want,want]);
     assert.equal(game.problems.length===0,valid);
     assert.equal(Kata.show(game.typeArguments.get(inst)),want);
     assert.equal(Kata.show(game.labels.get(board.root)),want);

@@ -122,6 +122,7 @@
       if (!n || path.has(id)) throw invalid;
       const depth = scope.length;
       if (n.op === "given" || n.op === "variable") {
+        if (!Array.isArray(n.inputs) || n.inputs.length !== 0) throw invalid;
         const index = n.op === "variable" ? locals.indexOf(n.bind) :
           assumptions.findLastIndex(a => a.label === n.given);
         if (index < 0) {
@@ -137,7 +138,7 @@
         throw outside;
       }
       const [tag, arity] = spec;
-      if (!Array.isArray(n.inputs)) throw invalid;
+      if (!Array.isArray(n.inputs) || n.inputs.length !== arity) throw invalid;
       path.add(id);
       const children = [];
       for (let i = 0; i < arity; i++) {
@@ -169,6 +170,26 @@
       issue = issue[issue.length - 1];
     }
     return {kind:Array.isArray(issue) ? issue[0] : issue, node:id, edge, issue};
+  }
+
+  // This entry point takes only the source board, declarations and goal.
+  // An inconclusive Lean check provides no evidence against the JavaScript verdict.
+  function reference(nodes, root, goal, assumptions) {
+    if (!root) return "incomplete";
+    const codec = coreCodec(nodes, assumptions);
+    try {
+      const target = codec.type(goal, []);
+      const ctx = assumptions.reduceRight((tail, a) => [1, codec.type(a.type, []), tail], 0);
+      const board = codec.encode(root, [], [], false);
+      if (codec.holes) return "incomplete";
+      const verdict = host.KataLean.reference(0, ctx, board, target);
+      return verdict === 0 ? "undetermined" : verdict[1] ? "accepted" : "rejected";
+    } catch (err) {
+      if (err === outside) return "unsupported";
+      if (err === invalid) return "invalid";
+      if (err === limit || err instanceof RangeError) return "limit";
+      throw err;
+    }
   }
 
   function verify(nodes, root, goal, assumptions, proof, reduceAddition) {
@@ -361,4 +382,5 @@
 
   host.KataPreview = preview;
   host.KataVerify = verify;
+  host.KataReference = reference;
 })(globalThis);
