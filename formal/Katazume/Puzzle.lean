@@ -13,27 +13,27 @@ inductive Expr where
   | given (index : Nat)
   deriving DecidableEq, Repr
 
-private def shift (e : Expr) (cut amount : Nat) : Expr :=
+def shift (e : Expr) (cut amount : Nat) : Expr :=
   match e with
   | .bound i => .bound (if i < cut then i else i + amount)
   | .app f a => .app (shift f cut amount) (shift a cut amount)
   | .abs b => .abs (shift b (cut+1) amount)
   | t => t
 
-private def subst (e : Expr) (v : Expr) (depth : Nat := 0) : Expr :=
+def subst (e : Expr) (v : Expr) (depth : Nat := 0) : Expr :=
   match e with
   | .bound i => if i == depth then shift v 0 depth else .bound (if i < depth then i else i-1)
   | .app f a => .app (subst f v depth) (subst a v depth)
   | .abs b => .abs (subst b v (depth+1))
   | t => t
 
-private def binary (op : String) (a b : Expr) := Expr.app (.app (.sym op) a) b
-private def piTy (a b : Expr) := binary "pi" a (.abs b)
-private def arrow (a b : Expr) := piTy a (shift b 0 1)
-private def natTy := Expr.sym "type:ℕ"
-private def zero := Expr.sym "zero"
-private def succ (x : Expr) := Expr.app (.sym "succ") x
-private def equality (domain a b : Expr) := Expr.app (binary "eq" domain a) b
+def binary (op : String) (a b : Expr) := Expr.app (.app (.sym op) a) b
+def piTy (a b : Expr) := binary "pi" a (.abs b)
+def arrow (a b : Expr) := piTy a (shift b 0 1)
+def natTy := Expr.sym "type:ℕ"
+def zero := Expr.sym "zero"
+def succ (x : Expr) := Expr.app (.sym "succ") x
+def equality (domain a b : Expr) := Expr.app (binary "eq" domain a) b
 
 private def addNormal (a : Expr) : Expr → Expr
   | .sym "zero" => a
@@ -49,7 +49,7 @@ private def normal (reduce : Bool) : Expr → Expr
   | .abs b => .abs (normal reduce b)
   | t => t
 
-private def same (reduce : Bool) (a b : Expr) := decide (normal reduce a = normal reduce b)
+def same (reduce : Bool) (a b : Expr) := decide (normal reduce a = normal reduce b)
 
 -- The occurrence number is one-based, with zero selecting every occurrence.
 private def replaceAt (reduce : Bool) (from_ to_ : Expr) (pick : Nat) (t : Expr)
@@ -185,6 +185,17 @@ private def unaryRule (reduce : Bool) (s : Step) (child : Tree) : Bool :=
     (indexNormal 16000 (quoteTree child)).any (fun x => eq s.claim (equality a x x))
   | _, _, _ => false
 
+def rewriteResult (reduce : Bool) (proof source : Expr) (occurrence : Nat) : Option Expr := do
+  let .app (.app (.app (.sym "eq") _) l) r := proof | none
+  let (result, count) := replaceAt reduce l r occurrence source
+  if occurrence <= count then some result else none
+
+def inductionStep (family : Expr) :=
+  let next := subst (shift family 1 1) (succ (.bound 0))
+  piTy natTy (arrow family next)
+
+def witnessHandler (dom family goal : Expr) := piTy dom (arrow family (shift goal 0 1))
+
 private def binaryRule (reduce : Bool) (s : Step) (left right : Tree) : Bool :=
   let a := left.step.claim
   let b := right.step.claim
@@ -197,14 +208,11 @@ private def binaryRule (reduce : Bool) (s : Step) (left right : Tree) : Bool :=
   | .witness, .app (.app (.sym "sigma") dom) (.abs body), _ =>
     eq a dom && instanceMatches reduce body left b
   | .openWitness, _, .app (.app (.sym "sigma") dom) (.abs body) =>
-    eq b (piTy dom (arrow body (shift s.claim 0 1)))
-  | .rewrite, _, .app (.app (.app (.sym "eq") _) l) r =>
-    let (result, count) := replaceAt reduce l r s.index b
-    s.index <= count && eq s.claim result
+    eq b (witnessHandler dom body s.claim)
+  | .rewrite, _, _ => (rewriteResult reduce a b s.index).any (eq s.claim)
   | .add, _, _ => eq a natTy && eq b natTy && eq s.claim natTy
   | .induction, .app (.app (.sym "pi") dom) (.abs body), _ =>
-    let next := subst (shift body 1 1) (succ (.bound 0))
-    eq dom natTy && eq a (subst body zero) && eq b (piTy natTy (arrow body next))
+    eq dom natTy && eq a (subst body zero) && eq b (inductionStep body)
   | _, _, _ => false
 
 private def ternaryRule (reduce : Bool) (s : Step) (a b c : Expr) : Bool :=

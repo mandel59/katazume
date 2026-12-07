@@ -11221,7 +11221,7 @@ code["Katazume.checkCandidate._closed_0"] = function() {
 code["Katazume.Puzzle.accepts"] = function(x_1, x_2, x_3, x_4) {
   function block_5(x_6) {
     const x_7 = x_6[1];
-    const x_8 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_3, x_7);
+    const x_8 = code["Katazume.Puzzle.same"](x_1, x_3, x_7);
     switch (tag(x_8)) {
     case 0: {
       return x_8;
@@ -11271,7 +11271,7 @@ code["Katazume.Puzzle.accepts"] = function(x_1, x_2, x_3, x_4) {
   }
   throw Error('Invalid constructor');
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"] = function(x_1, x_2, x_3) {
+code["Katazume.Puzzle.same"] = function(x_1, x_2, x_3) {
   const x_4 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.normal"](x_1, x_2);
   const x_5 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.normal"](x_1, x_3);
   const x_6 = code["Katazume.Puzzle.instDecidableEqExpr.decEq"](x_4, x_5);
@@ -11320,7 +11320,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.normal"] = function(x_1, x_2) {
             const x_20 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.normal"](x_1, x_4);
             switch (tag(x_1)) {
             case 0: {
-              const x_21 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binary"](x_17, x_19, x_20);
+              const x_21 = code["Katazume.Puzzle.binary"](x_17, x_19, x_20);
               return x_21;
             }
             case 1: {
@@ -11396,7 +11396,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.addNormal._closed_0"] = functio
   const x_1 = "add";
   return x_1;
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binary"] = function(x_1, x_2, x_3) {
+code["Katazume.Puzzle.binary"] = function(x_1, x_2, x_3) {
   const x_4 = [0, x_1];
   const x_5 = [2, x_4, x_2];
   const x_6 = [2, x_5, x_3];
@@ -11405,13 +11405,13 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binary"] = function(x_1, x_2, x
 code["_private.Katazume.Puzzle.0.Katazume.Puzzle.addNormal"] = function(x_1, x_2) {
   function block_3(x_4) {
     const x_5 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.addNormal._closed_0"]();
-    const x_6 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binary"](x_5, x_1, x_4);
+    const x_6 = code["Katazume.Puzzle.binary"](x_5, x_1, x_4);
     return x_6;
   }
   switch (tag(x_2)) {
   case 0: {
     const x_7 = x_2[1];
-    const x_8 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.zero._closed_0"]();
+    const x_8 = code["Katazume.Puzzle.zero._closed_0"]();
     const x_9 = code["String.decEq"](x_7, x_8);
     switch (tag(x_9)) {
     case 0: {
@@ -11429,7 +11429,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.addNormal"] = function(x_1, x_2
     case 0: {
       const x_11 = x_2[2];
       const x_12 = x_10[1];
-      const x_13 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.succ._closed_0"]();
+      const x_13 = code["Katazume.Puzzle.succ._closed_0"]();
       const x_14 = code["String.decEq"](x_12, x_13);
       switch (tag(x_14)) {
       case 0: {
@@ -11437,7 +11437,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.addNormal"] = function(x_1, x_2
       }
       case 1: {
         const x_15 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.addNormal"](x_1, x_11);
-        const x_16 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.succ"](x_15);
+        const x_16 = code["Katazume.Puzzle.succ"](x_15);
         return x_16;
       }
       }
@@ -11455,21 +11455,21 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.addNormal"] = function(x_1, x_2
   }
   throw Error('Invalid constructor');
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.zero._closed_0"] = function() {
+code["Katazume.Puzzle.zero._closed_0"] = function() {
   const x_1 = "zero";
   return x_1;
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.succ._closed_0"] = function() {
+code["Katazume.Puzzle.succ._closed_0"] = function() {
   const x_1 = "succ";
   return x_1;
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.succ"] = function(x_1) {
-  const x_2 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.succ._closed_1"]();
+code["Katazume.Puzzle.succ"] = function(x_1) {
+  const x_2 = code["Katazume.Puzzle.succ._closed_1"]();
   const x_3 = [2, x_2, x_1];
   return x_3;
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.succ._closed_1"] = function() {
-  const x_1 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.succ._closed_0"]();
+code["Katazume.Puzzle.succ._closed_1"] = function() {
+  const x_1 = code["Katazume.Puzzle.succ._closed_0"]();
   const x_2 = [0, x_1];
   return x_2;
 };
@@ -11648,7 +11648,7 @@ code["Katazume.Puzzle.check"] = function(x_1, x_2, x_3, x_4) {
     }
     function block_33(x_34, x_35, x_36) {
       const x_37 = x_36[1];
-      const x_38 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.ternaryRule"](x_1, x_25, x_35, x_34, x_37);
+      const x_38 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.ternaryRule"](x_1, x_25, x_34, x_35, x_37);
       switch (tag(x_38)) {
       case 0: {
         return block_29(x_38);
@@ -11663,7 +11663,7 @@ code["Katazume.Puzzle.check"] = function(x_1, x_2, x_3, x_4) {
     function block_40(x_41, x_42) {
       const x_43 = x_42[1];
       const x_44 = x_28[1];
-      return block_33(x_43, x_41, x_44);
+      return block_33(x_41, x_43, x_44);
     }
     function block_45(x_46) {
       const x_47 = x_46[1];
@@ -11690,7 +11690,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.leafRule"] = function(x_1, x_2,
     }
     case 1: {
       const x_10 = x_8[1];
-      const x_11 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_6, x_10);
+      const x_11 = code["Katazume.Puzzle.same"](x_1, x_6, x_10);
       return x_11;
     }
     }
@@ -11717,8 +11717,8 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.leafRule"] = function(x_1, x_2,
         const x_19 = 0;
         const x_20 = 1;
         const x_21 = code["Nat.add"](x_13, x_20);
-        const x_22 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"](x_18, x_19, x_21);
-        const x_23 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_12, x_22);
+        const x_22 = code["Katazume.Puzzle.shift"](x_18, x_19, x_21);
+        const x_23 = code["Katazume.Puzzle.same"](x_1, x_12, x_22);
         return x_23;
       }
       }
@@ -11730,13 +11730,13 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.leafRule"] = function(x_1, x_2,
   case 2: {
     const x_24 = x_4[1];
     const x_25 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.leafRule._closed_1"]();
-    const x_26 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_24, x_25);
+    const x_26 = code["Katazume.Puzzle.same"](x_1, x_24, x_25);
     return x_26;
   }
   case 3: {
     const x_27 = x_4[1];
-    const x_28 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.natTy"]();
-    const x_29 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_27, x_28);
+    const x_28 = code["Katazume.Puzzle.natTy"]();
+    const x_29 = code["Katazume.Puzzle.same"](x_1, x_27, x_28);
     return x_29;
   }
   default: {
@@ -11746,7 +11746,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.leafRule"] = function(x_1, x_2,
   }
   throw Error('Invalid constructor');
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"] = function(x_1, x_2, x_3) {
+code["Katazume.Puzzle.shift"] = function(x_1, x_2, x_3) {
   switch (tag(x_1)) {
   case 1: {
     const x_4 = x_1[1];
@@ -11792,8 +11792,8 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"] = function(x_1, x_2, x_
     const x_15 = x_1[1];
     const x_16 = x_1[2];
     function block_17(x_18, x_19) {
-      const x_20 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"](x_15, x_2, x_3);
-      const x_21 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"](x_16, x_2, x_3);
+      const x_20 = code["Katazume.Puzzle.shift"](x_15, x_2, x_3);
+      const x_21 = code["Katazume.Puzzle.shift"](x_16, x_2, x_3);
       function block_22(x_23) {
         return x_23;
       }
@@ -11826,7 +11826,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"] = function(x_1, x_2, x_
     function block_27(x_28, x_29) {
       const x_30 = 1;
       const x_31 = code["Nat.add"](x_2, x_30);
-      const x_32 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"](x_26, x_31, x_3);
+      const x_32 = code["Katazume.Puzzle.shift"](x_26, x_31, x_3);
       function block_33(x_34) {
         return x_34;
       }
@@ -11869,16 +11869,16 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.leafRule._closed_0"] = function
   const x_1 = "type:⊤";
   return x_1;
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.natTy"] = function() {
-  const x_1 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.natTy._closed_1"]();
+code["Katazume.Puzzle.natTy"] = function() {
+  const x_1 = code["Katazume.Puzzle.natTy._closed_1"]();
   return x_1;
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.natTy._closed_1"] = function() {
-  const x_1 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.natTy._closed_0"]();
+code["Katazume.Puzzle.natTy._closed_1"] = function() {
+  const x_1 = code["Katazume.Puzzle.natTy._closed_0"]();
   const x_2 = [0, x_1];
   return x_2;
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.natTy._closed_0"] = function() {
+code["Katazume.Puzzle.natTy._closed_0"] = function() {
   const x_1 = "type:ℕ";
   return x_1;
 };
@@ -11900,8 +11900,8 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule"] = function(x_1, x_2
       case 1: {
         const x_11 = x_9[1];
         const x_12 = x_2[1];
-        const x_13 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.equality"](x_5, x_11, x_11);
-        const x_14 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_12, x_13);
+        const x_13 = code["Katazume.Puzzle.equality"](x_5, x_11, x_11);
+        const x_14 = code["Katazume.Puzzle.same"](x_1, x_12, x_13);
         return x_14;
       }
       }
@@ -11926,7 +11926,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule"] = function(x_1, x_2
             const x_21 = x_16[1];
             const x_22 = x_18[2];
             const x_23 = x_20[1];
-            const x_24 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.piTy._closed_0"]();
+            const x_24 = code["Katazume.Puzzle.piTy._closed_0"]();
             const x_25 = code["String.decEq"](x_23, x_24);
             switch (tag(x_25)) {
             case 0: {
@@ -11936,7 +11936,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule"] = function(x_1, x_2
               switch (tag(x_22)) {
               case 3: {
                 const x_26 = x_22[1];
-                const x_27 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_21, x_26);
+                const x_27 = code["Katazume.Puzzle.same"](x_1, x_21, x_26);
                 return x_27;
               }
               default: {
@@ -11990,7 +11990,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule"] = function(x_1, x_2
             switch (tag(x_35)) {
             case 3: {
               const x_39 = x_35[1];
-              const x_40 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_34, x_39);
+              const x_40 = code["Katazume.Puzzle.same"](x_1, x_34, x_39);
               return x_40;
             }
             default: {
@@ -12039,8 +12039,8 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule"] = function(x_1, x_2
             case 3: {
               const x_52 = x_48[1];
               const x_53 = 0;
-              const x_54 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"](x_52, x_47, x_53);
-              const x_55 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_46, x_54);
+              const x_54 = code["Katazume.Puzzle.subst"](x_52, x_47, x_53);
+              const x_55 = code["Katazume.Puzzle.same"](x_1, x_46, x_54);
               return x_55;
             }
             default: {
@@ -12089,8 +12089,8 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule"] = function(x_1, x_2
             case 3: {
               const x_67 = x_63[1];
               const x_68 = 0;
-              const x_69 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"](x_67, x_62, x_68);
-              const x_70 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_61, x_69);
+              const x_69 = code["Katazume.Puzzle.subst"](x_67, x_62, x_68);
+              const x_70 = code["Katazume.Puzzle.same"](x_1, x_61, x_69);
               return x_70;
             }
             default: {
@@ -12137,7 +12137,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule"] = function(x_1, x_2
               return x_81;
             }
             case 1: {
-              const x_82 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_77, x_78);
+              const x_82 = code["Katazume.Puzzle.same"](x_1, x_77, x_78);
               return x_82;
             }
             }
@@ -12184,7 +12184,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule"] = function(x_1, x_2
               return x_93;
             }
             case 1: {
-              const x_94 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_89, x_90);
+              const x_94 = code["Katazume.Puzzle.same"](x_1, x_89, x_90);
               return x_94;
             }
             }
@@ -12231,7 +12231,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule"] = function(x_1, x_2
               return x_105;
             }
             case 1: {
-              const x_106 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_101, x_102);
+              const x_106 = code["Katazume.Puzzle.same"](x_1, x_101, x_102);
               return x_106;
             }
             }
@@ -12278,7 +12278,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule"] = function(x_1, x_2
               return x_117;
             }
             case 1: {
-              const x_118 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_113, x_114);
+              const x_118 = code["Katazume.Puzzle.same"](x_1, x_113, x_114);
               return x_118;
             }
             }
@@ -12308,20 +12308,20 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule"] = function(x_1, x_2
     case 12: {
       const x_122 = x_16[1];
       const x_123 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule._closed_5"]();
-      const x_124 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_122, x_123);
+      const x_124 = code["Katazume.Puzzle.same"](x_1, x_122, x_123);
       return x_124;
     }
     case 21: {
       const x_125 = x_16[1];
       const x_126 = x_2[1];
-      const x_127 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.natTy"]();
-      const x_128 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_125, x_127);
+      const x_127 = code["Katazume.Puzzle.natTy"]();
+      const x_128 = code["Katazume.Puzzle.same"](x_1, x_125, x_127);
       switch (tag(x_128)) {
       case 0: {
         return x_128;
       }
       case 1: {
-        const x_129 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_126, x_127);
+        const x_129 = code["Katazume.Puzzle.same"](x_1, x_126, x_127);
         return x_129;
       }
       }
@@ -12329,12 +12329,12 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule"] = function(x_1, x_2
     }
     case 19: {
       const x_130 = x_16[1];
-      const x_131 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.natTy"]();
-      const x_132 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_130, x_131);
+      const x_131 = code["Katazume.Puzzle.natTy"]();
+      const x_132 = code["Katazume.Puzzle.same"](x_1, x_130, x_131);
       switch (tag(x_132)) {
       case 0: {
         const x_133 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule._closed_7"]();
-        const x_134 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_130, x_133);
+        const x_134 = code["Katazume.Puzzle.same"](x_1, x_130, x_133);
         return block_4(x_130, x_134);
       }
       case 1: {
@@ -12431,7 +12431,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.quoteTree"] = function(x_1) {
         const x_27 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.quoteTree"](x_22);
         const x_28 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.quoteTree._closed_1"]();
         const x_29 = 0;
-        const x_30 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"](x_27, x_28, x_29);
+        const x_30 = code["Katazume.Puzzle.subst"](x_27, x_28, x_29);
         function block_31(x_32) {
           return x_32;
         }
@@ -12517,7 +12517,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.quoteTree"] = function(x_1) {
     case 1: {
       const x_58 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.quoteTree._closed_1"]();
       const x_59 = 0;
-      const x_60 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"](x_51, x_58, x_59);
+      const x_60 = code["Katazume.Puzzle.subst"](x_51, x_58, x_59);
       const x_61 = [2, x_54, x_60];
       return x_61;
     }
@@ -12549,7 +12549,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.Op.symbol"] = function(x_1) {
     return x_2;
   }
   case 3: {
-    const x_3 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.zero._closed_1"]();
+    const x_3 = code["Katazume.Puzzle.zero._closed_1"]();
     return x_3;
   }
   case 4: {
@@ -12621,7 +12621,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.Op.symbol"] = function(x_1) {
     return x_20;
   }
   case 21: {
-    const x_21 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.succ._closed_1"]();
+    const x_21 = code["Katazume.Puzzle.succ._closed_1"]();
     return x_21;
   }
   case 22: {
@@ -12648,8 +12648,8 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.Op.symbol._closed_0"] = functio
   const x_1 = "predicate:unit";
   return x_1;
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.zero._closed_1"] = function() {
-  const x_1 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.zero._closed_0"]();
+code["Katazume.Puzzle.zero._closed_1"] = function() {
+  const x_1 = code["Katazume.Puzzle.zero._closed_0"]();
   const x_2 = [0, x_1];
   return x_2;
 };
@@ -12838,7 +12838,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.quoteTree._closed_0"] = functio
   const x_1 = "erased";
   return x_1;
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"] = function(x_1, x_2, x_3) {
+code["Katazume.Puzzle.subst"] = function(x_1, x_2, x_3) {
   switch (tag(x_1)) {
   case 1: {
     const x_4 = x_1[1];
@@ -12886,7 +12886,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"] = function(x_1, x_2, x_
     }
     case 1: {
       const x_17 = 0;
-      const x_18 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"](x_2, x_17, x_3);
+      const x_18 = code["Katazume.Puzzle.shift"](x_2, x_17, x_3);
       return x_18;
     }
     }
@@ -12896,8 +12896,8 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"] = function(x_1, x_2, x_
     const x_19 = x_1[1];
     const x_20 = x_1[2];
     function block_21(x_22, x_23) {
-      const x_24 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"](x_19, x_2, x_3);
-      const x_25 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"](x_20, x_2, x_3);
+      const x_24 = code["Katazume.Puzzle.subst"](x_19, x_2, x_3);
+      const x_25 = code["Katazume.Puzzle.subst"](x_20, x_2, x_3);
       function block_26(x_27) {
         return x_27;
       }
@@ -12930,7 +12930,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"] = function(x_1, x_2, x_
     function block_31(x_32, x_33) {
       const x_34 = 1;
       const x_35 = code["Nat.add"](x_3, x_34);
-      const x_36 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"](x_30, x_2, x_35);
+      const x_36 = code["Katazume.Puzzle.subst"](x_30, x_2, x_35);
       function block_37(x_38) {
         return x_38;
       }
@@ -13250,7 +13250,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.indexNormal"] = function(x_1, x
                     switch (tag(x_45)) {
                     case 3: {
                       const x_55 = x_45[1];
-                      const x_56 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"](x_55, x_36, x_3);
+                      const x_56 = code["Katazume.Puzzle.subst"](x_55, x_36, x_3);
                       const x_57 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.indexNormal"](x_7, x_56);
                       return x_57;
                     }
@@ -13296,7 +13296,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.indexNormal"] = function(x_1, x
                             }
                             case 1: {
                               const x_71 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.Op.symbol._closed_4"]();
-                              const x_72 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binary"](x_71, x_36, x_65);
+                              const x_72 = code["Katazume.Puzzle.binary"](x_71, x_36, x_65);
                               const x_73 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.indexNormal"](x_7, x_72);
                               return x_73;
                             }
@@ -13305,7 +13305,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.indexNormal"] = function(x_1, x
                           }
                           case 1: {
                             const x_74 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.Op.symbol._closed_4"]();
-                            const x_75 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binary"](x_74, x_59, x_65);
+                            const x_75 = code["Katazume.Puzzle.binary"](x_74, x_59, x_65);
                             const x_76 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.indexNormal"](x_7, x_75);
                             return x_76;
                           }
@@ -13522,17 +13522,17 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.indexNormal"] = function(x_1, x
   }
   throw Error('Invalid constructor');
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.equality"] = function(x_1, x_2, x_3) {
-  const x_4 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.equality._closed_0"]();
-  const x_5 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binary"](x_4, x_1, x_2);
+code["Katazume.Puzzle.equality"] = function(x_1, x_2, x_3) {
+  const x_4 = code["Katazume.Puzzle.equality._closed_0"]();
+  const x_5 = code["Katazume.Puzzle.binary"](x_4, x_1, x_2);
   const x_6 = [2, x_5, x_3];
   return x_6;
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.equality._closed_0"] = function() {
+code["Katazume.Puzzle.equality._closed_0"] = function() {
   const x_1 = "eq";
   return x_1;
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.piTy._closed_0"] = function() {
+code["Katazume.Puzzle.piTy._closed_0"] = function() {
   const x_1 = "pi";
   return x_1;
 };
@@ -13592,7 +13592,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.childCtx"] = function(x_1, x_2,
           const x_12 = x_9[2];
           function block_13(x_14, x_15) {
             const x_16 = x_10[1];
-            const x_17 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.piTy._closed_0"]();
+            const x_17 = code["Katazume.Puzzle.piTy._closed_0"]();
             const x_18 = code["String.decEq"](x_16, x_17);
             switch (tag(x_18)) {
             case 0: {
@@ -13734,70 +13734,68 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule"] = function(x_1, x_
     }
     case 1: {
       const x_7 = x_2[1];
-      const x_8 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.natTy"]();
-      const x_9 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_7, x_8);
+      const x_8 = code["Katazume.Puzzle.natTy"]();
+      const x_9 = code["Katazume.Puzzle.same"](x_1, x_7, x_8);
       return x_9;
     }
     }
     throw Error('Invalid constructor');
   }
-  function block_10(x_11, x_12, x_13, x_14) {
-    switch (tag(x_14)) {
+  function block_10(x_11, x_12, x_13) {
+    switch (tag(x_13)) {
     case 0: {
-      return x_14;
+      return x_13;
     }
     case 1: {
-      const x_15 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.natTy"]();
-      const x_16 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.arrow"](x_11, x_13);
-      const x_17 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.piTy"](x_15, x_16);
-      const x_18 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_12, x_17);
-      return x_18;
+      const x_14 = code["Katazume.Puzzle.inductionStep"](x_11);
+      const x_15 = code["Katazume.Puzzle.same"](x_1, x_12, x_14);
+      return x_15;
     }
     }
     throw Error('Invalid constructor');
   }
-  function block_19(x_20, x_21) {
-    const x_22 = x_2[4];
-    switch (tag(x_22)) {
+  function block_16(x_17, x_18) {
+    const x_19 = x_2[4];
+    switch (tag(x_19)) {
     case 5: {
-      switch (tag(x_20)) {
+      switch (tag(x_17)) {
       case 2: {
-        const x_23 = x_20[1];
-        switch (tag(x_23)) {
+        const x_20 = x_17[1];
+        switch (tag(x_20)) {
         case 2: {
-          const x_24 = x_23[1];
-          switch (tag(x_24)) {
+          const x_21 = x_20[1];
+          switch (tag(x_21)) {
           case 0: {
-            const x_25 = x_21[1];
-            const x_26 = x_2[1];
-            const x_27 = x_20[2];
-            const x_28 = x_23[2];
-            const x_29 = x_24[1];
-            const x_30 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.piTy._closed_0"]();
-            const x_31 = code["String.decEq"](x_29, x_30);
-            switch (tag(x_31)) {
+            const x_22 = x_18[1];
+            const x_23 = x_2[1];
+            const x_24 = x_17[2];
+            const x_25 = x_20[2];
+            const x_26 = x_21[1];
+            const x_27 = code["Katazume.Puzzle.piTy._closed_0"]();
+            const x_28 = code["String.decEq"](x_26, x_27);
+            switch (tag(x_28)) {
             case 0: {
-              return x_31;
+              return x_28;
             }
             case 1: {
-              switch (tag(x_27)) {
+              switch (tag(x_24)) {
               case 3: {
-                const x_32 = x_27[1];
-                const x_33 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_28, x_25);
-                switch (tag(x_33)) {
+                const x_29 = x_24[1];
+                const x_30 = code["Katazume.Puzzle.same"](x_1, x_25, x_22);
+                switch (tag(x_30)) {
                 case 0: {
-                  return x_33;
+                  return x_30;
                 }
                 case 1: {
-                  const x_34 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.instanceMatches"](x_1, x_32, x_4, x_26);
-                  return x_34;
+                  const x_31 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.instanceMatches"](x_1, x_29, x_4, x_23);
+                  return x_31;
                 }
                 }
                 throw Error('Invalid constructor');
               }
               default: {
-                const x_35 = 0;
-                return x_35;
+                const x_32 = 0;
+                return x_32;
               }
               }
               throw Error('Invalid constructor');
@@ -13806,64 +13804,64 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule"] = function(x_1, x_
             throw Error('Invalid constructor');
           }
           default: {
-            const x_36 = 0;
-            return x_36;
+            const x_33 = 0;
+            return x_33;
           }
           }
           throw Error('Invalid constructor');
         }
         default: {
-          const x_37 = 0;
-          return x_37;
+          const x_34 = 0;
+          return x_34;
         }
         }
         throw Error('Invalid constructor');
       }
       default: {
-        const x_38 = 0;
-        return x_38;
+        const x_35 = 0;
+        return x_35;
       }
       }
       throw Error('Invalid constructor');
     }
     case 6: {
-      const x_39 = x_21[1];
-      const x_40 = x_2[1];
-      const x_41 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule._closed_2"]();
-      const x_42 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binary"](x_41, x_20, x_39);
-      const x_43 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_40, x_42);
-      return x_43;
+      const x_36 = x_18[1];
+      const x_37 = x_2[1];
+      const x_38 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule._closed_2"]();
+      const x_39 = code["Katazume.Puzzle.binary"](x_38, x_17, x_36);
+      const x_40 = code["Katazume.Puzzle.same"](x_1, x_37, x_39);
+      return x_40;
     }
     case 14: {
-      switch (tag(x_20)) {
+      switch (tag(x_17)) {
       case 2: {
-        const x_44 = x_20[1];
-        switch (tag(x_44)) {
+        const x_41 = x_17[1];
+        switch (tag(x_41)) {
         case 0: {
-          const x_45 = x_21[1];
-          const x_46 = x_2[1];
-          const x_47 = x_20[2];
-          const x_48 = x_44[1];
-          const x_49 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule._closed_1"]();
-          const x_50 = code["String.decEq"](x_48, x_49);
-          switch (tag(x_50)) {
+          const x_42 = x_18[1];
+          const x_43 = x_2[1];
+          const x_44 = x_17[2];
+          const x_45 = x_41[1];
+          const x_46 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.unaryRule._closed_1"]();
+          const x_47 = code["String.decEq"](x_45, x_46);
+          switch (tag(x_47)) {
           case 0: {
-            return x_50;
+            return x_47;
           }
           case 1: {
-            switch (tag(x_47)) {
+            switch (tag(x_44)) {
             case 3: {
-              const x_51 = x_47[1];
-              const x_52 = 0;
-              const x_53 = 1;
-              const x_54 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"](x_46, x_52, x_53);
-              const x_55 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.arrow"](x_51, x_54);
-              const x_56 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_45, x_55);
-              return x_56;
+              const x_48 = x_44[1];
+              const x_49 = 0;
+              const x_50 = 1;
+              const x_51 = code["Katazume.Puzzle.shift"](x_43, x_49, x_50);
+              const x_52 = code["Katazume.Puzzle.arrow"](x_48, x_51);
+              const x_53 = code["Katazume.Puzzle.same"](x_1, x_42, x_52);
+              return x_53;
             }
             default: {
-              const x_57 = 0;
-              return x_57;
+              const x_54 = 0;
+              return x_54;
             }
             }
             throw Error('Invalid constructor');
@@ -13872,58 +13870,58 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule"] = function(x_1, x_
           throw Error('Invalid constructor');
         }
         default: {
-          const x_58 = 0;
-          return x_58;
+          const x_55 = 0;
+          return x_55;
         }
         }
         throw Error('Invalid constructor');
       }
       default: {
-        const x_59 = 0;
-        return x_59;
+        const x_56 = 0;
+        return x_56;
       }
       }
       throw Error('Invalid constructor');
     }
     case 17: {
-      const x_60 = x_2[1];
-      switch (tag(x_60)) {
+      const x_57 = x_2[1];
+      switch (tag(x_57)) {
       case 2: {
-        const x_61 = x_60[1];
-        switch (tag(x_61)) {
+        const x_58 = x_57[1];
+        switch (tag(x_58)) {
         case 2: {
-          const x_62 = x_61[1];
-          switch (tag(x_62)) {
+          const x_59 = x_58[1];
+          switch (tag(x_59)) {
           case 0: {
-            const x_63 = x_21[1];
-            const x_64 = x_60[2];
-            const x_65 = x_61[2];
-            const x_66 = x_62[1];
-            const x_67 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule._closed_0"]();
-            const x_68 = code["String.decEq"](x_66, x_67);
-            switch (tag(x_68)) {
+            const x_60 = x_18[1];
+            const x_61 = x_57[2];
+            const x_62 = x_58[2];
+            const x_63 = x_59[1];
+            const x_64 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule._closed_0"]();
+            const x_65 = code["String.decEq"](x_63, x_64);
+            switch (tag(x_65)) {
             case 0: {
-              return x_68;
+              return x_65;
             }
             case 1: {
-              switch (tag(x_64)) {
+              switch (tag(x_61)) {
               case 3: {
-                const x_69 = x_64[1];
-                const x_70 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_20, x_65);
-                switch (tag(x_70)) {
+                const x_66 = x_61[1];
+                const x_67 = code["Katazume.Puzzle.same"](x_1, x_17, x_62);
+                switch (tag(x_67)) {
                 case 0: {
-                  return x_70;
+                  return x_67;
                 }
                 case 1: {
-                  const x_71 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.instanceMatches"](x_1, x_69, x_3, x_63);
-                  return x_71;
+                  const x_68 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.instanceMatches"](x_1, x_66, x_3, x_60);
+                  return x_68;
                 }
                 }
                 throw Error('Invalid constructor');
               }
               default: {
-                const x_72 = 0;
-                return x_72;
+                const x_69 = 0;
+                return x_69;
               }
               }
               throw Error('Invalid constructor');
@@ -13932,61 +13930,57 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule"] = function(x_1, x_
             throw Error('Invalid constructor');
           }
           default: {
-            const x_73 = 0;
-            return x_73;
+            const x_70 = 0;
+            return x_70;
           }
           }
           throw Error('Invalid constructor');
         }
         default: {
-          const x_74 = 0;
-          return x_74;
+          const x_71 = 0;
+          return x_71;
         }
         }
         throw Error('Invalid constructor');
       }
       default: {
-        const x_75 = 0;
-        return x_75;
+        const x_72 = 0;
+        return x_72;
       }
       }
       throw Error('Invalid constructor');
     }
     case 18: {
-      switch (tag(x_20)) {
+      switch (tag(x_17)) {
       case 2: {
-        const x_76 = x_20[1];
-        switch (tag(x_76)) {
+        const x_73 = x_17[1];
+        switch (tag(x_73)) {
         case 2: {
-          const x_77 = x_76[1];
-          switch (tag(x_77)) {
+          const x_74 = x_73[1];
+          switch (tag(x_74)) {
           case 0: {
-            const x_78 = x_21[1];
-            const x_79 = x_2[1];
-            const x_80 = x_20[2];
-            const x_81 = x_76[2];
-            const x_82 = x_77[1];
-            const x_83 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule._closed_0"]();
-            const x_84 = code["String.decEq"](x_82, x_83);
-            switch (tag(x_84)) {
+            const x_75 = x_18[1];
+            const x_76 = x_2[1];
+            const x_77 = x_17[2];
+            const x_78 = x_73[2];
+            const x_79 = x_74[1];
+            const x_80 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule._closed_0"]();
+            const x_81 = code["String.decEq"](x_79, x_80);
+            switch (tag(x_81)) {
             case 0: {
-              return x_84;
+              return x_81;
             }
             case 1: {
-              switch (tag(x_80)) {
+              switch (tag(x_77)) {
               case 3: {
-                const x_85 = x_80[1];
-                const x_86 = 0;
-                const x_87 = 1;
-                const x_88 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"](x_79, x_86, x_87);
-                const x_89 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.arrow"](x_85, x_88);
-                const x_90 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.piTy"](x_81, x_89);
-                const x_91 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_78, x_90);
-                return x_91;
+                const x_82 = x_77[1];
+                const x_83 = code["Katazume.Puzzle.witnessHandler"](x_78, x_82, x_76);
+                const x_84 = code["Katazume.Puzzle.same"](x_1, x_75, x_83);
+                return x_84;
               }
               default: {
-                const x_92 = 0;
-                return x_92;
+                const x_85 = 0;
+                return x_85;
               }
               }
               throw Error('Invalid constructor');
@@ -13995,160 +13989,102 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule"] = function(x_1, x_
             throw Error('Invalid constructor');
           }
           default: {
-            const x_93 = 0;
-            return x_93;
+            const x_86 = 0;
+            return x_86;
           }
           }
           throw Error('Invalid constructor');
         }
         default: {
-          const x_94 = 0;
-          return x_94;
+          const x_87 = 0;
+          return x_87;
         }
         }
         throw Error('Invalid constructor');
       }
       default: {
-        const x_95 = 0;
-        return x_95;
+        const x_88 = 0;
+        return x_88;
       }
       }
       throw Error('Invalid constructor');
     }
     case 20: {
-      switch (tag(x_20)) {
-      case 2: {
-        const x_96 = x_20[1];
-        switch (tag(x_96)) {
-        case 2: {
-          const x_97 = x_96[1];
-          switch (tag(x_97)) {
-          case 2: {
-            const x_98 = x_97[1];
-            switch (tag(x_98)) {
-            case 0: {
-              const x_99 = x_21[1];
-              const x_100 = x_2[1];
-              const x_101 = x_2[2];
-              const x_102 = x_20[2];
-              const x_103 = x_96[2];
-              const x_104 = x_98[1];
-              const x_105 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.equality._closed_0"]();
-              const x_106 = code["String.decEq"](x_104, x_105);
-              switch (tag(x_106)) {
-              case 0: {
-                return x_106;
-              }
-              case 1: {
-                const x_107 = 0;
-                const x_108 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.replaceAt"](x_1, x_103, x_102, x_101, x_99, x_107);
-                const x_109 = x_108[1];
-                const x_110 = x_108[2];
-                const x_111 = code["Nat.decLe"](x_101, x_110);
-                switch (tag(x_111)) {
-                case 0: {
-                  return x_111;
-                }
-                case 1: {
-                  const x_112 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_100, x_109);
-                  return x_112;
-                }
-                }
-                throw Error('Invalid constructor');
-              }
-              }
-              throw Error('Invalid constructor');
-            }
-            default: {
-              const x_113 = 0;
-              return x_113;
-            }
-            }
-            throw Error('Invalid constructor');
-          }
-          default: {
-            const x_114 = 0;
-            return x_114;
-          }
-          }
-          throw Error('Invalid constructor');
-        }
-        default: {
-          const x_115 = 0;
-          return x_115;
-        }
-        }
-        throw Error('Invalid constructor');
+      const x_89 = x_18[1];
+      const x_90 = x_2[1];
+      const x_91 = x_2[2];
+      const x_92 = code["Katazume.Puzzle.rewriteResult"](x_1, x_17, x_89, x_91);
+      switch (tag(x_92)) {
+      case 0: {
+        const x_93 = 0;
+        return x_93;
       }
-      default: {
-        const x_116 = 0;
-        return x_116;
+      case 1: {
+        const x_94 = x_92[1];
+        const x_95 = code["Katazume.Puzzle.same"](x_1, x_90, x_94);
+        return x_95;
       }
       }
       throw Error('Invalid constructor');
     }
     case 22: {
-      const x_117 = x_21[1];
-      const x_118 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.natTy"]();
-      const x_119 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_20, x_118);
-      switch (tag(x_119)) {
+      const x_96 = x_18[1];
+      const x_97 = code["Katazume.Puzzle.natTy"]();
+      const x_98 = code["Katazume.Puzzle.same"](x_1, x_17, x_97);
+      switch (tag(x_98)) {
       case 0: {
-        return block_5(x_119);
+        return block_5(x_98);
       }
       case 1: {
-        const x_120 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_117, x_118);
-        return block_5(x_120);
+        const x_99 = code["Katazume.Puzzle.same"](x_1, x_96, x_97);
+        return block_5(x_99);
       }
       }
       throw Error('Invalid constructor');
     }
     case 23: {
-      const x_121 = x_2[1];
-      switch (tag(x_121)) {
+      const x_100 = x_2[1];
+      switch (tag(x_100)) {
       case 2: {
-        const x_122 = x_121[1];
-        switch (tag(x_122)) {
+        const x_101 = x_100[1];
+        switch (tag(x_101)) {
         case 2: {
-          const x_123 = x_122[1];
-          switch (tag(x_123)) {
+          const x_102 = x_101[1];
+          switch (tag(x_102)) {
           case 0: {
-            const x_124 = x_21[1];
-            const x_125 = x_121[2];
-            const x_126 = x_122[2];
-            const x_127 = x_123[1];
-            const x_128 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.piTy._closed_0"]();
-            const x_129 = code["String.decEq"](x_127, x_128);
-            switch (tag(x_129)) {
+            const x_103 = x_18[1];
+            const x_104 = x_100[2];
+            const x_105 = x_101[2];
+            const x_106 = x_102[1];
+            const x_107 = code["Katazume.Puzzle.piTy._closed_0"]();
+            const x_108 = code["String.decEq"](x_106, x_107);
+            switch (tag(x_108)) {
             case 0: {
-              return x_129;
+              return x_108;
             }
             case 1: {
-              switch (tag(x_125)) {
+              switch (tag(x_104)) {
               case 3: {
-                const x_130 = x_125[1];
-                const x_131 = 1;
-                const x_132 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"](x_130, x_131, x_131);
-                const x_133 = 0;
-                const x_134 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule._closed_2"]();
-                const x_135 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"](x_132, x_134, x_133);
-                const x_136 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.natTy"]();
-                const x_137 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_126, x_136);
-                switch (tag(x_137)) {
+                const x_109 = x_104[1];
+                const x_110 = code["Katazume.Puzzle.natTy"]();
+                const x_111 = code["Katazume.Puzzle.same"](x_1, x_105, x_110);
+                switch (tag(x_111)) {
                 case 0: {
-                  return block_10(x_130, x_124, x_135, x_137);
+                  return block_10(x_109, x_103, x_111);
                 }
                 case 1: {
-                  const x_138 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.zero"]();
-                  const x_139 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"](x_130, x_138, x_133);
-                  const x_140 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_20, x_139);
-                  return block_10(x_130, x_124, x_135, x_140);
+                  const x_112 = code["Katazume.Puzzle.zero"]();
+                  const x_113 = 0;
+                  const x_114 = code["Katazume.Puzzle.subst"](x_109, x_112, x_113);
+                  const x_115 = code["Katazume.Puzzle.same"](x_1, x_17, x_114);
+                  return block_10(x_109, x_103, x_115);
                 }
                 }
                 throw Error('Invalid constructor');
               }
               default: {
-                const x_141 = 0;
-                return x_141;
+                const x_116 = 0;
+                return x_116;
               }
               }
               throw Error('Invalid constructor');
@@ -14157,52 +14093,73 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule"] = function(x_1, x_
             throw Error('Invalid constructor');
           }
           default: {
-            const x_142 = 0;
-            return x_142;
+            const x_117 = 0;
+            return x_117;
           }
           }
           throw Error('Invalid constructor');
         }
         default: {
-          const x_143 = 0;
-          return x_143;
+          const x_118 = 0;
+          return x_118;
         }
         }
         throw Error('Invalid constructor');
       }
       default: {
-        const x_144 = 0;
-        return x_144;
+        const x_119 = 0;
+        return x_119;
       }
       }
       throw Error('Invalid constructor');
     }
     default: {
-      const x_145 = 0;
-      return x_145;
+      const x_120 = 0;
+      return x_120;
     }
     }
     throw Error('Invalid constructor');
   }
-  function block_146(x_147) {
-    const x_148 = x_147[1];
-    const x_149 = x_4[1];
-    return block_19(x_148, x_149);
+  function block_121(x_122) {
+    const x_123 = x_122[1];
+    const x_124 = x_4[1];
+    return block_16(x_123, x_124);
   }
-  const x_150 = x_3[1];
-  return block_146(x_150);
+  const x_125 = x_3[1];
+  return block_121(x_125);
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.arrow"] = function(x_1, x_2) {
+code["Katazume.Puzzle.inductionStep"] = function(x_1) {
+  const x_2 = 1;
+  const x_3 = code["Katazume.Puzzle.shift"](x_1, x_2, x_2);
+  const x_4 = 0;
+  const x_5 = code["Katazume.Puzzle.inductionStep._closed_1"]();
+  const x_6 = code["Katazume.Puzzle.subst"](x_3, x_5, x_4);
+  const x_7 = code["Katazume.Puzzle.natTy"]();
+  const x_8 = code["Katazume.Puzzle.arrow"](x_1, x_6);
+  const x_9 = code["Katazume.Puzzle.piTy"](x_7, x_8);
+  return x_9;
+};
+code["Katazume.Puzzle.inductionStep._closed_1"] = function() {
+  const x_1 = code["Katazume.Puzzle.inductionStep._closed_0"]();
+  const x_2 = code["Katazume.Puzzle.succ"](x_1);
+  return x_2;
+};
+code["Katazume.Puzzle.inductionStep._closed_0"] = function() {
+  const x_1 = 0;
+  const x_2 = [1, x_1];
+  return x_2;
+};
+code["Katazume.Puzzle.arrow"] = function(x_1, x_2) {
   const x_3 = 0;
   const x_4 = 1;
-  const x_5 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"](x_2, x_3, x_4);
-  const x_6 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.piTy"](x_1, x_5);
+  const x_5 = code["Katazume.Puzzle.shift"](x_2, x_3, x_4);
+  const x_6 = code["Katazume.Puzzle.piTy"](x_1, x_5);
   return x_6;
 };
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.piTy"] = function(x_1, x_2) {
-  const x_3 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.piTy._closed_0"]();
+code["Katazume.Puzzle.piTy"] = function(x_1, x_2) {
+  const x_3 = code["Katazume.Puzzle.piTy._closed_0"]();
   const x_4 = [3, x_2];
-  const x_5 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binary"](x_3, x_1, x_4);
+  const x_5 = code["Katazume.Puzzle.binary"](x_3, x_1, x_4);
   return x_5;
 };
 code["_private.Katazume.Puzzle.0.Katazume.Puzzle.instanceMatches"] = function(x_1, x_2, x_3, x_4) {
@@ -14211,8 +14168,8 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.instanceMatches"] = function(x_
   switch (tag(x_6)) {
   case 0: {
     const x_7 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.quoteTree._closed_1"]();
-    const x_8 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"](x_2, x_7, x_5);
-    const x_9 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_4, x_8);
+    const x_8 = code["Katazume.Puzzle.subst"](x_2, x_7, x_5);
+    const x_9 = code["Katazume.Puzzle.same"](x_1, x_4, x_8);
     return x_9;
   }
   case 1: {
@@ -14226,8 +14183,8 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.instanceMatches"] = function(x_
     }
     case 1: {
       const x_14 = x_12[1];
-      const x_15 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.subst"](x_2, x_14, x_5);
-      const x_16 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_4, x_15);
+      const x_15 = code["Katazume.Puzzle.subst"](x_2, x_14, x_5);
+      const x_16 = code["Katazume.Puzzle.same"](x_1, x_4, x_15);
       return x_16;
     }
     }
@@ -14276,6 +14233,110 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule._closed_0"] = functi
   const x_1 = "sigma";
   return x_1;
 };
+code["Katazume.Puzzle.witnessHandler"] = function(x_1, x_2, x_3) {
+  const x_4 = 0;
+  const x_5 = 1;
+  const x_6 = code["Katazume.Puzzle.shift"](x_3, x_4, x_5);
+  const x_7 = code["Katazume.Puzzle.arrow"](x_2, x_6);
+  const x_8 = code["Katazume.Puzzle.piTy"](x_1, x_7);
+  return x_8;
+};
+code["Katazume.Puzzle.rewriteResult"] = function(x_1, x_2, x_3, x_4) {
+  switch (tag(x_2)) {
+  case 2: {
+    const x_5 = x_2[1];
+    switch (tag(x_5)) {
+    case 2: {
+      const x_6 = x_5[1];
+      switch (tag(x_6)) {
+      case 2: {
+        const x_7 = x_6[1];
+        switch (tag(x_7)) {
+        case 0: {
+          const x_8 = x_2[2];
+          const x_9 = x_5[2];
+          const x_10 = x_7[1];
+          function block_11(x_12, x_13) {
+            const x_14 = code["Katazume.Puzzle.equality._closed_0"]();
+            const x_15 = code["String.decEq"](x_10, x_14);
+            switch (tag(x_15)) {
+            case 0: {
+              const x_16 = 0;
+              return x_16;
+            }
+            case 1: {
+              const x_17 = 0;
+              const x_18 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.replaceAt"](x_1, x_9, x_8, x_4, x_3, x_17);
+              const x_19 = x_18[1];
+              const x_20 = x_18[2];
+              const x_21 = code["Nat.decLe"](x_4, x_20);
+              switch (tag(x_21)) {
+              case 0: {
+                const x_22 = 0;
+                return x_22;
+              }
+              case 1: {
+                function block_23(x_24) {
+                  return x_24;
+                }
+                switch (tag(x_13)) {
+                case 0: {
+                  x_12[0] = 1;
+                  x_12[1] = x_19;
+                  return block_23(x_12);
+                }
+                case 1: {
+                  const x_25 = [1, x_19];
+                  return block_23(x_25);
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          const x_26 = 1;
+          switch (tag(x_26)) {
+          case 0: {
+            return block_11(x_7, x_26);
+          }
+          case 1: {
+            return block_11(0, x_26);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_27 = 0;
+          return x_27;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_28 = 0;
+        return x_28;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_29 = 0;
+      return x_29;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  default: {
+    const x_30 = 0;
+    return x_30;
+  }
+  }
+  throw Error('Invalid constructor');
+};
 code["_private.Katazume.Puzzle.0.Katazume.Puzzle.replaceAt"] = function(x_1, x_2, x_3, x_4, x_5, x_6) {
   function block_7(x_8) {
     const x_9 = 1;
@@ -14294,7 +14355,7 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.replaceAt"] = function(x_1, x_2
     }
     throw Error('Invalid constructor');
   }
-  const x_14 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_5, x_2);
+  const x_14 = code["Katazume.Puzzle.same"](x_1, x_5, x_2);
   switch (tag(x_14)) {
   case 0: {
     switch (tag(x_5)) {
@@ -14365,8 +14426,8 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.replaceAt"] = function(x_1, x_2
       function block_38(x_39, x_40) {
         const x_41 = 0;
         const x_42 = 1;
-        const x_43 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"](x_2, x_41, x_42);
-        const x_44 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.shift"](x_3, x_41, x_42);
+        const x_43 = code["Katazume.Puzzle.shift"](x_2, x_41, x_42);
+        const x_44 = code["Katazume.Puzzle.shift"](x_3, x_41, x_42);
         const x_45 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.replaceAt"](x_1, x_43, x_44, x_4, x_37, x_6);
         const x_46 = x_45[1];
         const x_47 = x_45[2];
@@ -14448,18 +14509,8 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.replaceAt"] = function(x_1, x_2
   throw Error('Invalid constructor');
 };
 code["Nat.decLe"] = (a, b) => Number(a <= b);
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule._closed_2"] = function() {
-  const x_1 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule._closed_1"]();
-  const x_2 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.succ"](x_1);
-  return x_2;
-};
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.binaryRule._closed_1"] = function() {
-  const x_1 = 0;
-  const x_2 = [1, x_1];
-  return x_2;
-};
-code["_private.Katazume.Puzzle.0.Katazume.Puzzle.zero"] = function() {
-  const x_1 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.zero._closed_1"]();
+code["Katazume.Puzzle.zero"] = function() {
+  const x_1 = code["Katazume.Puzzle.zero._closed_1"]();
   return x_1;
 };
 code["_private.Katazume.Puzzle.0.Katazume.Puzzle.ternaryRule"] = function(x_1, x_2, x_3, x_4, x_5) {
@@ -14485,15 +14536,15 @@ code["_private.Katazume.Puzzle.0.Katazume.Puzzle.ternaryRule"] = function(x_1, x
             return x_14;
           }
           case 1: {
-            const x_15 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.arrow"](x_11, x_9);
-            const x_16 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_4, x_15);
+            const x_15 = code["Katazume.Puzzle.arrow"](x_11, x_9);
+            const x_16 = code["Katazume.Puzzle.same"](x_1, x_4, x_15);
             switch (tag(x_16)) {
             case 0: {
               return x_16;
             }
             case 1: {
-              const x_17 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.arrow"](x_10, x_9);
-              const x_18 = code["_private.Katazume.Puzzle.0.Katazume.Puzzle.same"](x_1, x_5, x_17);
+              const x_17 = code["Katazume.Puzzle.arrow"](x_10, x_9);
+              const x_18 = code["Katazume.Puzzle.same"](x_1, x_5, x_17);
               return x_18;
             }
             }
@@ -14762,6 +14813,1594 @@ code["List.all._at_.Katazume.Puzzle.accepts.spec_0"] = function(x_1, x_2) {
   }
   }
   throw Error('Invalid constructor');
+};
+code["Katazume.Dependent.check"] = function(x_1, x_2, x_3, x_4) {
+  const x_5 = 0;
+  const x_6 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_5, x_4, x_3);
+  return x_6;
+};
+code["Katazume.Dependent.checkIn"] = function(x_1, x_2, x_3, x_4, x_5) {
+  switch (tag(x_4)) {
+  case 0: {
+    const x_6 = x_4[1];
+    const x_7 = code["Katazume.Dependent.infer"](x_1, x_2, x_3, x_6);
+    switch (tag(x_7)) {
+    case 0: {
+      const x_8 = 0;
+      return x_8;
+    }
+    case 1: {
+      const x_9 = x_7[1];
+      const x_10 = code["Katazume.Puzzle.same"](x_1, x_5, x_9);
+      return x_10;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 1: {
+    switch (tag(x_5)) {
+    case 2: {
+      const x_11 = x_5[1];
+      switch (tag(x_11)) {
+      case 2: {
+        const x_12 = x_11[1];
+        switch (tag(x_12)) {
+        case 0: {
+          const x_13 = x_4[1];
+          const x_14 = x_5[2];
+          const x_15 = x_11[2];
+          function block_16(x_17, x_18) {
+            const x_19 = x_12[1];
+            const x_20 = code["_private.Katazume.Dependent.0.Katazume.Dependent.binaryType.match_1.splitter._redArg._closed_0"]();
+            const x_21 = code["String.decEq"](x_19, x_20);
+            switch (tag(x_21)) {
+            case 0: {
+              return x_21;
+            }
+            case 1: {
+              switch (tag(x_14)) {
+              case 3: {
+                const x_22 = x_14[1];
+                function block_23(x_24) {
+                  const x_25 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_24, x_13, x_22);
+                  return x_25;
+                }
+                switch (tag(x_18)) {
+                case 0: {
+                  x_17[0] = 1;
+                  x_17[2] = x_3;
+                  x_17[1] = x_15;
+                  return block_23(x_17);
+                }
+                case 1: {
+                  const x_26 = [1, x_15, x_3];
+                  return block_23(x_26);
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              default: {
+                const x_27 = 0;
+                return x_27;
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          const x_28 = 1;
+          switch (tag(x_28)) {
+          case 0: {
+            const x_29 = x_11[1];
+            return block_16(x_11, x_28);
+          }
+          case 1: {
+            return block_16(0, x_28);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_30 = 0;
+          return x_30;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_31 = 0;
+        return x_31;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_32 = 0;
+      return x_32;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 2: {
+    switch (tag(x_5)) {
+    case 2: {
+      const x_33 = x_5[1];
+      switch (tag(x_33)) {
+      case 2: {
+        const x_34 = x_33[1];
+        switch (tag(x_34)) {
+        case 0: {
+          const x_35 = x_4[1];
+          const x_36 = x_4[2];
+          const x_37 = x_5[2];
+          const x_38 = x_33[2];
+          const x_39 = x_34[1];
+          const x_40 = code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType._closed_1"]();
+          const x_41 = code["String.decEq"](x_39, x_40);
+          switch (tag(x_41)) {
+          case 0: {
+            return x_41;
+          }
+          case 1: {
+            const x_42 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_3, x_35, x_38);
+            switch (tag(x_42)) {
+            case 0: {
+              return x_42;
+            }
+            case 1: {
+              const x_43 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_3, x_36, x_37);
+              return x_43;
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_44 = 0;
+          return x_44;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_45 = 0;
+        return x_45;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_46 = 0;
+      return x_46;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 3: {
+    switch (tag(x_5)) {
+    case 2: {
+      const x_47 = x_5[1];
+      switch (tag(x_47)) {
+      case 2: {
+        const x_48 = x_47[1];
+        switch (tag(x_48)) {
+        case 0: {
+          const x_49 = x_4[1];
+          const x_50 = x_4[2];
+          const x_51 = x_5[2];
+          const x_52 = x_47[2];
+          const x_53 = x_48[1];
+          const x_54 = code["Katazume.Dependent.checkIn._closed_0"]();
+          const x_55 = code["String.decEq"](x_53, x_54);
+          switch (tag(x_55)) {
+          case 0: {
+            return x_55;
+          }
+          case 1: {
+            switch (tag(x_51)) {
+            case 3: {
+              const x_56 = x_51[1];
+              const x_57 = code["Katazume.Dependent.infer"](x_1, x_2, x_3, x_49);
+              switch (tag(x_57)) {
+              case 0: {
+                const x_58 = 0;
+                return x_58;
+              }
+              case 1: {
+                const x_59 = x_57[1];
+                const x_60 = code["Katazume.Puzzle.same"](x_1, x_52, x_59);
+                switch (tag(x_60)) {
+                case 0: {
+                  return x_60;
+                }
+                case 1: {
+                  const x_61 = code["Katazume.Dependent.Term.index"](x_49);
+                  const x_62 = 0;
+                  const x_63 = code["Katazume.Puzzle.subst"](x_56, x_61, x_62);
+                  const x_64 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_3, x_50, x_63);
+                  return x_64;
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            default: {
+              const x_65 = 0;
+              return x_65;
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_66 = 0;
+          return x_66;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_67 = 0;
+        return x_67;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_68 = 0;
+      return x_68;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 4: {
+    const x_69 = x_4[1];
+    const x_70 = x_4[2];
+    const x_71 = code["Katazume.Dependent.infer"](x_1, x_2, x_3, x_69);
+    switch (tag(x_71)) {
+    case 1: {
+      const x_72 = x_71[1];
+      switch (tag(x_72)) {
+      case 2: {
+        const x_73 = x_72[1];
+        switch (tag(x_73)) {
+        case 2: {
+          const x_74 = x_73[1];
+          switch (tag(x_74)) {
+          case 0: {
+            const x_75 = x_72[2];
+            const x_76 = x_73[2];
+            const x_77 = x_74[1];
+            const x_78 = code["Katazume.Dependent.checkIn._closed_0"]();
+            const x_79 = code["String.decEq"](x_77, x_78);
+            switch (tag(x_79)) {
+            case 0: {
+              return x_79;
+            }
+            case 1: {
+              switch (tag(x_75)) {
+              case 3: {
+                const x_80 = x_75[1];
+                const x_81 = code["Katazume.Puzzle.witnessHandler"](x_76, x_80, x_5);
+                const x_82 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_3, x_70, x_81);
+                return x_82;
+              }
+              default: {
+                const x_83 = 0;
+                return x_83;
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          default: {
+            const x_84 = 0;
+            return x_84;
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_85 = 0;
+          return x_85;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_86 = 0;
+        return x_86;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_87 = 0;
+      return x_87;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 5: {
+    switch (tag(x_5)) {
+    case 2: {
+      const x_88 = x_5[1];
+      switch (tag(x_88)) {
+      case 2: {
+        const x_89 = x_88[1];
+        switch (tag(x_89)) {
+        case 0: {
+          const x_90 = x_4[1];
+          const x_91 = x_4[2];
+          const x_92 = x_5[2];
+          const x_93 = x_88[2];
+          const x_94 = x_89[1];
+          const x_95 = code["_private.Katazume.Dependent.0.Katazume.Dependent.binaryType.match_1.splitter._redArg._closed_0"]();
+          const x_96 = code["String.decEq"](x_94, x_95);
+          switch (tag(x_96)) {
+          case 0: {
+            return x_96;
+          }
+          case 1: {
+            switch (tag(x_92)) {
+            case 3: {
+              const x_97 = x_92[1];
+              function block_98(x_99) {
+                switch (tag(x_99)) {
+                case 0: {
+                  return x_99;
+                }
+                case 1: {
+                  const x_100 = code["Katazume.Puzzle.inductionStep"](x_97);
+                  const x_101 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_3, x_91, x_100);
+                  return x_101;
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              const x_102 = code["Katazume.Puzzle.natTy"]();
+              const x_103 = code["Katazume.Puzzle.same"](x_1, x_93, x_102);
+              switch (tag(x_103)) {
+              case 0: {
+                return block_98(x_103);
+              }
+              case 1: {
+                const x_104 = code["Katazume.Puzzle.zero"]();
+                const x_105 = 0;
+                const x_106 = code["Katazume.Puzzle.subst"](x_97, x_104, x_105);
+                const x_107 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_3, x_90, x_106);
+                return block_98(x_107);
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            default: {
+              const x_108 = 0;
+              return x_108;
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_109 = 0;
+          return x_109;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_110 = 0;
+        return x_110;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_111 = 0;
+      return x_111;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 6: {
+    const x_112 = x_4[1];
+    const x_113 = x_4[2];
+    const x_114 = x_4[3];
+    const x_115 = code["Katazume.Dependent.infer"](x_1, x_2, x_3, x_112);
+    switch (tag(x_115)) {
+    case 1: {
+      const x_116 = x_115[1];
+      switch (tag(x_116)) {
+      case 2: {
+        const x_117 = x_116[1];
+        switch (tag(x_117)) {
+        case 2: {
+          const x_118 = x_117[1];
+          switch (tag(x_118)) {
+          case 0: {
+            const x_119 = x_116[2];
+            const x_120 = x_117[2];
+            const x_121 = x_118[1];
+            const x_122 = code["Katazume.Dependent.checkIn._closed_1"]();
+            const x_123 = code["String.decEq"](x_121, x_122);
+            switch (tag(x_123)) {
+            case 0: {
+              return x_123;
+            }
+            case 1: {
+              const x_124 = code["Katazume.Puzzle.arrow"](x_120, x_5);
+              const x_125 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_3, x_113, x_124);
+              switch (tag(x_125)) {
+              case 0: {
+                return x_125;
+              }
+              case 1: {
+                const x_126 = code["Katazume.Puzzle.arrow"](x_119, x_5);
+                const x_127 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_3, x_114, x_126);
+                return x_127;
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          default: {
+            const x_128 = 0;
+            return x_128;
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_129 = 0;
+          return x_129;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_130 = 0;
+        return x_130;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_131 = 0;
+      return x_131;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 7: {
+    switch (tag(x_5)) {
+    case 2: {
+      const x_132 = x_5[1];
+      switch (tag(x_132)) {
+      case 2: {
+        const x_133 = x_132[1];
+        switch (tag(x_133)) {
+        case 0: {
+          const x_134 = x_4[1];
+          const x_135 = x_132[2];
+          const x_136 = x_133[1];
+          const x_137 = code["Katazume.Dependent.checkIn._closed_1"]();
+          const x_138 = code["String.decEq"](x_136, x_137);
+          switch (tag(x_138)) {
+          case 0: {
+            return x_138;
+          }
+          case 1: {
+            const x_139 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_3, x_134, x_135);
+            return x_139;
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_140 = 0;
+          return x_140;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_141 = 0;
+        return x_141;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_142 = 0;
+      return x_142;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 8: {
+    switch (tag(x_5)) {
+    case 2: {
+      const x_143 = x_5[1];
+      switch (tag(x_143)) {
+      case 2: {
+        const x_144 = x_143[1];
+        switch (tag(x_144)) {
+        case 0: {
+          const x_145 = x_4[1];
+          const x_146 = x_5[2];
+          const x_147 = x_144[1];
+          const x_148 = code["Katazume.Dependent.checkIn._closed_1"]();
+          const x_149 = code["String.decEq"](x_147, x_148);
+          switch (tag(x_149)) {
+          case 0: {
+            return x_149;
+          }
+          case 1: {
+            const x_150 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_3, x_145, x_146);
+            return x_150;
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_151 = 0;
+          return x_151;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_152 = 0;
+        return x_152;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_153 = 0;
+      return x_153;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 9: {
+    const x_154 = x_4[1];
+    const x_155 = code["Katazume.Dependent.checkIn._closed_3"]();
+    const x_156 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_3, x_154, x_155);
+    return x_156;
+  }
+  case 10: {
+    const x_157 = x_4[1];
+    const x_158 = x_4[2];
+    const x_159 = code["Katazume.Dependent.infer"](x_1, x_2, x_3, x_157);
+    switch (tag(x_159)) {
+    case 1: {
+      const x_160 = x_159[1];
+      switch (tag(x_160)) {
+      case 2: {
+        const x_161 = x_160[1];
+        switch (tag(x_161)) {
+        case 2: {
+          const x_162 = x_161[1];
+          switch (tag(x_162)) {
+          case 0: {
+            const x_163 = x_160[2];
+            const x_164 = x_161[2];
+            const x_165 = x_162[1];
+            const x_166 = code["_private.Katazume.Dependent.0.Katazume.Dependent.binaryType.match_1.splitter._redArg._closed_0"]();
+            const x_167 = code["String.decEq"](x_165, x_166);
+            switch (tag(x_167)) {
+            case 0: {
+              return x_167;
+            }
+            case 1: {
+              switch (tag(x_163)) {
+              case 3: {
+                const x_168 = x_163[1];
+                const x_169 = code["Katazume.Dependent.checkIn"](x_1, x_2, x_3, x_158, x_164);
+                switch (tag(x_169)) {
+                case 0: {
+                  return x_169;
+                }
+                case 1: {
+                  const x_170 = code["Katazume.Dependent.Body.index"](x_158);
+                  const x_171 = 0;
+                  const x_172 = code["Katazume.Puzzle.subst"](x_168, x_170, x_171);
+                  const x_173 = code["Katazume.Puzzle.same"](x_1, x_5, x_172);
+                  return x_173;
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              default: {
+                const x_174 = 0;
+                return x_174;
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          default: {
+            const x_175 = 0;
+            return x_175;
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_176 = 0;
+          return x_176;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_177 = 0;
+        return x_177;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_178 = 0;
+      return x_178;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  }
+  throw Error('Invalid constructor');
+};
+code["Katazume.Dependent.infer"] = function(x_1, x_2, x_3, x_4) {
+  switch (tag(x_4)) {
+  case 0: {
+    const x_5 = x_4[1];
+    const x_6 = code["List.get?Internal._redArg"](x_2, x_5);
+    return x_6;
+  }
+  case 1: {
+    const x_7 = x_4[1];
+    const x_8 = code["_private.Katazume.Dependent.0.Katazume.Dependent.lookup"](x_3, x_7);
+    return x_8;
+  }
+  case 2: {
+    const x_9 = code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType._closed_0"]();
+    return x_9;
+  }
+  case 3: {
+    const x_10 = x_4[2];
+    const x_11 = x_4[1];
+    const x_12 = code["Katazume.Dependent.infer"](x_1, x_2, x_3, x_11);
+    switch (tag(x_12)) {
+    case 0: {
+      return x_12;
+    }
+    case 1: {
+      const x_13 = x_12[1];
+      const x_14 = code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType"](x_1, x_10, x_11, x_13);
+      return x_14;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 4: {
+    const x_15 = x_4[3];
+    const x_16 = x_4[1];
+    const x_17 = x_4[2];
+    const x_18 = code["Katazume.Dependent.infer"](x_1, x_2, x_3, x_16);
+    switch (tag(x_18)) {
+    case 0: {
+      return x_18;
+    }
+    case 1: {
+      const x_19 = x_18[1];
+      const x_20 = code["Katazume.Dependent.infer"](x_1, x_2, x_3, x_17);
+      switch (tag(x_20)) {
+      case 0: {
+        return x_20;
+      }
+      case 1: {
+        const x_21 = x_20[1];
+        const x_22 = code["_private.Katazume.Dependent.0.Katazume.Dependent.binaryType"](x_1, x_15, x_17, x_19, x_21);
+        return x_22;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 5: {
+    const x_23 = x_4[1];
+    const x_24 = x_4[2];
+    const x_25 = x_4[3];
+    const x_26 = code["Katazume.Dependent.infer"](x_1, x_2, x_3, x_24);
+    switch (tag(x_26)) {
+    case 0: {
+      return x_26;
+    }
+    case 1: {
+      const x_27 = x_26[1];
+      const x_28 = code["Katazume.Dependent.infer"](x_1, x_2, x_3, x_25);
+      switch (tag(x_28)) {
+      case 0: {
+        return x_28;
+      }
+      case 1: {
+        const x_29 = x_28[1];
+        const x_30 = code["Katazume.Puzzle.rewriteResult"](x_1, x_27, x_29, x_23);
+        return x_30;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  }
+  throw Error('Invalid constructor');
+};
+code["_private.Katazume.Dependent.0.Katazume.Dependent.lookup"] = function(x_1, x_2) {
+  const x_3 = code["List.get?Internal._redArg"](x_1, x_2);
+  switch (tag(x_3)) {
+  case 0: {
+    return x_3;
+  }
+  case 1: {
+    const x_4 = x_3[1];
+    function block_5(x_6, x_7) {
+      const x_8 = 0;
+      const x_9 = 1;
+      const x_10 = code["Nat.add"](x_2, x_9);
+      const x_11 = code["Katazume.Puzzle.shift"](x_4, x_8, x_10);
+      function block_12(x_13) {
+        return x_13;
+      }
+      switch (tag(x_7)) {
+      case 0: {
+        x_6[1] = x_11;
+        return block_12(x_6);
+      }
+      case 1: {
+        const x_14 = [1, x_11];
+        return block_12(x_14);
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    const x_15 = 1;
+    switch (tag(x_15)) {
+    case 0: {
+      return block_5(x_3, x_15);
+    }
+    case 1: {
+      return block_5(0, x_15);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  }
+  throw Error('Invalid constructor');
+};
+code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType._closed_0"] = function() {
+  const x_1 = code["Katazume.Puzzle.natTy"]();
+  const x_2 = [1, x_1];
+  return x_2;
+};
+code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType"] = function(x_1, x_2, x_3, x_4) {
+  function block_5(x_6) {
+    switch (tag(x_6)) {
+    case 0: {
+      const x_7 = 0;
+      return x_7;
+    }
+    case 1: {
+      const x_8 = code["Katazume.Dependent.Term.index"](x_3);
+      const x_9 = code["Katazume.Puzzle.equality"](x_4, x_8, x_8);
+      const x_10 = [1, x_9];
+      return x_10;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  switch (tag(x_2)) {
+  case 0: {
+    const x_11 = code["Katazume.Puzzle.natTy"]();
+    const x_12 = code["Katazume.Puzzle.same"](x_1, x_4, x_11);
+    switch (tag(x_12)) {
+    case 0: {
+      const x_13 = 0;
+      return x_13;
+    }
+    case 1: {
+      const x_14 = code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType._closed_0"]();
+      return x_14;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 1: {
+    switch (tag(x_4)) {
+    case 2: {
+      const x_15 = x_4[1];
+      switch (tag(x_15)) {
+      case 2: {
+        const x_16 = x_15[1];
+        switch (tag(x_16)) {
+        case 0: {
+          const x_17 = x_15[2];
+          const x_18 = x_16[1];
+          function block_19(x_20, x_21) {
+            const x_22 = code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType._closed_1"]();
+            const x_23 = code["String.decEq"](x_18, x_22);
+            switch (tag(x_23)) {
+            case 0: {
+              const x_24 = 0;
+              return x_24;
+            }
+            case 1: {
+              function block_25(x_26) {
+                return x_26;
+              }
+              switch (tag(x_21)) {
+              case 0: {
+                x_20[0] = 1;
+                x_20[1] = x_17;
+                return block_25(x_20);
+              }
+              case 1: {
+                const x_27 = [1, x_17];
+                return block_25(x_27);
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          const x_28 = 1;
+          switch (tag(x_28)) {
+          case 0: {
+            return block_19(x_16, x_28);
+          }
+          case 1: {
+            return block_19(0, x_28);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_29 = 0;
+          return x_29;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_30 = 0;
+        return x_30;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_31 = 0;
+      return x_31;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 2: {
+    switch (tag(x_4)) {
+    case 2: {
+      const x_32 = x_4[1];
+      switch (tag(x_32)) {
+      case 2: {
+        const x_33 = x_32[1];
+        switch (tag(x_33)) {
+        case 0: {
+          const x_34 = x_4[2];
+          const x_35 = x_33[1];
+          function block_36(x_37, x_38) {
+            const x_39 = code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType._closed_1"]();
+            const x_40 = code["String.decEq"](x_35, x_39);
+            switch (tag(x_40)) {
+            case 0: {
+              const x_41 = 0;
+              return x_41;
+            }
+            case 1: {
+              function block_42(x_43) {
+                return x_43;
+              }
+              switch (tag(x_38)) {
+              case 0: {
+                x_37[0] = 1;
+                x_37[1] = x_34;
+                return block_42(x_37);
+              }
+              case 1: {
+                const x_44 = [1, x_34];
+                return block_42(x_44);
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          const x_45 = 1;
+          switch (tag(x_45)) {
+          case 0: {
+            return block_36(x_33, x_45);
+          }
+          case 1: {
+            return block_36(0, x_45);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_46 = 0;
+          return x_46;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_47 = 0;
+        return x_47;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_48 = 0;
+      return x_48;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 3: {
+    const x_49 = code["Katazume.Puzzle.natTy"]();
+    const x_50 = code["Katazume.Puzzle.same"](x_1, x_4, x_49);
+    switch (tag(x_50)) {
+    case 0: {
+      const x_51 = code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType._closed_3"]();
+      const x_52 = code["Katazume.Puzzle.same"](x_1, x_4, x_51);
+      return block_5(x_52);
+    }
+    case 1: {
+      return block_5(x_50);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  }
+  throw Error('Invalid constructor');
+};
+code["Katazume.Dependent.Term.index"] = function(x_1) {
+  switch (tag(x_1)) {
+  case 0: {
+    const x_2 = x_1[1];
+    function block_3(x_4, x_5) {
+      function block_6(x_7) {
+        return x_7;
+      }
+      switch (tag(x_5)) {
+      case 0: {
+        x_4[0] = 4;
+        return block_6(x_4);
+      }
+      case 1: {
+        const x_8 = [4, x_2];
+        return block_6(x_8);
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    const x_9 = 1;
+    switch (tag(x_9)) {
+    case 0: {
+      return block_3(x_1, x_9);
+    }
+    case 1: {
+      return block_3(0, x_9);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 1: {
+    const x_10 = x_1[1];
+    function block_11(x_12, x_13) {
+      function block_14(x_15) {
+        return x_15;
+      }
+      switch (tag(x_13)) {
+      case 0: {
+        return block_14(x_12);
+      }
+      case 1: {
+        const x_16 = [1, x_10];
+        return block_14(x_16);
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    const x_17 = 1;
+    switch (tag(x_17)) {
+    case 0: {
+      return block_11(x_1, x_17);
+    }
+    case 1: {
+      return block_11(0, x_17);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 2: {
+    const x_18 = code["Katazume.Puzzle.zero"]();
+    return x_18;
+  }
+  case 3: {
+    const x_19 = x_1[2];
+    switch (tag(x_19)) {
+    case 0: {
+      const x_20 = x_1[1];
+      const x_21 = code["Katazume.Dependent.Term.index"](x_20);
+      const x_22 = code["Katazume.Puzzle.succ"](x_21);
+      return x_22;
+    }
+    case 1: {
+      const x_23 = x_1[1];
+      const x_24 = 1;
+      const x_25 = code["Katazume.Dependent.Term.index"](x_23);
+      const x_26 = code["_private.Katazume.Dependent.0.Katazume.Dependent.projectIndex"](x_24, x_25);
+      return x_26;
+    }
+    case 2: {
+      const x_27 = x_1[1];
+      const x_28 = 0;
+      const x_29 = code["Katazume.Dependent.Term.index"](x_27);
+      const x_30 = code["_private.Katazume.Dependent.0.Katazume.Dependent.projectIndex"](x_28, x_29);
+      return x_30;
+    }
+    case 3: {
+      const x_31 = x_1[1];
+      const x_32 = code["Katazume.Dependent.Term.index._closed_1"]();
+      const x_33 = code["Katazume.Dependent.Term.index"](x_31);
+      const x_34 = [2, x_32, x_33];
+      return x_34;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 4: {
+    const x_35 = x_1[3];
+    switch (tag(x_35)) {
+    case 0: {
+      const x_36 = x_1[1];
+      const x_37 = x_1[2];
+      const x_38 = code["Katazume.Dependent.Term.index._closed_2"]();
+      const x_39 = code["Katazume.Dependent.Term.index"](x_36);
+      const x_40 = code["Katazume.Dependent.Term.index"](x_37);
+      const x_41 = code["Katazume.Puzzle.binary"](x_38, x_39, x_40);
+      return x_41;
+    }
+    case 1: {
+      const x_42 = x_1[1];
+      const x_43 = x_1[2];
+      const x_44 = code["_private.Katazume.Dependent.0.Katazume.Dependent.projectIndex._closed_2"]();
+      const x_45 = code["Katazume.Dependent.Term.index"](x_42);
+      const x_46 = code["Katazume.Dependent.Term.index"](x_43);
+      const x_47 = code["Katazume.Puzzle.binary"](x_44, x_45, x_46);
+      return x_47;
+    }
+    case 2: {
+      const x_48 = x_1[1];
+      const x_49 = x_1[2];
+      const x_50 = code["Katazume.Dependent.Term.index._closed_3"]();
+      const x_51 = code["Katazume.Dependent.Term.index"](x_48);
+      const x_52 = code["Katazume.Dependent.Term.index"](x_49);
+      const x_53 = code["Katazume.Puzzle.binary"](x_50, x_51, x_52);
+      return x_53;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 5: {
+    const x_54 = x_1[2];
+    const x_55 = x_1[3];
+    function block_56(x_57) {
+      const x_58 = code["Katazume.Dependent.Term.index._closed_4"]();
+      const x_59 = code["Katazume.Dependent.Term.index"](x_55);
+      const x_60 = code["Katazume.Puzzle.binary"](x_58, x_57, x_59);
+      return x_60;
+    }
+    const x_61 = code["Katazume.Dependent.Term.index"](x_54);
+    switch (tag(x_61)) {
+    case 2: {
+      const x_62 = x_61[1];
+      switch (tag(x_62)) {
+      case 0: {
+        const x_63 = x_62[1];
+        const x_64 = code["Katazume.Dependent.Term.index._closed_0"]();
+        const x_65 = code["String.decEq"](x_63, x_64);
+        switch (tag(x_65)) {
+        case 0: {
+          return block_56(x_61);
+        }
+        case 1: {
+          const x_66 = code["Katazume.Dependent.Term.index"](x_55);
+          return x_66;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        return block_56(x_61);
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      return block_56(x_61);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  }
+  throw Error('Invalid constructor');
+};
+code["_private.Katazume.Dependent.0.Katazume.Dependent.projectIndex"] = function(x_1, x_2) {
+  function block_3(x_4) {
+    const x_5 = [0, x_4];
+    const x_6 = [2, x_5, x_2];
+    return x_6;
+  }
+  function block_7() {
+    switch (tag(x_1)) {
+    case 0: {
+      const x_8 = code["_private.Katazume.Dependent.0.Katazume.Dependent.projectIndex._closed_0"]();
+      return block_3(x_8);
+    }
+    case 1: {
+      const x_9 = code["_private.Katazume.Dependent.0.Katazume.Dependent.projectIndex._closed_1"]();
+      return block_3(x_9);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  switch (tag(x_2)) {
+  case 2: {
+    const x_10 = x_2[1];
+    switch (tag(x_10)) {
+    case 2: {
+      const x_11 = x_10[1];
+      switch (tag(x_11)) {
+      case 0: {
+        const x_12 = x_2[2];
+        const x_13 = x_10[2];
+        const x_14 = x_11[1];
+        const x_15 = code["_private.Katazume.Dependent.0.Katazume.Dependent.projectIndex._closed_2"]();
+        const x_16 = code["String.decEq"](x_14, x_15);
+        switch (tag(x_16)) {
+        case 0: {
+          return block_7();
+        }
+        case 1: {
+          switch (tag(x_1)) {
+          case 0: {
+            return x_12;
+          }
+          case 1: {
+            return x_13;
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        return block_7();
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      return block_7();
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  default: {
+    return block_7();
+  }
+  }
+  throw Error('Invalid constructor');
+};
+code["_private.Katazume.Dependent.0.Katazume.Dependent.projectIndex._closed_0"] = function() {
+  const x_1 = "predicate:snd";
+  return x_1;
+};
+code["_private.Katazume.Dependent.0.Katazume.Dependent.projectIndex._closed_1"] = function() {
+  const x_1 = "predicate:fst";
+  return x_1;
+};
+code["_private.Katazume.Dependent.0.Katazume.Dependent.projectIndex._closed_2"] = function() {
+  const x_1 = "predicate:pair";
+  return x_1;
+};
+code["Katazume.Dependent.Term.index._closed_1"] = function() {
+  const x_1 = code["Katazume.Dependent.Term.index._closed_0"]();
+  const x_2 = [0, x_1];
+  return x_2;
+};
+code["Katazume.Dependent.Term.index._closed_0"] = function() {
+  const x_1 = "predicate:refl";
+  return x_1;
+};
+code["Katazume.Dependent.Term.index._closed_2"] = function() {
+  const x_1 = "predicate:apply";
+  return x_1;
+};
+code["Katazume.Dependent.Term.index._closed_3"] = function() {
+  const x_1 = "add";
+  return x_1;
+};
+code["Katazume.Dependent.Term.index._closed_4"] = function() {
+  const x_1 = "predicate:rewrite";
+  return x_1;
+};
+code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType._closed_1"] = function() {
+  const x_1 = "prod";
+  return x_1;
+};
+code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType._closed_3"] = function() {
+  const x_1 = code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType._closed_2"]();
+  const x_2 = [0, x_1];
+  return x_2;
+};
+code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType._closed_2"] = function() {
+  const x_1 = "type:D";
+  return x_1;
+};
+code["_private.Katazume.Dependent.0.Katazume.Dependent.binaryType"] = function(x_1, x_2, x_3, x_4, x_5) {
+  switch (tag(x_2)) {
+  case 0: {
+    switch (tag(x_4)) {
+    case 2: {
+      const x_6 = x_4[1];
+      switch (tag(x_6)) {
+      case 2: {
+        const x_7 = x_6[1];
+        switch (tag(x_7)) {
+        case 0: {
+          const x_8 = x_4[2];
+          const x_9 = x_6[2];
+          const x_10 = x_7[1];
+          const x_11 = code["_private.Katazume.Dependent.0.Katazume.Dependent.binaryType._closed_0"]();
+          const x_12 = code["String.decEq"](x_10, x_11);
+          switch (tag(x_12)) {
+          case 0: {
+            const x_13 = 0;
+            return x_13;
+          }
+          case 1: {
+            switch (tag(x_8)) {
+            case 3: {
+              const x_14 = x_8[1];
+              function block_15(x_16, x_17) {
+                const x_18 = code["Katazume.Puzzle.same"](x_1, x_9, x_5);
+                switch (tag(x_18)) {
+                case 0: {
+                  const x_19 = 0;
+                  return x_19;
+                }
+                case 1: {
+                  const x_20 = code["Katazume.Dependent.Term.index"](x_3);
+                  const x_21 = 0;
+                  const x_22 = code["Katazume.Puzzle.subst"](x_14, x_20, x_21);
+                  function block_23(x_24) {
+                    return x_24;
+                  }
+                  switch (tag(x_17)) {
+                  case 0: {
+                    x_16[0] = 1;
+                    x_16[1] = x_22;
+                    return block_23(x_16);
+                  }
+                  case 1: {
+                    const x_25 = [1, x_22];
+                    return block_23(x_25);
+                  }
+                  }
+                  throw Error('Invalid constructor');
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              const x_26 = 1;
+              switch (tag(x_26)) {
+              case 0: {
+                return block_15(x_8, x_26);
+              }
+              case 1: {
+                return block_15(0, x_26);
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            default: {
+              const x_27 = 0;
+              return x_27;
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_28 = 0;
+          return x_28;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_29 = 0;
+        return x_29;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_30 = 0;
+      return x_30;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 1: {
+    const x_31 = code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType._closed_1"]();
+    const x_32 = code["Katazume.Puzzle.binary"](x_31, x_4, x_5);
+    const x_33 = [1, x_32];
+    return x_33;
+  }
+  case 2: {
+    const x_34 = code["Katazume.Puzzle.natTy"]();
+    function block_35(x_36) {
+      switch (tag(x_36)) {
+      case 0: {
+        const x_37 = 0;
+        return x_37;
+      }
+      case 1: {
+        const x_38 = code["_private.Katazume.Dependent.0.Katazume.Dependent.unaryType._closed_0"]();
+        return x_38;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    const x_39 = code["Katazume.Puzzle.same"](x_1, x_4, x_34);
+    switch (tag(x_39)) {
+    case 0: {
+      return block_35(x_39);
+    }
+    case 1: {
+      const x_40 = code["Katazume.Puzzle.same"](x_1, x_5, x_34);
+      return block_35(x_40);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  }
+  throw Error('Invalid constructor');
+};
+code["_private.Katazume.Dependent.0.Katazume.Dependent.binaryType._closed_0"] = function() {
+  const x_1 = "pi";
+  return x_1;
+};
+code["_private.Katazume.Dependent.0.Katazume.Dependent.binaryType.match_1.splitter._redArg._closed_0"] = function() {
+  const x_1 = "pi";
+  return x_1;
+};
+code["Katazume.Dependent.checkIn._closed_0"] = function() {
+  const x_1 = "sigma";
+  return x_1;
+};
+code["Katazume.Dependent.checkIn._closed_1"] = function() {
+  const x_1 = "sum";
+  return x_1;
+};
+code["Katazume.Dependent.checkIn._closed_3"] = function() {
+  const x_1 = code["Katazume.Dependent.checkIn._closed_2"]();
+  const x_2 = [0, x_1];
+  return x_2;
+};
+code["Katazume.Dependent.checkIn._closed_2"] = function() {
+  const x_1 = "type:⊥";
+  return x_1;
+};
+code["Katazume.Dependent.Body.index"] = function(x_1) {
+  switch (tag(x_1)) {
+  case 0: {
+    const x_2 = x_1[1];
+    const x_3 = code["Katazume.Dependent.Term.index"](x_2);
+    return x_3;
+  }
+  case 1: {
+    const x_4 = x_1[1];
+    function block_5(x_6, x_7) {
+      const x_8 = code["Katazume.Dependent.Body.index"](x_4);
+      function block_9(x_10) {
+        return x_10;
+      }
+      switch (tag(x_7)) {
+      case 0: {
+        x_6[0] = 3;
+        x_6[1] = x_8;
+        return block_9(x_6);
+      }
+      case 1: {
+        const x_11 = [3, x_8];
+        return block_9(x_11);
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    const x_12 = 1;
+    switch (tag(x_12)) {
+    case 0: {
+      return block_5(x_1, x_12);
+    }
+    case 1: {
+      return block_5(0, x_12);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 2: {
+    const x_13 = x_1[1];
+    const x_14 = x_1[2];
+    const x_15 = code["_private.Katazume.Dependent.0.Katazume.Dependent.projectIndex._closed_2"]();
+    const x_16 = code["Katazume.Dependent.Body.index"](x_13);
+    const x_17 = code["Katazume.Dependent.Body.index"](x_14);
+    const x_18 = code["Katazume.Puzzle.binary"](x_15, x_16, x_17);
+    return x_18;
+  }
+  case 3: {
+    const x_19 = x_1[1];
+    const x_20 = x_1[2];
+    const x_21 = code["Katazume.Dependent.Body.index._closed_0"]();
+    const x_22 = code["Katazume.Dependent.Term.index"](x_19);
+    const x_23 = code["Katazume.Dependent.Body.index"](x_20);
+    const x_24 = code["Katazume.Puzzle.binary"](x_21, x_22, x_23);
+    return x_24;
+  }
+  case 4: {
+    const x_25 = x_1[1];
+    const x_26 = x_1[2];
+    const x_27 = code["Katazume.Dependent.Body.index._closed_1"]();
+    const x_28 = code["Katazume.Dependent.Term.index"](x_25);
+    const x_29 = code["Katazume.Dependent.Body.index"](x_26);
+    const x_30 = code["Katazume.Puzzle.binary"](x_27, x_28, x_29);
+    return x_30;
+  }
+  case 5: {
+    const x_31 = x_1[1];
+    const x_32 = x_1[2];
+    const x_33 = code["Katazume.Dependent.Body.index._closed_2"]();
+    const x_34 = code["Katazume.Dependent.Body.index"](x_31);
+    const x_35 = code["Katazume.Dependent.Body.index"](x_32);
+    const x_36 = code["Katazume.Puzzle.binary"](x_33, x_34, x_35);
+    return x_36;
+  }
+  case 6: {
+    const x_37 = x_1[1];
+    const x_38 = x_1[2];
+    const x_39 = x_1[3];
+    const x_40 = code["Katazume.Dependent.Body.index._closed_3"]();
+    const x_41 = code["Katazume.Dependent.Term.index"](x_37);
+    const x_42 = code["Katazume.Dependent.Body.index"](x_38);
+    const x_43 = code["Katazume.Puzzle.binary"](x_40, x_41, x_42);
+    const x_44 = code["Katazume.Dependent.Body.index"](x_39);
+    const x_45 = [2, x_43, x_44];
+    return x_45;
+  }
+  case 7: {
+    const x_46 = x_1[1];
+    const x_47 = code["Katazume.Dependent.Body.index._closed_5"]();
+    const x_48 = code["Katazume.Dependent.Body.index"](x_46);
+    const x_49 = [2, x_47, x_48];
+    return x_49;
+  }
+  case 8: {
+    const x_50 = x_1[1];
+    const x_51 = code["Katazume.Dependent.Body.index._closed_7"]();
+    const x_52 = code["Katazume.Dependent.Body.index"](x_50);
+    const x_53 = [2, x_51, x_52];
+    return x_53;
+  }
+  case 9: {
+    const x_54 = x_1[1];
+    const x_55 = code["Katazume.Dependent.Body.index._closed_9"]();
+    const x_56 = code["Katazume.Dependent.Body.index"](x_54);
+    const x_57 = [2, x_55, x_56];
+    return x_57;
+  }
+  case 10: {
+    const x_58 = x_1[1];
+    const x_59 = x_1[2];
+    const x_60 = code["Katazume.Dependent.Term.index._closed_2"]();
+    const x_61 = code["Katazume.Dependent.Term.index"](x_58);
+    const x_62 = code["Katazume.Dependent.Body.index"](x_59);
+    const x_63 = code["Katazume.Puzzle.binary"](x_60, x_61, x_62);
+    return x_63;
+  }
+  }
+  throw Error('Invalid constructor');
+};
+code["Katazume.Dependent.Body.index._closed_0"] = function() {
+  const x_1 = "predicate:witness";
+  return x_1;
+};
+code["Katazume.Dependent.Body.index._closed_1"] = function() {
+  const x_1 = "predicate:openWitness";
+  return x_1;
+};
+code["Katazume.Dependent.Body.index._closed_2"] = function() {
+  const x_1 = "predicate:induction";
+  return x_1;
+};
+code["Katazume.Dependent.Body.index._closed_3"] = function() {
+  const x_1 = "predicate:cases";
+  return x_1;
+};
+code["Katazume.Dependent.Body.index._closed_5"] = function() {
+  const x_1 = code["Katazume.Dependent.Body.index._closed_4"]();
+  const x_2 = [0, x_1];
+  return x_2;
+};
+code["Katazume.Dependent.Body.index._closed_4"] = function() {
+  const x_1 = "predicate:inl";
+  return x_1;
+};
+code["Katazume.Dependent.Body.index._closed_7"] = function() {
+  const x_1 = code["Katazume.Dependent.Body.index._closed_6"]();
+  const x_2 = [0, x_1];
+  return x_2;
+};
+code["Katazume.Dependent.Body.index._closed_6"] = function() {
+  const x_1 = "predicate:inr";
+  return x_1;
+};
+code["Katazume.Dependent.Body.index._closed_9"] = function() {
+  const x_1 = code["Katazume.Dependent.Body.index._closed_8"]();
+  const x_2 = [0, x_1];
+  return x_2;
+};
+code["Katazume.Dependent.Body.index._closed_8"] = function() {
+  const x_1 = "predicate:absurd";
+  return x_1;
 };
 code["Katazume.ConstraintPreview.observe"] = function(x_1, x_2, x_3, x_4, x_5, x_6) {
   const x_7 = code["Katazume.observe"](x_1, x_2, x_3, x_4, x_5, x_6);
@@ -19417,5 +21056,5 @@ code["Katazume.Constraints.resolved"] = function(x_1, x_2, x_3, x_4) {
   }
   throw Error('Invalid constructor');
 };
-globalThis.KataLean = Object.freeze({ops: Object.freeze(["given","variable","unit","zero","lambda","apply","pair","fst","snd","inl","inr","cases","absurd","pack","unpack","poly","inst","witness","openWitness","refl","rewrite","succ","add","induction"]), reference: code['Katazume.Reference.verdict'], observe: code['Katazume.ConstraintPreview.observe'], elaborate: code['Katazume.elaborate'], checkCandidate: code['Katazume.checkCandidate'], checkPuzzle: code['Katazume.Puzzle.accepts']});
+globalThis.KataLean = Object.freeze({ops: Object.freeze(["given","variable","unit","zero","lambda","apply","pair","fst","snd","inl","inr","cases","absurd","pack","unpack","poly","inst","witness","openWitness","refl","rewrite","succ","add","induction"]), reference: code['Katazume.Reference.verdict'], observe: code['Katazume.ConstraintPreview.observe'], elaborate: code['Katazume.elaborate'], checkCandidate: code['Katazume.checkCandidate'], checkDependent: code['Katazume.Dependent.check'], checkPuzzle: code['Katazume.Puzzle.accepts']});
 })();

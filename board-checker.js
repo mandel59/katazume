@@ -16,21 +16,30 @@
   const limit = Symbol("traversal limit");
 
 
-  // The curriculum checker uses a common, locally nameless notation for type
-  // families and individual indices. All arrows are constant-family Pi types.
-  function verifyCurriculum(nodes, root, goal, assumptions, proof, reduceAddition, tick) {
-    if (!goal) return {status:"unsupported"};
-    if (!proof.ok) return {status:proof.holes || !root ? "incomplete" : "undetermined"};
+  function rewriteOccurrence(n) {
+    if (n.occurrence == null) return 0; // Lean uses zero for every occurrence.
+    if (!Number.isSafeInteger(n.occurrence) || n.occurrence < 1) throw invalid;
+    return n.occurrence;
+  }
+
+  const unitAtom = [0, "type:⊤"];
+
+  // Declarations and candidate annotations share the same de Bruijn encoding.
+  function curriculumTypes(assumptions, tick, allowUnknown) {
     const sym = name => [0, name], bound = i => [1, i], app = (f,x) => [2, f, x], abs = x => [3, x];
     const bin = (name,a,b) => app(app(sym(name),a),b);
-    const unknown = sym("type:⊤");
+
 
     function expr(t, scope, quoteDepth=0) {
       tick();
       if (typeof t === "string") return sym("type:" + t);
       if (!t) throw invalid;
       const recur = child => expr(child, scope, quoteDepth);
-      if (t.tag === "var") return t.link ? recur(t.link) : unknown;
+      if (t.tag === "var") {
+        if (t.link) return recur(t.link);
+        if (allowUnknown) return unitAtom;
+        throw outside;
+      }
       if (t.tag === "arr") return bin("pi", recur(t.a), abs(expr(t.b, [null, ...scope], quoteDepth)));
       if (t.tag === "prod" || t.tag === "sum") return bin(t.tag, recur(t.a), recur(t.b));
       if (["pi", "sigma", "exists", "forall"].includes(t.tag)) {
@@ -49,12 +58,22 @@
       if (t.tag === "object" && t.id === "nat/zero") return sym("zero");
       if (t.tag === "object" && String(t.id).startsWith("given/")) {
         const index = assumptions.findLastIndex(a => "given/" + a.label === t.id);
+        if (index < 0 && !allowUnknown) throw invalid;
         return index < 0 ? sym(t.id) : [4, index];
       }
       const pos = scope.findIndex(v => v && v.tag === t.tag && v.id === t.id);
       if (pos < 0) throw invalid;
       return bound(pos);
     }
+    return expr;
+  }
+
+  // The curriculum checker uses a common, locally nameless notation for type
+  // families and individual indices. All arrows are constant-family Pi types.
+  function verifyCurriculum(nodes, root, goal, assumptions, proof, reduceAddition, tick) {
+    if (!goal) return {status:"unsupported"};
+    if (!proof.ok) return {status:proof.holes || !root ? "incomplete" : "undetermined"};
+    const expr = curriculumTypes(assumptions, tick, true);
 
     function tree(id, scope) {
       tick();
@@ -63,10 +82,10 @@
       const op = host.KataLean.ops.indexOf(n.op);
       if (op < 0 || n.inputs.length > 3) throw invalid;
       const claim = expr(proof.labels.get(id), scope);
-      let index = 0, argument = unknown;
+      let index = 0, argument = unitAtom;
       if (n.op === "given") index = assumptions.findLastIndex(a => a.label === n.given);
       if (n.op === "variable") index = scope.findIndex(v => v.tag === "object" && v.id === "lambda/" + n.bind);
-      if (n.op === "rewrite") index = n.occurrence ?? 0;
+      if (n.op === "rewrite") index = rewriteOccurrence(n);
       if (!Number.isSafeInteger(index) || index < 0) throw invalid;
       if (n.op === "inst" || n.op === "pack") argument = expr(proof.typeArguments.get(id), scope);
       const children = n.inputs.map((child, slot) => {
@@ -179,20 +198,86 @@
     return {kind:Array.isArray(issue) ? issue[0] : issue, node:id, edge, issue};
   }
 
+  const depUnary = new Map([["succ",0], ["fst",1], ["snd",2], ["refl",3]]);
+  const depBinary = new Map([["apply",0], ["pair",1], ["add",2]]);
+  // Each child is either checked against a goal (true) or synthesizes its type.
+  const depBodies = new Map([
+    ["pair",[2,[true,true]]], ["witness",[3,[false,true]]], ["openWitness",[4,[false,true]]],
+    ["induction",[5,[true,true]]], ["cases",[6,[false,true,true]]], ["inl",[7,[true]]],
+    ["inr",[8,[true]]], ["absurd",[9,[true]]], ["apply",[10,[false,true]]]
+  ]);
+  const incomplete = Symbol("incomplete board");
+
+  function referenceDependent(nodes, root, goal, assumptions, reduceAddition, tick) {
+    if (!goal) throw outside;
+    const expr = curriculumTypes(assumptions, tick, false);
+    const path = new Set();
+    function encode(id, locals, checking) {
+      tick();
+      if (id == null) throw incomplete;
+      const n = nodes.get(id);
+      if (!n || path.has(id) || !Array.isArray(n.inputs)) throw invalid;
+      path.add(id);
+      const arity = count => { if (n.inputs.length !== count) throw invalid; };
+      const child = (i, check = false, scope = locals) => encode(n.inputs[i], scope, check);
+      let result;
+      if (checking && n.op === "lambda") {
+        arity(1);
+        result = [1, child(0, true, [id, ...locals])];
+      } else if (checking && depBodies.has(n.op)) {
+        const [tag, modes] = depBodies.get(n.op);
+        arity(modes.length);
+        result = [tag, ...modes.map((mode,i) => child(i,mode))];
+      } else {
+        let term;
+        if (n.op === "given" || n.op === "variable") {
+          arity(0);
+          const i = n.op === "given" ? assumptions.findLastIndex(a => a.label === n.given) : locals.indexOf(n.bind);
+          if (i < 0) throw invalid;
+          term = [n.op === "given" ? 0 : 1, i];
+        } else if (n.op === "zero") {
+          arity(0);
+          term = 2;
+        } else if (n.op === "rewrite") {
+          arity(2);
+          term = [5, rewriteOccurrence(n), child(0), child(1)];
+        } else if (depUnary.has(n.op)) {
+          arity(1);
+          term = [3, child(0), depUnary.get(n.op)];
+        } else if (depBinary.has(n.op)) {
+          arity(2);
+          term = [4, child(0), child(1), depBinary.get(n.op)];
+        } else throw outside;
+        result = checking ? [0, term] : term;
+      }
+      path.delete(id);
+      return result;
+    }
+    const ctx = assumptions.reduceRight((tail,a) => [1, expr(a.type, []), tail], 0);
+    return host.KataLean.checkDependent(Number(reduceAddition), ctx, expr(goal, []), encode(root, [], true))
+      ? "accepted" : "rejected";
+  }
+
   // This entry point takes only the source board, declarations and goal.
   // An inconclusive Lean check provides no evidence against the JavaScript verdict.
-  function reference(nodes, root, goal, assumptions) {
+  function reference(nodes, root, goal, assumptions, reduceAddition = true) {
     if (!root) return "incomplete";
     const codec = coreCodec(nodes, assumptions);
     try {
-      const target = codec.type(goal, []);
-      const ctx = assumptions.reduceRight((tail, a) => [1, codec.type(a.type, []), tail], 0);
-      const board = codec.encode(root, [], [], false);
-      if (codec.holes) return "incomplete";
-      const verdict = host.KataLean.reference(0, ctx, board, target);
-      return verdict === 0 ? "undetermined" : verdict[1] ? "accepted" : "rejected";
+      try {
+        const target = codec.type(goal, []);
+        const ctx = assumptions.reduceRight((tail, a) => [1, codec.type(a.type, []), tail], 0);
+        const board = codec.encode(root, [], [], false);
+        if (codec.holes) return "incomplete";
+        const verdict = host.KataLean.reference(0, ctx, board, target);
+        return verdict === 0 ? "undetermined" : verdict[1] ? "accepted" : "rejected";
+      } catch (err) {
+        if (err !== outside) throw err;
+        return referenceDependent(nodes, root, goal, assumptions, reduceAddition, codec.tick);
+      }
     } catch (err) {
       if (err === outside) return "unsupported";
+      if (err === incomplete) return "incomplete";
       if (err === invalid) return "invalid";
       if (err === limit || err instanceof RangeError) return "limit";
       throw err;

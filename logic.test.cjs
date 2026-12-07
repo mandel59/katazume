@@ -25,6 +25,16 @@ function board(build) {
   return { root, nodes };
 }
 
+function lessonVerdict(p, graph) {
+  const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
+  return KataReference(nodes,graph.root,p.type,p.assumptions,p.theory?.reduceAddition??true);
+}
+
+function checkModelBoard(p,graph) {
+  assert.equal(lessonVerdict(p,graph),"accepted",p.id);
+  return inspect(graph,p.type,null,p.assumptions,p.theory);
+}
+
 const solutions = [
   (lam, op) => lam("x", x => op.pair(op.snd(x), op.fst(x))),
   lam => lam("x", x => x),
@@ -36,7 +46,7 @@ const solutions = [
 solutions.forEach((solution, i) => test("constructs " + puzzles[i].name, () => {
   const graph = board(solution);
   graph.nodes.reverse();
-  assert.equal(inspect(graph, puzzles[i].type).ok, true);
+  assert.equal(checkModelBoard(puzzles[i],graph).ok, true);
 }));
 
 test("prints both projections using their term names", () => {
@@ -245,7 +255,7 @@ test("keep-second follows keep-first with only the outer function supplied",()=>
   assert.equal(inspect(g,puzzles[i].type).ok,false);
   E.remove(g,wrong);
   E.place(g,{op:"variable",bind:inner},bodySlot(inner),i);
-  assert.equal(inspect(g,puzzles[i].type).ok,true);
+  assert.equal(checkModelBoard(puzzles[i],g).ok,true);
 });
 test("an existing swap-pair board keeps its workbench and open function",()=>{
   const saved=E.migrate(R.starter(0));
@@ -444,10 +454,12 @@ const addedProofs=[
 ];
 addedProofs.forEach((term,k)=>test("chapter proof · "+puzzles[k+10].name,()=>{
   const lesson=puzzles[k+10],g=proofTree(term,lesson.assumptions);
-  const proof=inspect(g,lesson.type,null,lesson.assumptions);
+  const proof=checkModelBoard(lesson,g);
   assert.equal(proof.ok,true,proof.error);
 }));
 for(const [id,term] of [
+  ["use-variable","a"],
+  ["make-pair",["pair","a","b"]],
   ["keep-first",["lambda","a",["lambda","b","a"]]],
   ["make-reversed-pair",["pair","b","a"]],
   ["pair-with-whole-pair",["pair","p","c"]],
@@ -469,7 +481,7 @@ for(const [id,term] of [
 ]){
   test("chapter proof · "+id,()=>{
     const lesson=Kata.puzzlesById.get(id);
-    const proof=inspect(proofTree(term,lesson.assumptions),lesson.type,null,lesson.assumptions);
+    const proof=checkModelBoard(lesson,proofTree(term,lesson.assumptions));
     assert.equal(proof.ok,true,proof.error);
   });
 }
@@ -508,7 +520,7 @@ for(const [id,solution,mistake] of [
   test("chapter proof · "+id,()=>{
     const p=Kata.puzzlesById.get(id);
     const check=t=>inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);
-    const proof=check(solution);
+    const proof=checkModelBoard(p,proofTree(solution,p.assumptions));
     assert.equal(proof.ok,true,proof.error);
     assert.equal(check(mistake).ok,false);
   });
@@ -741,7 +753,7 @@ test("a hole, an unsupported rule and an inconclusive reference are distinct fro
   assert.equal(check(["lambda","x","x"],goal),"accepted");
   assert.equal(check(["lambda","x","x"],"A"),"rejected");
   assert.equal(check(["lambda","x",null],goal),"incomplete");
-  assert.equal(check(["zero"],"ℕ"),"unsupported");
+  assert.equal(check(["apply",["lambda","x","x"],["zero"]],goal),"unsupported");
   const malformed=new Map([["bad",{op:"lambda",inputs:[null,null]}]]);
   assert.equal(KataReference(malformed,"bad",goal,[]),"invalid");
   const id=["lambda","y","y"];
@@ -865,6 +877,55 @@ test("the candidate checker reconstructs the erased sum annotations at the board
     proof.labels.set(subject,{...sum,a:"B",b:"A"});
     assert.equal(KataVerify(nodes,board.root,"C",given,proof,true).status,"rejected");
   }
+});
+
+test("dependent judgments compare the individual substituted in each family",t=>{
+  const {assumptions}=Kata.puzzlesById.get("apply-predicate");
+  const {type:sigma}=Kata.puzzlesById.get("make-dependent-pair");
+  const {type:exchange,assumptions:relation}=Kata.puzzlesById.get("exchange-individuals");
+  const object=name=>({tag:"object",id:"given/"+name,name});
+  const predicate=(name,x)=>({tag:"indexed",name,args:[x]});
+  const counts={accepted:0,rejected:0};
+  function compare(term,goal,given,valid,reduceAddition=true){
+    const board=proofTree(term,given),nodes=new Map(board.nodes.map(n=>[n.id,n]));
+    const ref=KataReference(nodes,board.root,goal,given,reduceAddition);
+    const js=inspect(board,goal,null,given,{reduceAddition});
+    const message=JSON.stringify({term,goal,reduceAddition,ref,error:js.error});
+    assert.equal(ref,valid ? "accepted" : "rejected",message);
+    assert.equal(js.ok,valid,message);
+    if(valid) assert.equal(KataVerify(nodes,board.root,goal,given,js,reduceAddition).status,"accepted",message);
+    counts[ref]++;
+  }
+  for(const actual of ["a","b"]) for(const expected of ["a","b"]){
+    const goal=predicate("P",object(expected));
+    compare(["apply","h",actual],goal,assumptions,actual===expected);
+    compare(["apply","h",["fst",["pair",actual,expected]]],goal,assumptions,actual===expected);
+    compare(["witness",actual,["apply","h",expected]],sigma,assumptions,actual===expected);
+    for(const name of ["P","Q"])
+      compare(["apply","h",actual],predicate(name,object(expected)),assumptions,name==="P" && actual===expected);
+  }
+  for(const first of ["x","y"]) for(const second of ["x","y"]){
+    const term=["lambda","y",["lambda","x",["apply",["apply","h",first],second]]];
+    compare(term,exchange,relation,first==="x" && second==="y");
+  }
+  const pkg=[...assumptions,{label:"s",type:sigma}];
+  compare(["openWitness","s",["lambda","x",["lambda","p",["witness","x","p"]]]],sigma,pkg,true);
+  compare(["openWitness","s",["lambda","x",["lambda","p","p"]]],predicate("P",object("a")),pkg,false);
+  compare(["apply","h",["zero"]],predicate("P",object("a")),assumptions,false);
+  const arithmetic=Kata.puzzlesById.get("peano-one-plus-one");
+  for(const reduce of [true,false])
+    compare(["refl",["succ",["succ",["zero"]]]],arithmetic.type,arithmetic.assumptions,reduce,reduce);
+  t.diagnostic("Independent dependent verdicts: "+JSON.stringify(counts));
+});
+
+test("dependent boards distinguish holes, bad references and unsupported arguments",()=>{
+  const {type,assumptions}=Kata.puzzlesById.get("apply-predicate");
+  function ref(board){return KataReference(new Map(board.nodes.map(n=>[n.id,n])),board.root,type,assumptions);}
+  const board=proofTree(["apply","h",null],assumptions);
+  assert.equal(ref(board),"incomplete");
+  board.nodes[0].inputs[1]=board.root;
+  assert.equal(ref(board),"invalid");
+  assert.equal(ref(proofTree(["apply",["lambda","x","x"],"a"],assumptions)),"unsupported");
 });
 
 test("the curriculum checker independently applies the lesson's addition setting",()=>{
@@ -1553,7 +1614,11 @@ test("witnesses and equality must refer to the right individuals",()=>{
   assert.equal(inspect(proofTree(tree,p.assumptions),puzzles[55].type,null,p.assumptions).ok,false);
 });
 test("induction checks zero and the successor of the same individual",()=>{
-  const p=puzzles[64],check=t=>inspect(proofTree(t,p.assumptions),p.type,null,p.assumptions);
+  const p=puzzles[64],check=t=>{
+    const graph=proofTree(t,p.assumptions),js=inspect(graph,p.type,null,p.assumptions);
+    assert.equal(lessonVerdict(p,graph),js.holes ? "incomplete" : "rejected");
+    return js;
+  };
   assert.equal(check(["induction","base",["lambda","n",["lambda","ih","ih"]]]).ok,false);
   assert.equal(check(["induction",["apply",["apply","step",["zero"]],"base"],"step"]).ok,false);
   const part=check(["induction",null,"step"]);
@@ -1590,7 +1655,7 @@ test("individual equality introduces reflexivity before substitution",()=>{
   assert.equal(order[order.indexOf(97)+1],61);
   assert.equal(Kata.sequent(p),"a : D ⊢ a = a");
   const check=(term,goal=p.type)=>inspect(proofTree(term,p.assumptions),goal,null,p.assumptions);
-  const proof=check(["refl","a"]);
+  const proof=checkModelBoard(p,proofTree(["refl","a"],p.assumptions));
   assert.equal(proof.term,"refl(a)");assert.equal(proof.ok,true);
   for(const [goal,sort] of [[p.type,"D"],[puzzles[96].type,"ℕ"]]){
     const partial=check(["refl",null],goal);
@@ -1631,7 +1696,7 @@ test("one plus one uses the two Peano addition axioms explicitly",()=>{
   const base=["apply","addZero",one],step=["apply",["apply","addSucc",one],zero];
   assert.equal(Kata.show(check(step,null).labels.get("t0")),"1 + 1 = S (1 + 0)");
   assert.equal(Kata.show(check(base,null).labels.get("t0")),"1 + 0 = 1");
-  const proof=check(["rewrite",base,step]);
+  const proof=checkModelBoard(lesson,proofTree(["rewrite",base,step],assumptions));
   assert.equal(proof.ok,true,proof.error);
   assert.equal(proof.term,"subst(addZero 1, addSucc 1 0)");
   for(const term of [base,step,["refl",two],["refl",["add",one,one]],["rewrite",["apply","addZero",zero],step]]){
@@ -1643,8 +1708,10 @@ test("one plus one uses the two Peano addition axioms explicitly",()=>{
 });
 
 function checkArithmeticLesson(slot,term){
-  const {type,assumptions,theory}=puzzles[slot];
-  return inspect(proofTree(term,assumptions),type,null,assumptions,theory);
+  const p=puzzles[slot],graph=proofTree(term,p.assumptions);
+  const verdict=lessonVerdict(p,graph),js=inspect(graph,p.type,null,p.assumptions,p.theory);
+  assert.equal(verdict,js.holes ? "incomplete" : js.ok ? "accepted" : "rejected",p.id);
+  return js;
 }
 
 test("zero on the left uses induction on the right addend",()=>{
@@ -1731,7 +1798,12 @@ test("rewriting one occurrence proves symmetry and successor congruence",()=>{
   ]){
     const g=proofTree(["rewrite","e",["refl",value]],context);
     const node=E.get(g,g.root);
-    const check=()=>inspect(g,goal,null,context);
+    const check=()=>{
+      const verdict=KataReference(new Map(g.nodes.map(n=>[n.id,n])),g.root,goal,context);
+      const js=inspect(g,goal,null,context);
+      assert.equal(verdict,js.ok ? "accepted" : "rejected",String(node.occurrence));
+      return js;
+    };
     assert.equal(check().ok,false);
     node.occurrence=occurrence;
     const proof=check();
@@ -1743,6 +1815,9 @@ test("rewriting one occurrence proves symmetry and successor congruence",()=>{
     assert.equal(E.get(g,copy).occurrence,occurrence);
     node.occurrence=3;
     assert.equal(check().ok,false);
+    node.occurrence=0;
+    assert.equal(KataReference(new Map(g.nodes.map(n=>[n.id,n])),g.root,goal,context),"invalid");
+    assert.equal(inspect(g,goal,null,context).ok,false);
   }
 });
 test("dependent lambda signatures flow through identity and projection",()=>{
