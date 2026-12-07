@@ -7,9 +7,10 @@
     ["lambda", [1, 1]], ["apply", [2, 2]], ["pair", [3, 2]], ["fst", [4, 1]],
     ["snd", [5, 1]], ["pack", [6, 1]], ["unpack", [7, 2]]
   ]);
-  const editingSyntax = new Map([...syntax, ["inl", [9, 1]], ["inr", [10, 1]], ["cases", [11, 3]]]);
+  const editingSyntax = new Map([...syntax, ["inl", [9, 1]], ["inr", [10, 1]], ["cases", [11, 3]],
+    ["poly", [12, 1]], ["inst", [13, 1]]]);
   const issueNames = ["unbound", "needType", "expectedFunction", "expectedPair", "expectedPackage",
-    "atInput", "inUnpackHandler", "mismatch", "expectedSum", "branchResults"];
+    "atInput", "inUnpackHandler", "mismatch", "expectedSum", "branchResults", "expectedForall", "noInstance"];
   const outside = Symbol("outside the Lean fragment");
   const invalid = Symbol("invalid board");
   const limit = Symbol("traversal limit");
@@ -104,6 +105,7 @@
         if (index < 0) throw invalid;
         return [1, scope.length, index];
       }
+      if (preview && t.tag === "forall") return [6, scope.length, type(t.body, [t.param, ...scope], annotation)];
       if (t.tag === "exists") return [4, scope.length, type(t.body, [t.param, ...scope], annotation)];
       const tag = t.tag === "arr" ? 2 : t.tag === "prod" ? 3 : preview && t.tag === "sum" ? 5 : null;
       if (tag === null) throw outside;
@@ -234,10 +236,12 @@
         case 3:
         case 5: return {tag:t[0] === 2 ? "arr" : t[0] === 3 ? "prod" : "sum", a:decode(t[2], binders, model?.a),
           b:decode(t[3], binders, model?.b)};
-        case 4: {
-          const param = model?.tag === "exists" ? model.param :
+        case 4:
+        case 6: {
+          const tag = t[0] === 4 ? "exists" : "forall";
+          const param = model?.tag === tag ? model.param :
             {tag:"bound", id:"preview/" + root + "/" + nextBinder++, name:"X"};
-          return {tag:"exists", param, body:decode(t[2], [param, ...binders], model?.body)};
+          return {tag, param, body:decode(t[2], [param, ...binders], model?.body)};
         }
         default: throw invalid;
       }
@@ -257,18 +261,22 @@
       return {tag:"sum", a:side(hint[1], sum?.a), b:side(hint[2], sum?.b)};
     }
 
-    function collect(tree, id, edge, binders, bindings) {
+    function collect(tree, id, edge, binders, bindings, model) {
       codec.tick();
       if (id != null && protectedNodes?.has(id)) return;
-      const [, , actual, expected, domain, problem, children] = tree;
+      const [, , actual, expected, domain, problem, children, typeArgument] = tree;
       const n = nodes.get(id);
-      if (edge && expected) {
-        const port = decodeExpected(expected, binders, proof.ports.get(edge.dest)?.[edge.i]);
+      const prior = (edge && proof.ports.get(edge.dest)?.[edge.i]) ?? model;
+      const port = expected ? decodeExpected(expected, binders, prior) : null;
+      if (edge && port) {
         facts.push([proof.ports, edge.dest, port, edge.i]);
         if (nodes.get(edge.dest)?.op === "lambda") facts.push([proof.returns, edge.dest, port]);
       }
       if (!n) return;
-      if (actual) facts.push([proof.labels, id, decode(actual[1], binders, proof.labels.get(id))]);
+      const label = actual ? decode(actual[1], binders, proof.labels.get(id) ?? port) : null;
+      if (label) facts.push([proof.labels, id, label]);
+      if (typeArgument) facts.push([proof.typeArguments, id,
+        decode(typeArgument[1], binders, proof.typeArguments.get(id))]);
       const param = domain ? decode(domain[1], binders, proof.params.get(id)) : proof.params.get(id);
       if (domain) facts.push([proof.params, id, param]);
       if (problem) {
@@ -278,11 +286,13 @@
         if (kind === 3) message = "ここには対の型が必要です。型 " + show(issue[2]) + " は対ではありません。";
         if (kind === 2) message = "ここには関数の型が必要です。";
         if (kind === 4) message = "ここには存在型が必要です。";
+        if (kind === 11) message = "型 " + show(issue[2]) + " は、どの型を選んでも " + show(issue[3]) + " にはなりません。";
+        if (kind === 10) message = "ここには全称型が必要です。見つかった型は " + show(issue[2]) + " です。";
         if (kind === 9) message = "場合分けの左の枝は " + show(issue[2]) + "、右の枝は " +
           show(issue[3]) + " を返します。両方の枝で同じ型を返してください。";
         if (kind === 8) message = "ここには直和の型が必要です。見つかった型は " + show(issue[2]) + " です。";
         if (kind === 7) message = "型 " + show(issue[3]) + " と " + show(issue[2]) + " が一致しません。";
-        if (message) diagnostics.push({node, edge:at, message, reason:issueNames[kind]});
+        if (message) diagnostics.push({node, edge:kind === 10 || kind === 11 ? null : at, message, reason:issueNames[kind]});
       }
       // A curriculum operator can contain simple subterms. Its input types
       // come from the curriculum editor; Lean resumes at each such boundary.
@@ -291,8 +301,7 @@
           boundaries.add(id);
           n.inputs.forEach((child,i) => {
             if (!child) return;
-            const inner = n.op === "poly" ? [proof.typeArguments.get(id), ...binders] : binders;
-            inspectRegion(child, proof.ports.get(id)?.[i], bindings, inner, {dest:id, i});
+            inspectRegion(child, proof.ports.get(id)?.[i], bindings, binders, {dest:id, i});
           });
         }
         return;
@@ -300,17 +309,21 @@
       let slot = 0;
       for (let list = children; list !== 0; list = list[2], slot++) {
         let inner = binders;
-        if (n.op === "unpack" && slot === 1) {
+        let childModel;
+        if (n.op === "poly" || (n.op === "unpack" && slot === 1)) {
+          const universal = port?.tag === "forall" ? port : label;
+          if (n.op === "poly") childModel = universal?.body;
           let witness = proof.typeArguments.get(id);
           if (!witness) {
-            let name = "X";
+            let name = (n.op === "poly" && universal?.param?.name) || "X";
             while (binders.some(b => b?.name === name)) name += "′";
             witness = {tag:"hidden", id:"preview/open/" + id, name};
+            facts.push([proof.typeArguments, id, witness]);
           }
           inner = [witness, ...binders];
         }
         const nextBindings = n.op === "lambda" ? [{id, type:param}, ...bindings] : bindings;
-        collect(list[1], n.inputs[slot], {dest:id, i:slot}, inner, nextBindings);
+        collect(list[1], n.inputs[slot], {dest:id, i:slot}, inner, nextBindings, childModel);
       }
     }
 
@@ -319,7 +332,7 @@
       const ctx = types.reduceRight((rest,t) => [1, optional(t, binders), rest], 0);
       const draft = codec.encode(id, bindings.map(b => b.id), binders, false);
       const report = host.KataLean.observe(binders.length, ctx, draft, optional(want, binders), 0, 0);
-      collect(report[2], id, edge, binders, bindings);
+      collect(report[2], id, edge, binders, bindings, want);
     }
     try {
       inspectRegion(root, goal, locals.map(id => ({id, type:proof.params.get(id)})), scope, null);

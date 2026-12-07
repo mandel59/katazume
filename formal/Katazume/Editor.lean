@@ -42,6 +42,8 @@ inductive Issue where
   | mismatch (expected found : Ty n)
   | expectedSum (found : Ty n)
   | branchResults (left right : Ty n)
+  | expectedForall (found : Ty n)
+  | noInstance (universal target : Ty n)
   deriving Repr
 
 structure View (n : Nat) where
@@ -53,14 +55,6 @@ structure View (n : Nat) where
 -- Only construct a complete term when both children are complete.
 private def combine (op : Term n → Term n → Term n) (T : Ty n) (l r : View n) : View n :=
   ⟨T, (do return op (← l.term) (← r.term)), l.goals ++ r.goals⟩
-
--- Infer an omitted witness from a directly exposed occurrence in the payload.
--- The full instantiated type is checked separately, including repeated occurrences.
-private def witnessCandidate : Ty (n+1) → Ty n → Option (Ty n)
-  | .bound i, T => if i.val = 0 then some T else none
-  | .arr a b, .arr c d | .prod a b, .prod c d =>
-    witnessCandidate a c <|> witnessCandidate b d
-  | _, _ => none
 
 def elaborate (Γ : Ctx n) (d : Draft) (expected : Option (Ty n)) : Except Issue (View n) := do
   let v : View n ← match d with
@@ -106,7 +100,7 @@ def elaborate (Γ : Ctx n) (d : Draft) (expected : Option (Ty n)) : Except Issue
       let some T := expected | throw .needType
       let .ex P := T | throw (.expectedPackage T)
       let v ← (elaborate Γ value none).mapError (.atInput 0)
-      let some W := witnessCandidate P v.type | throw .needType
+      let some W := Ty.witnessCandidate 0 P v.type | throw .needType
       let target := P.instantiate W
       if target != v.type then throw (.atInput 0 (.mismatch target v.type))
       pure ⟨T, v.term.map (.pack P W), v.goals⟩

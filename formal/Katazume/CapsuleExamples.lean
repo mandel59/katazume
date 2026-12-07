@@ -31,7 +31,7 @@ example (fits : (opened (.pair wrong (.hole 9))).Fits t) : ¬ HasType [capsule] 
 private def reportAt (tree : DisplayTree) : List Nat → Option DisplayTree
   | [] => some tree
   | i :: rest => match tree with
-    | .node _ _ _ _ children => children[i]?.bind (fun t => reportAt t rest)
+    | .node _ _ _ _ children _ => children[i]?.bind (fun t => reportAt t rest)
 
 private def partialReport :=
   (observe [some capsule] (opened (.pair wrong (.hole 9))).toEditingTerm (some goal)).tree

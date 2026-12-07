@@ -948,6 +948,60 @@ test("universal introduction keeps its type arbitrary and scoped",()=>{
   assert.match(inspect(proofTree(bad,[]),{tag:"arr",a:{tag:"var",link:null},b:arbitrary}).error,/外に出て/);
   assert.equal(Kata.sequent(puzzles[49],true),"∀ X : Prop, (A → X) → X, A → B ⊢ B");
 });
+test("Lean keeps both binders of a polymorphic swap distinct through a wrong projection and a hole",()=>{
+  const {type}=Kata.puzzlesById.get("polymorphic-swap");
+  const tree=proofTree(["poly",["poly",["lambda","p",["pair",["fst","p"],null]]]],[]);
+  const nodes=new Map(tree.nodes.map(n=>[n.id,n])), display=emptyDisplay();
+  const errors=KataPreview(nodes,tree.root,type,[],display);
+  const [outer,inner]=tree.nodes.filter(n=>n.op==="poly");
+  const x=display.typeArguments.get(outer.id), y=display.typeArguments.get(inner.id);
+  assert.equal(x.name,"X");
+  assert.equal(y.name,"Y");
+  assert.notEqual(x.id,y.id);
+  const fn=tree.nodes.find(n=>n.op==="lambda"), pair=tree.nodes.find(n=>n.op==="pair");
+  assert.deepEqual(display.params.get(fn.id),{tag:"prod",a:x,b:y});
+  assert.deepEqual(display.ports.get(pair.id),[y,x]);
+  assert.deepEqual(errors.map(e=>[e.reason,e.edge]),[["mismatch",{dest:pair.id,i:0}]]);
+});
+
+test("Lean specializes under another binder without capturing it",()=>{
+  const x={tag:"bound",name:"X",id:1},y={tag:"bound",name:"X",id:2},z={tag:"bound",name:"Z",id:3};
+  const all=(param,body)=>({tag:"forall",param,body}), pair=(a,b)=>({tag:"prod",a,b});
+  const given=[{label:"h",type:all(x,all(y,pair(x,y)))}];
+  const graph=proofTree(["inst","h"],given), nodes=new Map(graph.nodes.map(n=>[n.id,n]));
+  for(const [target,valid] of [[all(z,pair("A",z)),true],[all(z,pair(z,z)),false]]){
+    const display=emptyDisplay(), errors=KataPreview(nodes,graph.root,target,given,display);
+    assert.equal(display.typeArguments.get(graph.root),valid?"A":undefined);
+    assert.deepEqual(errors.map(e=>e.reason),valid?[]:["noInstance"]);
+  }
+});
+
+test("an instance can use the surrounding poly binder as its own type argument",()=>{
+  const {type}=Kata.puzzlesById.get("polymorphic-identity"),given=[{label:"h",type}];
+  const board=proofTree(["poly",["inst","h"]],given), display=emptyDisplay();
+  assert.deepEqual(KataPreview(new Map(board.nodes.map(n=>[n.id,n])),board.root,type,given,display),[]);
+  const inner=board.nodes.find(n=>n.op==="inst");
+  assert.equal(display.typeArguments.get(inner.id),display.typeArguments.get(board.root));
+  assert.equal(Kata.show(display.labels.get(board.root)),Kata.show(type));
+});
+
+test("Lean distinguishes repeated, unused and unknown type arguments",()=>{
+  const x={tag:"bound",name:"X",id:1},pair=(a,b)=>({tag:"prod",a,b});
+  for(const [body,goal,arg,label,problem] of [
+    [pair(x,x),pair("B","B"),"B","B × B",null],
+    [pair(x,x),pair("A","B"),undefined,null,"noInstance"],
+    ["C","C",undefined,"C",null], ["C","D",undefined,null,"noInstance"],
+    ["C",null,undefined,"C",null], [x,null,undefined,null,null]
+  ]){
+    const given=[{label:"h",type:{tag:"forall",param:x,body}}];
+    const board=proofTree(["inst","h"],given),display=emptyDisplay();
+    const errors=KataPreview(new Map(board.nodes.map(n=>[n.id,n])),board.root,goal,given,display);
+    assert.deepEqual(errors.map(e=>[e.reason,e.node]),problem?[[problem,board.root]]:[]);
+    assert.equal(display.typeArguments.get(board.root),arg);
+    assert.equal(display.labels.has(board.root)?Kata.show(display.labels.get(board.root)):null,label);
+  }
+});
+
 test("independent type binders can share their printed name",()=>{
   const identity=puzzles[52].type,tree=["poly",["lambda","v","v"]];
   const g=proofTree(["pair",tree,tree],[]);

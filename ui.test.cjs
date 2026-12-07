@@ -438,6 +438,29 @@ test("placing a function in a branch body determines its argument type until und
   assert.equal(await type(),"?");
 });
 
+test("polymorphic swap keeps the outer type visible beside a mistaken projection",async t=>{
+  const page=await openGame(t);
+  await page.evaluate(()=>{
+    const id="polymorphic-swap",nodes=[
+      {id:"outer",scope:null,op:"poly",inputs:["inner"]},
+      {id:"inner",scope:null,op:"poly",inputs:["fn"]},
+      {id:"fn",scope:null,op:"lambda",label:"p",inputs:["pair"]},
+      {id:"pair",scope:"fn",op:"pair",inputs:["fst",null]},
+      {id:"fst",scope:"fn",op:"fst",inputs:["p"]},
+      {id:"p",scope:"fn",op:"variable",bind:"fn",inputs:[]}
+    ];
+    const board={version:3,serial:nodes.length,root:"outer",view:"fn",viewExplicit:true,nodes};
+    localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:id}));
+    localStorage.setItem("kata-orbit:4:lesson:"+id,JSON.stringify({board}));
+  });
+  await page.reload();
+  const label=async locator=>(await locator.innerText()).normalize("NFKC").replace(/\s/g,"");
+  assert.equal(await label(page.locator("#values [data-origin=local] .type")),"X×Y");
+  assert.equal(await label(page.locator("#field .pair .hole .slot-type")),"X");
+  assert.match(await label(page.locator("#status")),/X.*Y|Y.*X/);
+  assert.ok(await page.locator("#nextLesson").isHidden());
+});
+
 test("swap-sum keeps the right tag's hole typed after a bad projection in the left branch",async t=>{
   const page=await openGame(t);
   await page.evaluate(()=>{

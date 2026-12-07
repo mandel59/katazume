@@ -1,4 +1,5 @@
 import Katazume.Editor
+import Katazume.Instantiation
 
 namespace Katazume
 
@@ -16,6 +17,8 @@ inductive EditingTerm where
   | inl (value : EditingTerm)
   | inr (value : EditingTerm)
   | cases (scrutinee left right : EditingTerm)
+  | poly (body : EditingTerm)
+  | inst (value : EditingTerm)
 
 def Draft.toEditingTerm : Draft → EditingTerm
   | .var i => .var i
@@ -59,6 +62,7 @@ theorem ExpectedType.ofSum_fits_iff (l r : Option (Ty n)) (t : Ty n) :
 /-- A snapshot follows the slots of the draft. Each node carries its own type-binder depth. -/
 inductive DisplayTree where
   | node (actual : Option (Ty n)) (expected : ExpectedType n) (domain : Option (Ty n)) (issue : Option Issue) (inputs : List DisplayTree)
+      (typeArgument : Option (Ty n) := none)
 
 structure Observation (n : Nat) where
   actual : Option (Ty n)
@@ -68,12 +72,13 @@ structure Observation (n : Nat) where
 
 private def observed (expected actual : Option (Ty n)) (inputs : List DisplayTree := [])
     (issue : Option Issue := none) (domain : Option (Ty n) := none)
-    (compareResult := true) (use : Option (Ty n) := none) : Observation n :=
+    (compareResult := true) (use : Option (Ty n) := none)
+    (typeArgument : Option (Ty n) := none) : Observation n :=
   let mismatch := do
     let want ← expected
     let got ← actual
     if want = got then none else some (Issue.mismatch want got)
-  ⟨actual, .node actual (.ofOption expected) domain (issue <|> (if compareResult then mismatch else none)) inputs, use⟩
+  ⟨actual, .node actual (.ofOption expected) domain (issue <|> (if compareResult then mismatch else none)) inputs typeArgument, use⟩
 
 private def arrowDomain : Ty n → Option (Ty n)
   | .arr a _ => some a
@@ -92,8 +97,8 @@ private def sumIssue (t : Ty n) : Option Issue :=
 
 private def DisplayTree.withIssue (tree : DisplayTree) (extra : Issue) : DisplayTree :=
   match tree with
-  | .node actual expected domain issue inputs =>
-    .node actual expected domain (issue <|> some extra) inputs
+  | .node actual expected domain issue inputs arg =>
+    .node actual expected domain (issue <|> some extra) inputs arg
 
 -- Without a scrutinee, a branch can still have a declared function type.
 -- Its domain constrains the missing sum even when its result conflicts with the goal.
@@ -202,6 +207,25 @@ private def observeTracking (track : Option Nat) (ctx : List (Option (Ty n))) (d
     let issue := s.actual.bind fun t =>
       if payload.isNone then some (.atInput 0 (.expectedPackage t)) else none
     observed expected none [s.tree, k.tree] issue (use := s.use <|> k.use.bind Ty.unweaken?)
+  | .poly body =>
+    let goal := expected.bind fun t => match t with | .all b => some b | _ => none
+    let inner := observeTracking track (ctx.map (Option.map Ty.weaken)) body goal
+    let issue := expected.bind fun t => if goal.isNone then some (.expectedForall t) else none
+    observed expected (inner.actual.map Ty.all) [inner.tree] issue (compareResult := false)
+      (use := inner.use.bind Ty.unweaken?)
+  | .inst value =>
+    let v := observeTracking track ctx value none
+    match v.actual with
+    | none => observed expected none [v.tree] (use := v.use)
+    | some (.all b) =>
+      match expected with
+      | none => observed none b.unweaken? [v.tree] (use := v.use)
+      | some goal =>
+        match b.matchInstance goal with
+        | .fixed w => observed expected (some goal) [v.tree] (use := v.use) (typeArgument := w)
+        | .arbitrary => observed expected (some goal) [v.tree] (use := v.use)
+        | .mismatch => observed expected none [v.tree] (some (.noInstance (.all b) goal)) (use := v.use)
+    | some t => observed expected none [v.tree] (some (.expectedForall t)) (use := v.use)
   | .pack value =>
     let v := observeTracking track ctx value none
     let issue := expected.bind fun t => match t with | .ex _ => none | _ => some (.expectedPackage t)
@@ -244,6 +268,14 @@ theorem conflicting_call_domains_exclude_typing (ctx : Ctx n) (i j : Nat) (a b c
     simp [infer, appResult, f, g, conflict] at inferred
   · simp [infer, appResult, f, h] at inferred
 
+/-- Type abstraction checks the body at the next binder depth with the
+    universal's body as its goal, even when the term has holes or errors. -/
+theorem observe_poly_body (ctx : List (Option (Ty n))) (term : EditingTerm) (b : Ty (n+1)) :
+    ∃ actual, (observe ctx (.poly term) (some (.all b))).tree =
+      .node actual (.known (.all b)) none none
+        [(observe (ctx.map (Option.map Ty.weaken)) term (some b)).tree] := by
+  exact ⟨_, rfl⟩
+
 /-- A supplied arrow domain survives every edit to the body. -/
 theorem observe_lambda_known_domain (ctx : List (Option (Ty n))) (body : EditingTerm) (a b : Ty n) :
     ∃ actual issue children, (observe ctx (.lam body) (some (.arr a b))).tree =
@@ -259,7 +291,19 @@ theorem observe_pair_inputs (ctx : List (Option (Ty n))) (left right : EditingTe
   exact ⟨_, _, rfl⟩
 
 def DisplayTree.problem : DisplayTree → Option Issue
-  | .node _ _ _ issue _ => issue
+  | .node _ _ _ issue _ _ => issue
+
+/-- The editor reports an impossible specialization exactly when no type
+    argument gives the requested result. -/
+theorem observe_inst_noInstance_iff (ctx : List (Option (Ty n))) (value : EditingTerm)
+    (body : Ty (n+1)) (target : Ty n) (known : (observe ctx value none).actual = some (.all body)) :
+    (observe ctx (.inst value) (some target)).tree.problem = some (.noInstance (.all body) target) ↔
+      ¬ ∃ w, body.instantiate w = target := by
+  rw [← Ty.matchInstance_mismatch_iff]
+  unfold observe at known ⊢
+  rw [observeTracking]
+  simp only [known]
+  cases body.matchInstance target <;> simp [observed, DisplayTree.problem]
 
 /-- A tag reports a shape error exactly when no choice of its two summands
     could give it the requested type. This holds for every payload, including holes. -/

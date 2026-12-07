@@ -10,6 +10,7 @@ inductive Ty : Nat → Type where
   | prod (left right : Ty n) : Ty n
   | ex (body : Ty (n+1)) : Ty n
   | sum (left right : Ty n) : Ty n
+  | all (body : Ty (n+1)) : Ty n
   deriving DecidableEq, Repr
 
 abbrev Ctx (n : Nat) := List (Ty n)
@@ -26,6 +27,7 @@ def rename (ρ : Fin n → Fin m) : Ty n → Ty m
   | .prod a b => .prod (rename ρ a) (rename ρ b)
   | .sum a b => .sum (rename ρ a) (rename ρ b)
   | .ex b => .ex (rename (under ρ) b)
+  | .all b => .all (rename (under ρ) b)
 
 def weaken (a : Ty n) : Ty (n+1) := rename Fin.succ a
 
@@ -39,6 +41,7 @@ def subst (σ : Fin n → Ty m) : Ty n → Ty m
   | .prod a b => .prod (subst σ a) (subst σ b)
   | .sum a b => .sum (subst σ a) (subst σ b)
   | .ex b => .ex (subst (underSubst σ) b)
+  | .all b => .all (subst (underSubst σ) b)
 
 def instantiate (body : Ty (n+1)) (witness : Ty n) : Ty n :=
   body.subst (Fin.cases witness Ty.bound)
@@ -53,8 +56,8 @@ theorem subst_rename_cancel (t : Ty n) (ρ : Fin n → Fin m) (σ : Fin m → Ty
   | arr _ _ hl hr => simp [rename, subst, hl ρ σ h, hr ρ σ h]
   | prod _ _ hl hr => simp [rename, subst, hl ρ σ h, hr ρ σ h]
   | sum _ _ hl hr => simp [rename, subst, hl ρ σ h, hr ρ σ h]
-  | ex b ih =>
-    simp only [rename, subst, Ty.ex.injEq]
+  | ex b ih | all b ih =>
+    simp only [rename, subst, Ty.ex.injEq, Ty.all.injEq]
     apply ih (under ρ) (underSubst σ)
     intro j
     refine Fin.cases ?_ (fun i => ?_) j
@@ -86,6 +89,16 @@ theorem unweaken?_eq_some_iff (inner : Ty (n+1)) (outer : Ty n) :
     · simp [unweaken?, inside]
   · rintro rfl
     simp [unweaken?, instantiate_weaken]
+
+/-- Read a candidate from an occurrence. Under another binder the candidate
+    must itself come from outside that binder. Callers check the whole instance. -/
+def witnessCandidate (index : Fin m) : Ty m → Ty n → Option (Ty n)
+  | .bound i, t => if i = index then some t else none
+  | .arr a b, .arr c d | .prod a b, .prod c d | .sum a b, .sum c d =>
+    witnessCandidate index a c <|> witnessCandidate index b d
+  | .all body, .all target | .ex body, .ex target =>
+    (witnessCandidate index.succ body target).bind unweaken?
+  | _, _ => none
 
 end Ty
 end Katazume
