@@ -32,6 +32,7 @@ inductive Body where
   | absurd (value : Body)
   | call (fn : Term) (arg : Body)
   | appliedId (arg : Body)
+  | appliedIntro (body : Body) (arg : Term)
 
 -- Instantiate the quoted body at a direct lambda application. Conversion also
 -- reduces projections and transport exposed by substitution.
@@ -55,6 +56,7 @@ def Body.index : Body → Expr
   | .term t => t.index
   | .lam b => .abs b.index
   | .appliedId x => x.index
+  | .appliedIntro b x => subst b.index x.index
   | .pair l r => binary "predicate:pair" l.index r.index
   | .witness x e => binary "predicate:witness" x.index e.index
   | .openWitness s k => binary "predicate:openWitness" s.index k.index
@@ -169,9 +171,81 @@ theorem apply_iff : Synth r g ctx (.binary .apply f x) t ↔
   · rintro ⟨dom,family,b,hf,hx,eq,rfl⟩
     exact .binary hf hx (by simp [piTy,binary,binaryType,eq])
 
+-- Test the specialized leaves. An injection imposes no constraint on its
+-- missing summand; pairs constrain both components in the same binder context.
+private def checkResult (r : Bool) (g inner : List Expr) (x : Expr) : Body → Expr → Bool
+  | .term t, goal => (infer r g inner t).any fun f => same r goal (subst f x)
+  | .inl v, goal => match goal with
+    | .app (.app (.sym "sum") a) _ => checkResult r g inner x v a
+    | _ => false
+  | .inr v, goal => match goal with
+    | .app (.app (.sym "sum") _) b => checkResult r g inner x v b
+    | _ => false
+  | .pair l v, goal => match goal with
+    | .app (.app (.sym "prod") a) b => checkResult r g inner x l a && checkResult r g inner x v b
+    | _ => false
+  | _, _ => false
+
+inductive ResultFamily (r : Bool) (g inner : List Expr) : Body → Expr → Expr → Prop where
+  | term : Synth r g inner t f → ResultFamily r g inner (.term t) goal f
+  | inl : ResultFamily r g inner v a f →
+      ResultFamily r g inner (.inl v) (binary "sum" a b) (binary "sum" f other)
+  | inr : ResultFamily r g inner v b f →
+      ResultFamily r g inner (.inr v) (binary "sum" a b) (binary "sum" other f)
+  | pair : ResultFamily r g inner l a f → ResultFamily r g inner v b h →
+      ResultFamily r g inner (.pair l v) (binary "prod" a b) (binary "prod" f h)
+
+private theorem checkResult_iff : checkResult r g ctx x b goal = true ↔
+    ∃ f, ResultFamily r g ctx b goal f ∧ same r goal (subst f x) = true := by
+  constructor
+  · intro h
+    induction b generalizing goal with
+    | term t =>
+      cases ht : infer r g ctx t <;> simp [checkResult,ht] at h
+      exact ⟨_,.term (infer_iff.mp ht),h⟩
+    | inl v ih =>
+      simp only [checkResult] at h
+      split at h
+      next a b =>
+        obtain ⟨f,hf,eq⟩ := ih h
+        exact ⟨_,.inl (other := shift b 0 1) hf,by
+          rw [subst_binary,subst_shift_cancel]; exact same_sum_iff.mpr ⟨eq,by simp [same]⟩⟩
+      next => contradiction
+    | inr v ih =>
+      simp only [checkResult] at h
+      split at h
+      next a b =>
+        obtain ⟨f,hf,eq⟩ := ih h
+        exact ⟨_,.inr (other := shift a 0 1) hf,by
+          rw [subst_binary,subst_shift_cancel]; exact same_sum_iff.mpr ⟨by simp [same],eq⟩⟩
+      next => contradiction
+    | pair l v il iv =>
+      simp only [checkResult] at h
+      split at h
+      · simp only [Bool.and_eq_true] at h
+        obtain ⟨_,hl,el⟩ := il h.1
+        obtain ⟨_,hv,ev⟩ := iv h.2
+        exact ⟨_,.pair hl hv,by rw [subst_binary]; exact same_prod_iff.mpr ⟨el,ev⟩⟩
+      · contradiction
+    | _ => simp [checkResult] at h
+  · rintro ⟨f,h,eq⟩
+    induction h with
+    | term ht => simp [checkResult,infer_iff.mpr ht,eq]
+    | inl _ ih =>
+      rw [subst_binary,same_sum_iff] at eq
+      exact ih eq.1
+    | inr _ ih =>
+      rw [subst_binary,same_sum_iff] at eq
+      exact ih eq.2
+    | pair _ _ il iv =>
+      rw [subst_binary,same_prod_iff] at eq
+      exact Bool.and_eq_true_iff.mpr ⟨il eq.1,iv eq.2⟩
+
 def checkIn (r : Bool) (g ctx : List Expr) : Body → Expr → Bool
   | .term t, goal => (infer r g ctx t).any (same r goal)
   | .appliedId x, goal => checkIn r g ctx x goal
+  | .appliedIntro b x, goal =>
+    (infer r g ctx x).any fun dom => checkResult r g (dom :: ctx) x.index b goal
   | .lam b, goal => match goal with
     | .app (.app (.sym "pi") dom) (.abs family) => checkIn r g (dom :: ctx) b family
     | _ => false
@@ -207,6 +281,8 @@ def checkIn (r : Bool) (g ctx : List Expr) : Body → Expr → Bool
     | _ => false
 
 inductive Checks (r : Bool) (g : List Expr) : List Expr → Body → Expr → Prop where
+  | appliedIntro : Synth r g ctx x dom → ResultFamily r g (dom :: ctx) b goal family →
+      same r goal (subst family x.index) = true → Checks r g ctx (.appliedIntro b x) goal
   | appliedId : Checks r g ctx x goal → Checks r g ctx (.appliedId x) goal
   | term : Synth r g ctx x a → same r goal a = true → Checks r g ctx (.term x) goal
   | lam : Checks r g (dom :: ctx) b family → Checks r g ctx (.lam b) (piTy dom family)
@@ -226,11 +302,28 @@ inductive Checks (r : Bool) (g : List Expr) : List Expr → Body → Expr → Pr
   | call : Synth r g ctx f (piTy dom family) → Checks r g ctx x dom →
       same r goal (subst family x.index) = true → Checks r g ctx (.call f x) goal
 
+theorem ResultFamily.checks (h : ResultFamily r g ctx b goal f) : Checks r g ctx b f := by
+  induction h with
+  | term ht => exact .term ht (by simp [same])
+  | inl _ ih => exact .inl ih
+  | inr _ ih => exact .inr ih
+  | pair _ _ il ir => exact .pair il ir
+
+theorem appliedIntro_sound (h : Checks r g ctx (.appliedIntro b x) goal) :
+    ∃ dom family, Synth r g ctx x dom ∧ Checks r g (dom :: ctx) b family ∧
+      same r goal (subst family x.index) = true := by
+  cases h with
+  | appliedIntro hx hf eq => exact ⟨_,_,hx,hf.checks,eq⟩
+
 theorem checkIn_iff : checkIn r g ctx b goal = true ↔ Checks r g ctx b goal := by
   constructor
   · intro h
     induction b generalizing ctx goal with
     | appliedId x ih => exact .appliedId (ih h)
+    | appliedIntro b x _ =>
+      cases hx : infer r g ctx x <;> simp [checkIn,hx] at h
+      obtain ⟨_,hf,eq⟩ := checkResult_iff.mp h
+      exact .appliedIntro (infer_iff.mp hx) hf eq
     | term x =>
       cases eq : infer r g ctx x <;> simp [checkIn,eq] at h
       exact .term (infer_iff.mp eq) h
@@ -281,7 +374,9 @@ theorem checkIn_iff : checkIn r g ctx b goal = true ↔ Checks r g ctx b goal :=
       · exact .openWitness (infer_iff.mp (by assumption)) (ih h)
       · contradiction
   · intro h
-    induction h <;> simp_all [checkIn,piTy,binary,← infer_iff]
+    induction h with
+    | appliedIntro hx hf eq => simp [checkIn,infer_iff.mpr hx,checkResult_iff.mpr ⟨_,hf,eq⟩]
+    | _ => simp_all [checkIn,piTy,binary,← infer_iff]
 
 def check (r : Bool) (g : List Expr) (goal : Expr) (b : Body) := checkIn r g [] b goal
 

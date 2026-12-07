@@ -71,6 +71,17 @@ private def normal (reduce : Bool) : Expr → Expr
 
 def same (reduce : Bool) (a b : Expr) := decide (normal reduce a = normal reduce b)
 
+theorem subst_binary (op : String) (a b x : Expr) :
+    subst (binary op a b) x = binary op (subst a x) (subst b x) := rfl
+
+theorem same_sum_iff : same r (binary "sum" a b) (binary "sum" c d) = true ↔
+    same r a c = true ∧ same r b d = true := by
+  simp [same,binary,normal,indexApp]
+
+theorem same_prod_iff : same r (binary "prod" a b) (binary "prod" c d) = true ↔
+    same r a c = true ∧ same r b d = true := by
+  simp [same,binary,normal,indexApp]
+
 -- The occurrence number is one-based, with zero selecting every occurrence.
 private def replaceAt (reduce : Bool) (from_ to_ : Expr) (pick : Nat) (t : Expr)
     (count : Nat := 0) : Expr × Nat :=

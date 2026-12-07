@@ -200,11 +200,12 @@
 
   const depUnary = new Map([["succ",0], ["fst",1], ["snd",2], ["refl",3]]);
   const depBinary = new Map([["apply",0], ["pair",1], ["add",2]]);
-  // Each child is either checked against a goal (true) or synthesizes its type.
+  // The result mode traverses introductions, then synthesizes each payload in the binder scope.
+  const depIntroductions = new Set(["pair", "inl", "inr"]);
   const depBodies = new Map([
-    ["pair",[2,[true,true]]], ["witness",[3,[false,true]]], ["openWitness",[4,[false,true]]],
-    ["induction",[5,[true,true]]], ["cases",[6,[false,true,true]]], ["inl",[7,[true]]],
-    ["inr",[8,[true]]], ["absurd",[9,[true]]], ["apply",[10,[false,true]]]
+    ["pair",[2,["check","check"]]], ["witness",[3,["infer","check"]]], ["openWitness",[4,["infer","check"]]],
+    ["induction",[5,["check","check"]]], ["cases",[6,["infer","check","check"]]], ["inl",[7,["check"]]],
+    ["inr",[8,["check"]]], ["absurd",[9,["check"]]], ["apply",[10,["infer","check"]]]
   ]);
   const incomplete = Symbol("incomplete board");
 
@@ -212,14 +213,15 @@
     if (!goal) throw outside;
     const expr = curriculumTypes(assumptions, tick, false);
     const path = new Set();
-    function encode(id, locals, checking) {
+    function encode(id, locals, mode) {
+      const checking = mode === "check";
       tick();
       if (id == null) throw incomplete;
       const n = nodes.get(id);
       if (!n || path.has(id) || !Array.isArray(n.inputs)) throw invalid;
       path.add(id);
       const arity = count => { if (n.inputs.length !== count) throw invalid; };
-      const child = (i, check = false, scope = locals) => encode(n.inputs[i], scope, check);
+      const child = (i, childMode = "infer", scope = locals) => encode(n.inputs[i], scope, childMode);
       let result;
       const fnId = n.op === "apply" ? n.inputs[0] : null;
       const fn = fnId != null ? nodes.get(fnId) : null;
@@ -227,22 +229,25 @@
         arity(2);
         if (path.has(fnId) || !Array.isArray(fn.inputs) || fn.inputs.length !== 1) throw invalid;
         path.add(fnId);
-        const body = encode(fn.inputs[0], [fnId, ...locals], false);
-        path.delete(fnId);
         const value = nodes.get(fn.inputs[0]);
+        const intro = checking && depIntroductions.has(value?.op);
+        const body = encode(fn.inputs[0], [fnId, ...locals], intro ? "result" : "infer");
+        path.delete(fnId);
         if (checking && value.op === "variable" && value.bind === fnId) {
-          result = [11, child(1, true)];
+          result = [11, child(1, "check")];
+        } else if (intro) {
+          result = [12, body, child(1)];
         } else {
           const term = [6, body, child(1)];
-          result = checking ? [0, term] : term;
+          result = mode === "infer" ? term : [0, term];
         }
       } else if (checking && n.op === "lambda") {
         arity(1);
-        result = [1, child(0, true, [id, ...locals])];
-      } else if (checking && depBodies.has(n.op)) {
+        result = [1, child(0, "check", [id, ...locals])];
+      } else if ((checking && depBodies.has(n.op)) || (mode === "result" && depIntroductions.has(n.op))) {
         const [tag, modes] = depBodies.get(n.op);
         arity(modes.length);
-        result = [tag, ...modes.map((mode,i) => child(i,mode))];
+        result = [tag, ...modes.map((childMode,i) => child(i, mode === "result" ? "result" : childMode))];
       } else {
         let term;
         if (n.op === "given" || n.op === "variable") {
@@ -263,13 +268,13 @@
           arity(2);
           term = [4, child(0), child(1), depBinary.get(n.op)];
         } else throw outside;
-        result = checking ? [0, term] : term;
+        result = mode === "infer" ? term : [0, term];
       }
       path.delete(id);
       return result;
     }
     const ctx = assumptions.reduceRight((tail,a) => [1, expr(a.type, []), tail], 0);
-    return host.KataLean.checkDependent(Number(reduceAddition), ctx, expr(goal, []), encode(root, [], true))
+    return host.KataLean.checkDependent(Number(reduceAddition), ctx, expr(goal, []), encode(root, [], "check"))
       ? "accepted" : "rejected";
   }
 

@@ -754,7 +754,8 @@ test("a hole, an unsupported rule and an inconclusive reference are distinct fro
   assert.equal(check(["lambda","x","x"],"A"),"rejected");
   assert.equal(check(["lambda","x",null],goal),"incomplete");
   assert.equal(check(["apply",["lambda","x","x"],["zero"]],goal),"rejected");
-  assert.equal(check(["apply",["lambda","x",["inl","x"]],["zero"]],goal),"unsupported");
+  assert.equal(check(["apply",["lambda","x",["inl","x"]],["zero"]],goal),"rejected");
+  assert.equal(check(["apply",["lambda","x",["lambda","z","x"]],["zero"]],goal),"unsupported");
   const malformed=new Map([["bad",{op:"lambda",inputs:[null,null]}]]);
   assert.equal(KataReference(malformed,"bad",goal,[]),"invalid");
   const id=["lambda","y","y"];
@@ -959,9 +960,56 @@ test("immediate lambdas check their abstract body, then substitute the actual de
   t.diagnostic("Independent direct-lambda verdicts: "+JSON.stringify(counts));
 });
 
+test("sum and pair results of immediate dependent lambdas retain the abstract payload type",t=>{
+  const {assumptions}=Kata.puzzlesById.get("apply-predicate");
+  const obj=name=>({tag:"object",id:"given/"+name,name});
+  const pred=x=>({tag:"indexed",name:"P",args:[x]});
+  const sum=(a,b)=>({tag:"sum",a,b}), prod=(a,b)=>({tag:"prod",a,b});
+  const app=(f,x)=>["apply",f,x], lam=(x,b)=>["lambda",x,b];
+  const pa=pred(obj("a")),pb=pred(obj("b"));
+  const given=[...assumptions,{label:"pa",type:pa}];
+  const counts={accepted:0,rejected:0};
+  function compare(term,goal,ok,ctx=given){
+    const graph=proofTree(term,ctx),nodes=new Map(graph.nodes.map(n=>[n.id,n]));
+    const ref=KataReference(nodes,graph.root,goal,ctx),js=inspect(graph,goal,null,ctx);
+    const message=JSON.stringify({term,goal,ref,jsError:js.error});
+    assert.equal(ref,ok ? "accepted" : "rejected",message);
+    assert.equal(js.ok,ok,message);
+    if(ok) assert.equal(KataVerify(nodes,graph.root,goal,ctx,js,true).status,"accepted",message);
+    counts[ref]++;
+  }
+  for(const tag of ["inl","inr"]) for(const arg of ["a","b"]) for(const target of ["a","b"]){
+    const payload=pred(obj(target)),goal=tag==="inl" ? sum(payload,pb) : sum(pa,payload);
+    compare(app(lam("z",[tag,app("h","z")]),arg),goal,arg===target);
+    compare(app(lam("z",[tag,"pa"]),arg),goal,target==="a");
+  }
+  const body=["pair",["inl",app("h","z")],["inr",["inl","pa"]]];
+  for(const first of ["a","b"]) for(const last of ["a","b"])
+    compare(app(lam("z",body),"b"),prod(sum(pred(obj(first)),pa),sum(pb,sum(pred(obj(last)),pb))),
+      first==="b" && last==="a");
+  const x={tag:"bound",id:"param",name:"x"};
+  const nested={tag:"pi",param:x,domain:"D",body:sum(pred(x),pred(x))};
+  compare(lam("x",app(lam("z",["inl",app("h","z")]),"x")),nested,true);
+  compare(lam("x",app(lam("z",["inr","pa"]),"x")),nested,false);
+  const k={label:"k",type:{tag:"pi",param:x,domain:"D",body:{tag:"arr",a:pred(x),b:"D"}}};
+  compare(app(lam("z",["inl",app(app("k","z"),"pa")]),"a"),sum("D",pb),false,[...given,k]);
+  compare(app(lam("z",["inr","pa"]),app("h",["zero"])),sum(pb,pa),false);
+  const idx=(name,...args)=>({tag:"indexed",name,args});
+  const consume={label:"consume",type:{tag:"pi",param:x,domain:sum(pa,pb),body:idx("Q",x)}};
+  const tagged=app(lam("z",["inl",app("h","z")]),"a");
+  for(const tag of ["inl","inr"])
+    compare(app("consume",tagged),idx("Q",idx(tag,idx("apply",obj("h"),obj("a")))),tag==="inl",[...given,consume]);
+  t.diagnostic("Independent tagged-result verdicts: "+JSON.stringify(counts));
+});
+
 test("dependent boards distinguish holes, bad references and unsupported arguments",()=>{
   const {type,assumptions}=Kata.puzzlesById.get("apply-predicate");
   function ref(board){return KataReference(new Map(board.nodes.map(n=>[n.id,n])),board.root,type,assumptions);}
+  const tagged=proofTree(["apply",["lambda","z",["inl",null]],"a"],assumptions);
+  assert.equal(ref(tagged),"incomplete");
+  const tag=tagged.nodes.find(n=>n.op==="inl");
+  tag.inputs[0]=tag.id;
+  assert.equal(ref(tagged),"invalid");
   const redex=proofTree(["apply",["lambda","z","z"],null],assumptions);
   assert.equal(ref(redex),"incomplete");
   const fn=redex.nodes.find(n=>n.op==="lambda");
@@ -974,7 +1022,8 @@ test("dependent boards distinguish holes, bad references and unsupported argumen
   board.nodes[0].inputs[1]=board.root;
   assert.equal(ref(board),"invalid");
   assert.equal(ref(proofTree(["apply",["lambda","x","x"],"a"],assumptions)),"rejected");
-  assert.equal(ref(proofTree(["apply",["lambda","x",["inl","x"]],"a"],assumptions)),"unsupported");
+  assert.equal(ref(proofTree(["apply",["lambda","x",["inl","x"]],"a"],assumptions)),"rejected");
+  assert.equal(ref(proofTree(["apply",["lambda","x",["lambda","z","x"]],"a"],assumptions)),"unsupported");
 });
 
 test("the curriculum checker independently applies the lesson's addition setting",()=>{
