@@ -438,6 +438,33 @@ test("placing a function in a branch body determines its argument type until und
   assert.equal(await type(),"?");
 });
 
+test("choosing and undoing an argument updates the instance on the workbench",async t=>{
+  const page=await openGame(t);
+  await page.evaluate(()=>{
+    const id="specialize-result",nodes=[
+      {id:"call",op:"apply",scope:null,inputs:["inst",null]},
+      {id:"inst",op:"inst",scope:null,inputs:["run"]},
+      {id:"run",op:"given",given:"run",scope:null,inputs:[]}
+    ];
+    const board={version:3,serial:nodes.length,root:null,view:null,viewExplicit:true,nodes};
+    localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:id}));
+    localStorage.setItem("kata-orbit:4:lesson:"+id,JSON.stringify({board}));
+  });
+  await page.reload();
+  const call=page.locator("#parts .apply"), result=call.locator(":scope > .shape-head > .type");
+  const instance=call.locator(".inst .type-argument");
+  const text=async locator=>(await locator.innerText()).normalize("NFKC").replace(/\s/g,"");
+  assert.equal(await text(result),"?");
+  await page.locator("#givens button").nth(1).click();
+  await call.locator(".hole").click();
+  assert.equal(await text(result),"B");
+  assert.equal(await text(instance),"具体化する型B");
+  assert.ok(await page.locator("#nextLesson").isHidden());
+  await page.locator("#undo").click();
+  assert.equal(await text(instance),"具体化する型?");
+  assert.equal(await text(result),"?");
+});
+
 test("polymorphic swap keeps the outer type visible beside a mistaken projection",async t=>{
   const page=await openGame(t);
   await page.evaluate(()=>{

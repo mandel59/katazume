@@ -44,6 +44,7 @@ inductive Issue where
   | branchResults (left right : Ty n)
   | expectedForall (found : Ty n)
   | noInstance (universal target : Ty n)
+  | noFunctionInstance (universal : Ty n)
   deriving Repr
 
 structure View (n : Nat) where

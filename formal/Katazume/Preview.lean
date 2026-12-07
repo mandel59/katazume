@@ -118,6 +118,57 @@ private def branchConflict (goal left right : Option (Ty n)) : Option Issue := d
     let cr ← right.bind arrowResult
     if cl = cr then none else some (.atInput 2 (.branchResults cl cr))
 
+private def observeInstance (v : Observation n) (expected : Option (Ty n)) : Observation n :=
+  match v.actual with
+  | none => observed expected none [v.tree] (use := v.use)
+  | some (.all b) =>
+    match expected with
+    | none => observed none b.unweaken? [v.tree] (use := v.use)
+    | some goal =>
+      match b.matchInstance goal with
+      | .fixed w => observed expected (some goal) [v.tree] (use := v.use) (typeArgument := w)
+      | .arbitrary => observed expected (some goal) [v.tree] (use := v.use)
+      | .mismatch => observed expected none [v.tree] (some (.noInstance (.all b) goal)) (use := v.use)
+  | some t => observed expected none [v.tree] (some (.expectedForall t)) (use := v.use)
+
+private def fixedWitness : Ty.InstanceResult n → Option (Ty n)
+  | .fixed w => some w
+  | _ => none
+
+-- The result goal can determine the input goal before visiting the argument.
+-- If it does not, the argument can still determine the witness and the result.
+private def observeInstanceCall (v : Observation n) (goal : Option (Ty n))
+    (checkArg : Option (Ty n) → Option (Ty n) → Option (Ty n) → Observation n) : Observation n :=
+  match v.actual with
+  | some (.all (.arr d c)) =>
+    let fromResult := goal.map c.matchInstance
+    let resultWitness := fromResult.bind fixedWitness
+    let want := resultWitness.map d.instantiate <|> d.unweaken?
+    -- A function argument can have a known binder or body goal even while
+    -- its whole type still mentions the open type variable.
+    let x := checkArg want ((arrowDomain d).bind Ty.unweaken?) ((arrowResult d).bind Ty.unweaken?)
+    let fromInput := x.actual.map d.matchInstance
+    let witness := resultWitness <|> fromInput.bind fixedWitness
+    let fnType := witness.map (Ty.arr d c).instantiate <|> (Ty.arr d c).unweaken?
+    let result := fnType.bind arrowResult <|> c.unweaken?
+    let fnGoal := (Ty.arr <$> (want <|> x.actual) <*> goal) <|> fnType
+    let fn := observed fnGoal fnType [v.tree]
+      (compareResult := false) (typeArgument := witness)
+    let issue := match fromInput, want, x.actual with
+      | some .mismatch, none, some t => some (.atInput 1 (.noInstance (.all d) t))
+      | _, _, _ => match fromResult, result, goal with
+        | some .mismatch, none, some t => some (.noInstance (.all c) t)
+        | _, _, _ => none
+    observed goal result [fn.tree, x.tree] issue (use := v.use <|> x.use)
+  | _ =>
+    -- For ∀X. X the argument and result together specify an arrow witness.
+    let x := checkArg none none none
+    let issue := v.actual.bind fun t => match t with
+      | .all b => if b.admitsArrow then none else some (.atInput 0 (.noFunctionInstance t))
+      | _ => none
+    let fn := observeInstance v (if issue.isSome then none else Ty.arr <$> x.actual <*> goal)
+    observed goal (fn.actual.bind arrowResult) [fn.tree, x.tree] issue (use := v.use <|> x.use)
+
 private def EditingTerm.isHole : EditingTerm → Bool
   | .hole _ => true
   | _ => false
@@ -161,6 +212,9 @@ private def observeTracking (track : Option Nat) (ctx : List (Option (Ty n))) (d
     let x := observeTracking track ctx arg none
     let f := observed (Ty.arr <$> x.actual <*> expected) none
     observed expected none [f.tree, x.tree] (use := x.use)
+  | .app (.inst value) arg =>
+    let v := observeTracking track ctx value none
+    observeInstanceCall v expected (fun want binder result => observeTracking track ctx arg want binder result)
   | .app fn arg =>
     let f := observeTracking track ctx fn none
     let x := observeTracking track ctx arg (f.actual.bind arrowDomain)
@@ -213,19 +267,7 @@ private def observeTracking (track : Option Nat) (ctx : List (Option (Ty n))) (d
     let issue := expected.bind fun t => if goal.isNone then some (.expectedForall t) else none
     observed expected (inner.actual.map Ty.all) [inner.tree] issue (compareResult := false)
       (use := inner.use.bind Ty.unweaken?)
-  | .inst value =>
-    let v := observeTracking track ctx value none
-    match v.actual with
-    | none => observed expected none [v.tree] (use := v.use)
-    | some (.all b) =>
-      match expected with
-      | none => observed none b.unweaken? [v.tree] (use := v.use)
-      | some goal =>
-        match b.matchInstance goal with
-        | .fixed w => observed expected (some goal) [v.tree] (use := v.use) (typeArgument := w)
-        | .arbitrary => observed expected (some goal) [v.tree] (use := v.use)
-        | .mismatch => observed expected none [v.tree] (some (.noInstance (.all b) goal)) (use := v.use)
-    | some t => observed expected none [v.tree] (some (.expectedForall t)) (use := v.use)
+  | .inst value => observeInstance (observeTracking track ctx value none) expected
   | .pack value =>
     let v := observeTracking track ctx value none
     let issue := expected.bind fun t => match t with | .ex _ => none | _ => some (.expectedPackage t)
@@ -234,6 +276,18 @@ private def observeTracking (track : Option Nat) (ctx : List (Option (Ty n))) (d
 def observe (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Option (Ty n))
     (binderHint resultHint : Option (Ty n) := none) : Observation n :=
   observeTracking none ctx draft expected binderHint resultHint
+
+/-- A declared argument fixes the displayed result on the workbench without
+    an outer result goal or an annotation supplied by the editor. -/
+theorem observe_inst_call_from_input (ctx : List (Option (Ty n))) (value : EditingTerm)
+    (i : Nat) (d c : Ty (n+1)) (input w : Ty n)
+    (poly : (observe ctx value none).actual = some (.all (.arr d c)))
+    (arg : ctx[i]? = some (some input)) (fixed : d.matchInstance input = .fixed w) :
+    (observe ctx (.app (.inst value) (.var i)) none).actual = some (c.instantiate w) := by
+  unfold observe at poly ⊢
+  rw [observeTracking]
+  simp [observeInstanceCall, poly, observeTracking, observed, arg, fixedWitness, fixed,
+    arrowResult, Ty.instantiate, Ty.subst]
 
 /-- Without a supplied domain, the use in g x fixes the type of λx. g x. -/
 theorem observe_lambda_call (ctx : List (Option (Ty n))) (i : Nat) (a b : Ty n)
@@ -302,7 +356,7 @@ theorem observe_inst_noInstance_iff (ctx : List (Option (Ty n))) (value : Editin
   rw [← Ty.matchInstance_mismatch_iff]
   unfold observe at known ⊢
   rw [observeTracking]
-  simp only [known]
+  simp only [observeInstance, known]
   cases body.matchInstance target <;> simp [observed, DisplayTree.problem]
 
 /-- A tag reports a shape error exactly when no choice of its two summands

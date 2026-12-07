@@ -93,4 +93,39 @@ theorem matchInstance_fixed_iff (b : Ty (n+1)) (t w : Ty n) :
   · rintro ⟨used, rfl⟩
     simp [matchInstance_instantiate, used]
 
+def admitsArrow : Ty (n+1) → Bool
+  | .arr .. => true
+  | .bound i => i == 0
+  | _ => false
+
+theorem admitsArrow_iff (body : Ty (n+1)) : body.admitsArrow = true ↔
+    ∃ w a b, body.instantiate w = .arr a b := by
+  cases body with
+  | arr d c =>
+    exact ⟨fun _ => ⟨.atom "", _, _, rfl⟩, fun _ => rfl⟩
+  | bound j =>
+    refine Fin.cases ?_ (fun i => ?_) j
+    · exact ⟨fun _ => ⟨.arr (.atom "") (.atom ""), _, _, rfl⟩, fun _ => rfl⟩
+    · simp [admitsArrow, instantiate, subst, Fin.succ_ne_zero]
+  | atom | prod | sum | ex | all => simp [admitsArrow, instantiate, subst]
+
+/-- A failure at the input rules out every result of this arrow family. -/
+theorem callInput_mismatch_iff (d c : Ty (n+1)) (input : Ty n) :
+    d.matchInstance input = .mismatch ↔
+      ¬ ∃ w out, (Ty.arr d c).instantiate w = .arr input out := by
+  rw [matchInstance_mismatch_iff]
+  simp [instantiate, subst]
+
+/-- Once the input fixes a witness, every compatible arrow has the same result. -/
+theorem callInput_forces_result (d c : Ty (n+1)) (input w : Ty n)
+    (fixed : d.matchInstance input = .fixed w) (other out : Ty n)
+    (valid : (Ty.arr d c).instantiate other = .arr input out) :
+    other = w ∧ out = c.instantiate w := by
+  have sides : d.instantiate other = input ∧ c.instantiate other = out := Ty.arr.inj valid
+  have same := (matchInstance_fixed_iff d input other).2
+    ⟨((matchInstance_fixed_iff d input w).1 fixed).1, sides.1⟩
+  rw [fixed] at same
+  cases same
+  exact ⟨rfl, sides.2.symm⟩
+
 end Katazume.Ty

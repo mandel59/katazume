@@ -964,6 +964,69 @@ test("Lean keeps both binders of a polymorphic swap distinct through a wrong pro
   assert.deepEqual(errors.map(e=>[e.reason,e.edge]),[["mismatch",{dest:pair.id,i:0}]]);
 });
 
+test("the argument of an instantiated function determines the witness on the workbench",()=>{
+  const {assumptions}=Kata.puzzlesById.get("specialize-result");
+  for(const [argument,goal,witness,result] of [
+    ["f",null,"B","B"], [["lambda","a","a"],null,"A","A"],
+    [null,"B","B","B"], [null,null,undefined,undefined], ["f","C","C","C"]
+  ]){
+    const board=proofTree(["apply",["inst","run"],argument],assumptions);
+    const nodes=new Map(board.nodes.map(n=>[n.id,n])), display=emptyDisplay();
+    const errors=KataPreview(nodes,board.root,goal,assumptions,display);
+    const inst=nodes.get(board.root).inputs[0];
+    assert.equal(display.typeArguments.get(inst),witness);
+    assert.equal(display.labels.get(board.root),result);
+    if(witness){
+      const domain={tag:"arr",a:"A",b:witness};
+      assert.deepEqual(display.labels.get(inst),{tag:"arr",a:domain,b:witness});
+      if(goal) assert.deepEqual(display.ports.get(board.root)[1],domain);
+    }
+    if(Array.isArray(argument)) assert.equal(display.params.get(nodes.get(board.root).inputs[1]),"A");
+    assert.deepEqual(errors.map(e=>[e.reason,e.edge]),goal==="C"?[["mismatch",{dest:board.root,i:1}]]:[]);
+  }
+});
+
+test("a partial call reports an impossible input while independent instantiations keep their witnesses",()=>{
+  const x={tag:"bound",id:42,name:"X"}, pair=(a,b)=>({tag:"prod",a,b});
+  const given=[{label:"h",type:{tag:"forall",param:x,body:{tag:"arr",a:pair(x,x),b:x}}},
+    ...["A","B"].map(label=>({label,type:label}))];
+  function preview(term){
+    const board=proofTree(term,given), display=emptyDisplay();
+    const errors=KataPreview(new Map(board.nodes.map(n=>[n.id,n])),board.root,null,given,display);
+    return {board,display,errors};
+  }
+  const call=(l,r)=>["apply",["inst","h"],["pair",l,r]];
+  const bad=preview(call("A","B"));
+  assert.deepEqual(bad.errors.map(e=>[e.reason,e.edge]),[["noInstance",{dest:bad.board.root,i:1}]]);
+  assert.equal(bad.display.typeArguments.size,0);
+  const valid=preview(["pair",call("A","A"),call("B","B")]);
+  assert.deepEqual(valid.errors,[]);
+  assert.deepEqual([...valid.display.typeArguments.values()],["A","B"]);
+  assert.deepEqual(valid.display.labels.get(valid.board.root),pair("A","B"));
+});
+
+test("a bare quantified variable can specialize to the whole arrow when both ends are known",()=>{
+  const x={tag:"bound",id:1,name:"X"}, given=[{label:"h",type:{tag:"forall",param:x,body:x}},{label:"a",type:"A"}];
+  const board=proofTree(["apply",["inst","h"],"a"],given);
+  for(const goal of ["B",null]){
+    const display=emptyDisplay(), nodes=new Map(board.nodes.map(n=>[n.id,n]));
+    assert.deepEqual(KataPreview(nodes,board.root,goal,given,display),[]);
+    assert.deepEqual(display.typeArguments.get(nodes.get(board.root).inputs[0]),goal?{tag:"arr",a:"A",b:goal}:undefined);
+    assert.equal(display.labels.get(board.root),goal??undefined);
+  }
+});
+
+test("a polymorphic pair cannot become a function even on an empty workbench",()=>{
+  const x={tag:"bound",id:1,name:"X"};
+  const given=[{label:"p",type:{tag:"forall",param:x,body:{tag:"prod",a:x,b:x}}}];
+  const board=proofTree(["apply",["inst","p"],null],given),display=emptyDisplay();
+  const nodes=new Map(board.nodes.map(n=>[n.id,n]));
+  const errors=KataPreview(nodes,board.root,null,given,display);
+  assert.deepEqual(errors.map(e=>[e.reason,e.node,e.edge]),
+    [["noFunctionInstance",nodes.get(board.root).inputs[0],{dest:board.root,i:0}]]);
+  assert.equal(display.typeArguments.size,0);
+});
+
 test("Lean specializes under another binder without capturing it",()=>{
   const x={tag:"bound",name:"X",id:1},y={tag:"bound",name:"X",id:2},z={tag:"bound",name:"Z",id:3};
   const all=(param,body)=>({tag:"forall",param,body}), pair=(a,b)=>({tag:"prod",a,b});

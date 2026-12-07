@@ -10,7 +10,7 @@
   const editingSyntax = new Map([...syntax, ["inl", [9, 1]], ["inr", [10, 1]], ["cases", [11, 3]],
     ["poly", [12, 1]], ["inst", [13, 1]]]);
   const issueNames = ["unbound", "needType", "expectedFunction", "expectedPair", "expectedPackage",
-    "atInput", "inUnpackHandler", "mismatch", "expectedSum", "branchResults", "expectedForall", "noInstance"];
+    "atInput", "inUnpackHandler", "mismatch", "expectedSum", "branchResults", "expectedForall", "noInstance", "noFunctionInstance"];
   const outside = Symbol("outside the Lean fragment");
   const invalid = Symbol("invalid board");
   const limit = Symbol("traversal limit");
@@ -286,13 +286,19 @@
         if (kind === 3) message = "ここには対の型が必要です。型 " + show(issue[2]) + " は対ではありません。";
         if (kind === 2) message = "ここには関数の型が必要です。";
         if (kind === 4) message = "ここには存在型が必要です。";
-        if (kind === 11) message = "型 " + show(issue[2]) + " は、どの型を選んでも " + show(issue[3]) + " にはなりません。";
+        if (kind === 11) {
+          if (n.op === "apply") message = at !== edge ?
+            "どの型引数を選んでも、この関数は " + show(issue[3]) + " を受け取れません。" :
+            "どの型引数を選んでも、この適用の結果は " + show(issue[3]) + " になりません。";
+          else message = "型 " + show(issue[2]) + " は、どの型を選んでも " + show(issue[3]) + " にはなりません。";
+        }
+        if (kind === 12) message = "型 " + show(issue[2]) + " は、どの型を選んでも関数になりません。";
         if (kind === 10) message = "ここには全称型が必要です。見つかった型は " + show(issue[2]) + " です。";
         if (kind === 9) message = "場合分けの左の枝は " + show(issue[2]) + "、右の枝は " +
           show(issue[3]) + " を返します。両方の枝で同じ型を返してください。";
         if (kind === 8) message = "ここには直和の型が必要です。見つかった型は " + show(issue[2]) + " です。";
         if (kind === 7) message = "型 " + show(issue[3]) + " と " + show(issue[2]) + " が一致しません。";
-        if (message) diagnostics.push({node, edge:kind === 10 || kind === 11 ? null : at, message, reason:issueNames[kind]});
+        if (message) diagnostics.push({node, edge:(kind === 10 || kind === 11) && problem[1] === issue ? null : at, message, reason:issueNames[kind]});
       }
       // A curriculum operator can contain simple subterms. Its input types
       // come from the curriculum editor; Lean resumes at each such boundary.
