@@ -793,13 +793,13 @@ test("only an outer type can constrain a lambda argument from inside an opened p
   }
 });
 
-test("a partial sum keeps a domain supplied by editor unification",()=>{
+test("shared constraints infer both sum domains through nested lambda applications",()=>{
   const {assumptions,type}=Kata.puzzlesById.get("merge-branches");
   const body=["apply",["lambda","y",["apply","g","y"]],"v"];
   const graph=proofTree(["cases",null,"f",["lambda","v",body]],assumptions);
   const display=emptyDisplay();
   KataPreview(new Map(graph.nodes.map(n=>[n.id,n])),graph.root,type,assumptions,display);
-  assert.equal(Kata.show(display.ports.get(graph.root)[0]),"A ⊕ ?");
+  assert.equal(Kata.show(display.ports.get(graph.root)[0]),"A ⊕ B");
   assert.equal(Kata.show(inspect(graph,type,null,assumptions).ports.get(graph.root)[0]),"A ⊕ B");
 });
 
@@ -984,6 +984,44 @@ test("the argument of an instantiated function determines the witness on the wor
     if(Array.isArray(argument)) assert.equal(display.params.get(nodes.get(board.root).inputs[1]),"A");
     assert.deepEqual(errors.map(e=>[e.reason,e.edge]),goal==="C"?[["mismatch",{dest:board.root,i:1}]]:[]);
   }
+});
+
+test("one application jointly determines the type arguments of two independent instances",()=>{
+  const x={tag:"bound",id:1,name:"X"}, y={tag:"bound",id:2,name:"Y"};
+  const all=(param,body)=>({tag:"forall",param,body}), pair=(a,b)=>({tag:"prod",a,b}), arr=(a,b)=>({tag:"arr",a,b});
+  for(const [left,right,witnesses,result] of [
+    [pair(x,"A"),pair("B",y),["B","A"],"B"],
+    [pair("A",x),pair(y,"C"),["C","A"],"C"],
+    [x,y,[undefined,undefined],undefined],
+    [pair(x,x),pair(y,arr(y,"A")),[undefined,undefined],undefined],
+  ]){
+    const given=[{label:"f",type:all(x,arr(left,x))},{label:"p",type:all(y,right)}];
+    const board=proofTree(["apply",["inst","f"],["inst","p"]],given);
+    const nodes=new Map(board.nodes.map(n=>[n.id,n])), display=emptyDisplay();
+    KataPreview(nodes,board.root,null,given,display);
+    const [fn,arg]=nodes.get(board.root).inputs;
+    assert.deepEqual([display.typeArguments.get(fn),display.typeArguments.get(arg)],witnesses);
+    assert.equal(display.labels.get(board.root),result);
+    if(result) assert.deepEqual(display.labels.get(fn).a,display.labels.get(arg));
+  }
+});
+
+test("both projections constrain the same unknown binder on the workbench",()=>{
+  const arr=(a,b)=>({tag:"arr",a,b}), pair=(a,b)=>({tag:"prod",a,b});
+  const given=[{label:"f",type:arr("A","R")},{label:"g",type:arr("B","S")}];
+  const term=["lambda","p",["pair",["apply","f",["fst","p"]],["apply","g",["snd","p"]]]];
+  const board=proofTree(term,given), nodes=new Map(board.nodes.map(n=>[n.id,n]));
+  const preview=()=>{
+    const display=emptyDisplay();
+    assert.deepEqual(KataPreview(nodes,board.root,null,given,display),[]);
+    return display;
+  };
+  const typed=preview();
+  assert.deepEqual(typed.params.get(board.root),pair("A","B"));
+  assert.deepEqual(typed.labels.get(board.root),arr(pair("A","B"),pair("R","S")));
+  const pairNode=nodes.get(nodes.get(board.root).inputs[0]);
+  pairNode.inputs[1]=null;
+  assert.equal(preview().params.get(board.root),undefined);
 });
 
 test("a partial call reports an impossible input while independent instantiations keep their witnesses",()=>{
