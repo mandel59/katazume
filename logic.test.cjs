@@ -739,15 +739,68 @@ test("a missing case input retains exactly the available branch domains in Lean"
   }
 });
 
-test("a partial sum observation preserves the domain inferred from a lambda body",()=>{
+test("Lean infers a branch domain from a call in its body and updates the missing sum input",()=>{
   const {assumptions,type}=Kata.puzzlesById.get("merge-branches");
   const graph=proofTree(["cases",null,"f",["lambda","v",["apply","g","v"]]],assumptions);
   const display=emptyDisplay();
   KataPreview(new Map(graph.nodes.map(n=>[n.id,n])),graph.root,type,assumptions,display);
-  assert.equal(Kata.show(display.ports.get(graph.root)[0]),"A ⊕ ?");
+  assert.equal(Kata.show(display.ports.get(graph.root)[0]),"A ⊕ B");
+  const fn=graph.nodes.find(n=>n.op==="lambda");
+  assert.equal(display.params.get(fn.id),"B");
+  assert.equal(Kata.show(display.labels.get(fn.id)),"B → C");
   const proof=inspect(graph,type,null,assumptions);
   assert.equal(Kata.show(proof.ports.get(graph.root)[0]),"A ⊕ B");
   assert.equal(proof.ok,false);
+});
+
+test("an existing binder hint wins and conflicting uses identify the offending argument",()=>{
+  const given=["A","B"].map((a,i)=>({label:i?"g":"f",type:{tag:"arr",a,b:"C"}}));
+  const graph=proofTree(["lambda","x",["pair",["apply","f","x"],["apply","g","x"]]],given);
+  const nodes=new Map(graph.nodes.map(n=>[n.id,n])), calls=graph.nodes.filter(n=>n.op==="apply");
+  for(const [goal,expected,bad] of [
+    [null,"A",calls[1]],
+    [{tag:"arr",a:"B",b:{tag:"prod",a:"C",b:"C"}},"B",calls[0]]
+  ]){
+    const display=emptyDisplay(), errors=KataPreview(nodes,graph.root,goal,given,display);
+    assert.equal(display.params.get(graph.root),expected);
+    assert.deepEqual(errors.map(e=>[e.reason,e.node,e.edge]),[["mismatch",bad.inputs[1],{dest:bad.id,i:1}]]);
+    for(const n of graph.nodes.filter(n=>n.op==="variable")) assert.equal(display.labels.get(n.id),expected);
+  }
+});
+
+test("binder inference distinguishes shadows from captures under a nested lambda",()=>{
+  const given=[{label:"g",type:{tag:"arr",a:"B",b:"C"}}];
+  for(const [inner,outerType,innerType] of [["x",undefined,"B"],["y","B",undefined]]){
+    const graph=proofTree(["lambda","x",["lambda",inner,["apply","g","x"]]],given);
+    const display=emptyDisplay();
+    assert.deepEqual(KataPreview(new Map(graph.nodes.map(n=>[n.id,n])),graph.root,null,given,display),[]);
+    const [outerFn,innerFn]=graph.nodes.filter(n=>n.op==="lambda");
+    assert.equal(display.params.get(outerFn.id),outerType);
+    assert.equal(display.params.get(innerFn.id),innerType);
+  }
+});
+
+test("only an outer type can constrain a lambda argument from inside an opened package",()=>{
+  const param={tag:"bound",name:"X",id:1};
+  for(const [domain,outside] of [[param,undefined],["A","A"]]){
+    const given=[{label:"s",type:{tag:"exists",param,body:{tag:"arr",a:domain,b:"C"}}}];
+    const graph=proofTree(["lambda","x",["unpack","s",["lambda","p",["apply","p","x"]]]],given);
+    const display=emptyDisplay();
+    KataPreview(new Map(graph.nodes.map(n=>[n.id,n])),graph.root,null,given,display);
+    assert.equal(display.params.get(graph.root),outside);
+    const call=graph.nodes.find(n=>n.op==="apply");
+    assert.equal(Kata.show(display.ports.get(call.id)[1]),outside??"X");
+  }
+});
+
+test("a partial sum keeps a domain supplied by editor unification",()=>{
+  const {assumptions,type}=Kata.puzzlesById.get("merge-branches");
+  const body=["apply",["lambda","y",["apply","g","y"]],"v"];
+  const graph=proofTree(["cases",null,"f",["lambda","v",body]],assumptions);
+  const display=emptyDisplay();
+  KataPreview(new Map(graph.nodes.map(n=>[n.id,n])),graph.root,type,assumptions,display);
+  assert.equal(Kata.show(display.ports.get(graph.root)[0]),"A ⊕ ?");
+  assert.equal(Kata.show(inspect(graph,type,null,assumptions).ports.get(graph.root)[0]),"A ⊕ B");
 });
 
 test("Lean propagates nested sum goals through both tags and scopes branch arguments separately",()=>{

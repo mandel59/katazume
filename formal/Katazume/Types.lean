@@ -71,5 +71,21 @@ theorem instantiate_weaken (t w : Ty n) : t.weaken.instantiate w = t := by
   intro i
   rfl
 
+/-- Recover a type from the outer scope only if weakening reconstructs the input. -/
+def unweaken? (inner : Ty (n+1)) : Option (Ty n) :=
+  let candidate := inner.instantiate (.atom "")
+  if candidate.weaken = inner then some candidate else none
+
+theorem unweaken?_eq_some_iff (inner : Ty (n+1)) (outer : Ty n) :
+    inner.unweaken? = some outer ↔ outer.weaken = inner := by
+  constructor
+  · by_cases inside : (inner.instantiate (.atom "")).weaken = inner
+    · simp only [unweaken?, inside, ↓reduceIte, Option.some.injEq]
+      rintro rfl
+      exact inside
+    · simp [unweaken?, inside]
+  · rintro rfl
+    simp [unweaken?, instantiate_weaken]
+
 end Ty
 end Katazume

@@ -63,15 +63,17 @@ inductive DisplayTree where
 structure Observation (n : Nat) where
   actual : Option (Ty n)
   tree : DisplayTree
+  /-- First expected type at an occurrence of the tracked term variable. -/
+  use : Option (Ty n) := none
 
 private def observed (expected actual : Option (Ty n)) (inputs : List DisplayTree := [])
     (issue : Option Issue := none) (domain : Option (Ty n) := none)
-    (compareResult := true) : Observation n :=
+    (compareResult := true) (use : Option (Ty n) := none) : Observation n :=
   let mismatch := do
     let want ← expected
     let got ← actual
     if want = got then none else some (Issue.mismatch want got)
-  ⟨actual, .node actual (.ofOption expected) domain (issue <|> (if compareResult then mismatch else none)) inputs⟩
+  ⟨actual, .node actual (.ofOption expected) domain (issue <|> (if compareResult then mismatch else none)) inputs, use⟩
 
 private def arrowDomain : Ty n → Option (Ty n)
   | .arr a _ => some a
@@ -117,88 +119,136 @@ private def EditingTerm.isHole : EditingTerm → Bool
 
 -- Unknown bindings keep their place so outer variables still resolve correctly.
 -- A missing premise leaves an observation unknown. Siblings are always visited.
-def observe (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Option (Ty n))
+private def observeTracking (track : Option Nat) (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Option (Ty n))
     (binderHint resultHint : Option (Ty n) := none) : Observation n :=
   match draft with
   | .hole _ => observed expected none
-  | .var i => observed expected (ctx[i]?.join)
+  | .var i => observed expected (ctx[i]?.join) (use := if track = some i then expected else none)
   | .pair l r =>
-    let left := observe ctx l (expected.bind leftType)
-    let right := observe ctx r (expected.bind rightType)
+    let left := observeTracking track ctx l (expected.bind leftType)
+    let right := observeTracking track ctx r (expected.bind rightType)
     let actual := Ty.prod <$> left.actual <*> right.actual
     let issue := expected.bind fun t => if (leftType t).isNone then some (.expectedPair t) else none
-    observed expected actual [left.tree, right.tree] issue (compareResult := false)
+    observed expected actual [left.tree, right.tree] issue (compareResult := false) (use := left.use <|> right.use)
   | .lam body =>
-    let domain := expected.bind arrowDomain <|> binderHint
     let bodyGoal := expected.bind arrowResult <|> resultHint
-    let result := observe (domain :: ctx) body bodyGoal
+    let domain := expected.bind arrowDomain <|> binderHint <|> (do
+      -- A search tracks one binder. Nested lambdas start their own searches
+      -- only on the display pass, so searches never recursively spawn searches.
+      if track.isSome then none
+      else (observeTracking (some 0) (none :: ctx) body bodyGoal).use)
+    let result := observeTracking (track.map Nat.succ) (domain :: ctx) body bodyGoal
     let actual := Ty.arr <$> domain <*> result.actual
     let issue := expected.bind fun t => if (arrowDomain t).isNone then some (.expectedFunction t) else none
-    observed expected actual [result.tree] issue domain (compareResult := false)
+    observed expected actual [result.tree] issue domain (compareResult := false) (use := result.use)
   | .fst p | .snd p =>
-    let arg := observe ctx p none
+    let arg := observeTracking track ctx p none
     let actual := arg.actual.bind (match draft with | .fst _ => leftType | _ => rightType)
     let issue := arg.actual.bind fun t =>
       if (leftType t).isNone then some (.atInput 0 (.expectedPair t)) else none
-    observed expected actual [arg.tree] issue
+    observed expected actual [arg.tree] issue (use := arg.use)
   | .app (.lam body) arg =>
-    let x := observe ctx arg none
+    let x := observeTracking track ctx arg none
     let fnGoal := Ty.arr <$> x.actual <*> expected
-    let fn := observe ctx (.lam body) fnGoal x.actual expected
-    observed expected (fn.actual.bind arrowResult) [fn.tree, x.tree] (compareResult := false)
+    let fn := observeTracking track ctx (.lam body) fnGoal x.actual expected
+    observed expected (fn.actual.bind arrowResult) [fn.tree, x.tree] (compareResult := false) (use := fn.use <|> x.use)
   | .app (.hole _) arg =>
-    let x := observe ctx arg none
+    let x := observeTracking track ctx arg none
     let f := observed (Ty.arr <$> x.actual <*> expected) none
-    observed expected none [f.tree, x.tree]
+    observed expected none [f.tree, x.tree] (use := x.use)
   | .app fn arg =>
-    let f := observe ctx fn none
-    let x := observe ctx arg (f.actual.bind arrowDomain)
+    let f := observeTracking track ctx fn none
+    let x := observeTracking track ctx arg (f.actual.bind arrowDomain)
     let issue := f.actual.bind fun t =>
       if (arrowDomain t).isNone then some (.atInput 0 (.expectedFunction t)) else none
-    observed expected (f.actual.bind arrowResult) [f.tree, x.tree] issue
+    observed expected (f.actual.bind arrowResult) [f.tree, x.tree] issue (use := f.use <|> x.use)
   | .inl value | .inr value =>
     let sides := expected.bind sumParts
     let payloadGoal := sides.map (match draft with | .inl _ => Prod.fst | _ => Prod.snd)
-    let v := observe ctx value payloadGoal
+    let v := observeTracking track ctx value payloadGoal
     let actual := do
       let (a, b) ← sides
       let payload ← v.actual
       return match draft with | .inl _ => Ty.sum payload b | _ => Ty.sum a payload
-    observed expected actual [v.tree] (expected.bind sumIssue) (compareResult := false)
+    observed expected actual [v.tree] (expected.bind sumIssue) (compareResult := false) (use := v.use)
   | .cases scrutinee left right =>
-    let s := observe ctx scrutinee none
+    let s := observeTracking track ctx scrutinee none
     let sides := s.actual.bind sumParts
     let a := sides.map Prod.fst
     let b := sides.map Prod.snd
-    let l := observe ctx left (Ty.arr <$> a <*> expected) a expected
-    let r := observe ctx right (Ty.arr <$> b <*> expected) b expected
+    let l := observeTracking track ctx left (Ty.arr <$> a <*> expected) a expected
+    let r := observeTracking track ctx right (Ty.arr <$> b <*> expected) b expected
     let actual := do
       let (da, db) ← sides
       let .arr la lr ← l.actual | none
       let .arr ra rr ← r.actual | none
       if da = la && db = ra && lr = rr then some lr else none
+    let use := s.use <|> l.use <|> r.use
     if s.actual.isNone && scrutinee.isHole then
       let conflict := branchConflict expected l.actual r.actual
       let target := ExpectedType.ofSum (l.actual.bind arrowDomain) (r.actual.bind arrowDomain)
       let hole := DisplayTree.node none target none none []
       observed expected none [hole, branchForHole l expected, branchForHole r expected] conflict
-        (compareResult := false)
+        (compareResult := false) (use := use)
     else
       let issue := (s.actual.bind sumIssue).map (.atInput 0)
-      observed expected actual [s.tree, l.tree, r.tree] issue (compareResult := false)
+      observed expected actual [s.tree, l.tree, r.tree] issue (compareResult := false) (use := use)
   | .unpack pkg handler =>
-    let s := observe ctx pkg none
+    let s := observeTracking track ctx pkg none
     let payload := s.actual.bind fun t => match t with | .ex p => some p | _ => none
     let inner := ctx.map (Option.map Ty.weaken)
     let want := Ty.arr <$> payload <*> (expected.map Ty.weaken)
-    let k := observe inner handler want payload (expected.map Ty.weaken)
+    let k := observeTracking track inner handler want payload (expected.map Ty.weaken)
     let issue := s.actual.bind fun t =>
       if payload.isNone then some (.atInput 0 (.expectedPackage t)) else none
-    observed expected none [s.tree, k.tree] issue
+    observed expected none [s.tree, k.tree] issue (use := s.use <|> k.use.bind Ty.unweaken?)
   | .pack value =>
-    let v := observe ctx value none
+    let v := observeTracking track ctx value none
     let issue := expected.bind fun t => match t with | .ex _ => none | _ => some (.expectedPackage t)
-    observed expected none [v.tree] issue
+    observed expected none [v.tree] issue (use := v.use)
+
+def observe (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Option (Ty n))
+    (binderHint resultHint : Option (Ty n) := none) : Observation n :=
+  observeTracking none ctx draft expected binderHint resultHint
+
+/-- Without a supplied domain, the use in g x fixes the type of λx. g x. -/
+theorem observe_lambda_call (ctx : List (Option (Ty n))) (i : Nat) (a b : Ty n)
+    (goal : Option (Ty n)) (known : ctx[i]? = some (some (.arr a b))) :
+    (observe ctx (.lam (.app (.var (i+1)) (.var 0))) none none goal).actual =
+      some (.arr a b) := by
+  simp [observe, observeTracking, observed, known, arrowDomain, arrowResult] <;> rfl
+
+/-- For this draft, the inferred domain is the unique annotation admitted
+    by the core's declarative typing rules. -/
+theorem lambda_call_hasType_iff (ctx : Ctx n) (i : Nat) (a b domain result : Ty n)
+    (known : ctx[i]? = some (.arr a b)) :
+    HasType ctx (.lam domain (.app (.var (i+1)) (.var 0))) result ↔
+      domain = a ∧ result = .arr a b := by
+  rw [← infer_iff]
+  by_cases h : domain = a
+  · subst domain
+    simp [infer, known, appResult, eq_comm]
+  · simp [infer, known, appResult, h]
+
+/-- No annotation for x can make ⟨f x, g x⟩ well typed if the declared
+    domains of f and g differ. Their result types may be unrelated. -/
+theorem conflicting_call_domains_exclude_typing (ctx : Ctx n) (i j : Nat) (a b c d : Ty n)
+    (f : ctx[i]? = some (.arr a c)) (g : ctx[j]? = some (.arr b d)) (conflict : a ≠ b)
+    (param result : Ty n) :
+    ¬ HasType ctx (.lam param (.pair (.app (.var (i+1)) (.var 0))
+      (.app (.var (j+1)) (.var 0)))) result := by
+  intro typed
+  have inferred := infer_complete typed
+  by_cases h : param = a
+  · subst param
+    simp [infer, appResult, f, g, conflict] at inferred
+  · simp [infer, appResult, f, h] at inferred
+
+/-- A supplied arrow domain survives every edit to the body. -/
+theorem observe_lambda_known_domain (ctx : List (Option (Ty n))) (body : EditingTerm) (a b : Ty n) :
+    ∃ actual issue children, (observe ctx (.lam body) (some (.arr a b))).tree =
+      .node actual (.known (.arr a b)) (some a) issue children := by
+  exact ⟨_, _, _, rfl⟩
 
 /-- A failed or unknown left input cannot affect the observations of the right input. -/
 theorem observe_pair_inputs (ctx : List (Option (Ty n))) (left right : EditingTerm) (a b : Ty n) :
@@ -217,7 +267,7 @@ theorem observe_injection_expectedSum_iff (ctx : List (Option (Ty n))) (v : Edit
     (goal : Ty n) (left : Bool) :
     (observe ctx (if left then .inl v else .inr v) (some goal)).tree.problem =
       some (.expectedSum goal) ↔ ¬ ∃ a b, goal = .sum a b := by
-  cases left <;> cases goal <;> simp [observe, observed, DisplayTree.problem, sumIssue, sumParts]
+  cases left <;> cases goal <;> simp [observe, observeTracking, observed, DisplayTree.problem, sumIssue, sumParts]
 
 /-- For a known sum and goal, each branch sees its own function type regardless of
     the holes or errors in the other branch. -/
@@ -227,7 +277,8 @@ theorem observe_cases_inputs (ctx : List (Option (Ty n))) (s l r : EditingTerm)
       .node actual (.known c) none none [(observe ctx s none).tree,
         (observe ctx l (some (.arr a c)) (some a) (some c)).tree,
         (observe ctx r (some (.arr b c)) (some b) (some c)).tree] := by
-  rw [observe]
+  unfold observe at known ⊢
+  rw [observeTracking]
   simp only [known, Option.isNone_some, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
     Option.bind_some, sumParts, Option.map_some]
   exact ⟨_, rfl⟩
@@ -271,7 +322,8 @@ theorem observe_unpack_binder (ctx : List (Option (Ty n))) (pkg body : EditingTe
     ∃ actual issue contents, (observe ctx (.unpack pkg (.lam body)) (some goal)).tree =
       .node none (.known goal) none none [(observe ctx pkg none).tree,
         .node actual (.known (.arr p goal.weaken)) (some p) issue contents] := by
-  rw [observe]
+  unfold observe at known ⊢
+  rw [observeTracking]
   simp only [known, Option.bind_some, Option.map_some, Option.isNone_some, Bool.false_eq_true, ↓reduceIte]
   exact ⟨_, _, _, rfl⟩
 

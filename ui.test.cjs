@@ -412,6 +412,32 @@ test("merge-branches shows the inferred sum until the missing input is filled",a
   await page.getByText("証明が完成しました。",{exact:true}).waitFor();
 });
 
+test("placing a function in a branch body determines its argument type until undo",async t=>{
+  const page=await openGame(t);
+  await page.evaluate(()=>{
+    const id="merge-branches",nodes=[
+      {id:"case",scope:null,op:"cases",inputs:[null,"f","fn"]},
+      {id:"f",scope:null,op:"given",given:"f",inputs:[]},
+      {id:"fn",scope:null,op:"lambda",label:"x",inputs:["call"]},
+      {id:"call",scope:"fn",op:"apply",inputs:[null,"x"]},
+      {id:"x",scope:"fn",op:"variable",bind:"fn",inputs:[]}
+    ];
+    const board={version:3,serial:nodes.length,root:"case",view:"fn",viewExplicit:true,nodes};
+    localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:id}));
+    localStorage.setItem("kata-orbit:4:lesson:"+id,JSON.stringify({board}));
+  });
+  await page.reload();
+  const argument=page.locator("#values [data-origin=local] .type");
+  const type=async()=>(await argument.innerText()).normalize("NFKC");
+  assert.equal(await type(),"?");
+  await page.locator("#givens button").nth(2).click();
+  await page.locator("#field .apply .hole").click();
+  assert.equal(await type(),"B");
+  assert.ok(await page.locator("#nextLesson").isHidden());
+  await page.locator("#undo").click();
+  assert.equal(await type(),"?");
+});
+
 test("swap-sum keeps the right tag's hole typed after a bad projection in the left branch",async t=>{
   const page=await openGame(t);
   await page.evaluate(()=>{
