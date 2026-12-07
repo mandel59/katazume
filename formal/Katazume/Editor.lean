@@ -12,6 +12,9 @@ inductive Draft where
   | pack (value : Draft)
   | unpack (pkg handler : Draft)
   | hole (id : Nat)
+  | inl (value : Draft)
+  | inr (value : Draft)
+  | cases (scrutinee left right : Draft)
   deriving DecidableEq, Repr
 
 def erase : Term n → Draft
@@ -23,6 +26,10 @@ def erase : Term n → Draft
   | .snd p => .snd (erase p)
   | .pack _ _ v => .pack (erase v)
   | .unpack _ s k => .unpack (erase s) (erase k)
+
+  | .inl _ x => .inl (erase x)
+  | .inr _ x => .inr (erase x)
+  | .cases s l r => .cases (erase s) (erase l) (erase r)
 
 structure Goal where
   depth : Nat
@@ -97,6 +104,23 @@ def elaborate (Γ : Ctx n) (d : Draft) (expected : Option (Ty n)) : Except Issue
       let v ← (elaborate Γ p none).mapError (.atInput 0)
       let .prod _ B := v.type | throw (.atInput 0 (.expectedPair v.type))
       pure ⟨B, v.term.map .snd, v.goals⟩
+    | .inl x => do
+      let some T := expected | throw .needType
+      let .sum A B := T | throw (.expectedSum T)
+      let v ← (elaborate Γ x (some A)).mapError (.atInput 0)
+      pure ⟨T, v.term.map (.inl B), v.goals⟩
+    | .inr x => do
+      let some T := expected | throw .needType
+      let .sum A B := T | throw (.expectedSum T)
+      let v ← (elaborate Γ x (some B)).mapError (.atInput 0)
+      pure ⟨T, v.term.map (.inr A), v.goals⟩
+    | .cases s l r => do
+      let some C := expected | throw .needType
+      let v ← (elaborate Γ s none).mapError (.atInput 0)
+      let .sum A B := v.type | throw (.atInput 0 (.expectedSum v.type))
+      let left ← (elaborate Γ l (some (.arr A C))).mapError (.atInput 1)
+      let right ← (elaborate Γ r (some (.arr B C))).mapError (.atInput 2)
+      pure ⟨C, (do return .cases (← v.term) (← left.term) (← right.term)), v.goals ++ left.goals ++ right.goals⟩
     | .pack value => do
       let some T := expected | throw .needType
       let .ex P := T | throw (.expectedPackage T)

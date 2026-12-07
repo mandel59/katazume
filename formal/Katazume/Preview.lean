@@ -30,6 +30,9 @@ def Draft.toEditingTerm : Draft → EditingTerm
   | .pack v => .pack v.toEditingTerm
   | .unpack s k => .unpack s.toEditingTerm k.toEditingTerm
   | .hole i => .hole i
+  | .inl x => .inl x.toEditingTerm
+  | .inr x => .inr x.toEditingTerm
+  | .cases s l r => .cases s.toEditingTerm l.toEditingTerm r.toEditingTerm
 
 /-- Display-only expectations can describe an incomplete sum without adding
     unknowns to the types used by the checker. -/

@@ -18,7 +18,7 @@ private def readRigid : Draft → Option (Term n)
 private theorem read_erase (t : Term n) :
     readRigid (erase t) = (none : Option (Term n)) ∨ readRigid (erase t) = some t := by
   induction t with
-  | var | lam | pack | unpack => simp [erase,readRigid]
+  | var | lam | pack | unpack | inl | inr | cases => simp [erase,readRigid]
   | app l r hl hr | pair l r hl hr =>
     rcases hl with h | h <;> rcases hr with k | k <;>
       simp only [erase,readRigid,h,k] <;> first | exact Or.inl rfl | exact Or.inr rfl
@@ -27,7 +27,7 @@ private theorem read_erase (t : Term n) :
 private theorem erase_read (d : Draft) : ∀ {s : Term n}, readRigid d = some s → erase s = d := by
   induction d with
   | var => intro s h; cases h; rfl
-  | lam | pack | unpack | hole => simp [readRigid]
+  | lam | pack | unpack | hole | inl | inr | cases => simp [readRigid]
   | app l r hl hr | pair l r hl hr =>
     intro s h
     cases a : readRigid (n:=n) l <;> cases b : readRigid (n:=n) r <;>
@@ -68,6 +68,36 @@ private theorem pair_iff : Admits Γ (.pair l r) T ↔
     | pair hl hr => exact ⟨_,_,rfl,⟨_,e.1,hl⟩,⟨_,e.2,hr⟩⟩
   · rintro ⟨_,_,rfl,⟨x,el,hl⟩,⟨y,er,hr⟩⟩
     exact ⟨.pair x y,by simp [erase,el,er],HasType.pair hl hr⟩
+
+private theorem inl_iff : Admits Γ (.inl x) T ↔
+    ∃ A B, T = .sum A B ∧ Admits Γ x A := by
+  constructor
+  · rintro ⟨t,e,h⟩
+    cases t <;> simp [erase] at e
+    cases h with
+    | inl hv => exact ⟨_,_,rfl,_,e,hv⟩
+  · rintro ⟨a,b,rfl,t,e,h⟩
+    exact ⟨.inl b t,congrArg Draft.inl e,HasType.inl h⟩
+
+private theorem inr_iff : Admits Γ (.inr x) T ↔
+    ∃ A B, T = .sum A B ∧ Admits Γ x B := by
+  constructor
+  · rintro ⟨t,e,h⟩
+    cases t <;> simp [erase] at e
+    cases h with
+    | inr hv => exact ⟨_,_,rfl,_,e,hv⟩
+  · rintro ⟨a,b,rfl,t,e,h⟩
+    exact ⟨.inr a t,congrArg Draft.inr e,HasType.inr h⟩
+
+private theorem cases_iff (h : readRigid s = some subject) : Admits Γ (.cases s l r) C ↔
+    ∃ A B, infer Γ subject = some (.sum A B) ∧ Admits Γ l (.arr A C) ∧ Admits Γ r (.arr B C) := by
+  constructor
+  · rintro ⟨t,e,ht⟩
+    cases t <;> simp [erase] at e
+    cases ht with
+    | cases hs hl hr => exact ⟨_,_,(rigid_iff h).1 ⟨_,e.1,hs⟩,⟨_,e.2.1,hl⟩,⟨_,e.2.2,hr⟩⟩
+  · rintro ⟨_,_,hs,⟨a,el,hl⟩,⟨b,er,hr⟩⟩
+    exact ⟨.cases subject a b,by simp [erase,erase_read _ h,el,er],HasType.cases (infer_sound hs) hl hr⟩
 
 private theorem app_iff (h : readRigid f = some fn) : Admits Γ (.app f x) B ↔
     ∃ A, infer Γ fn = some (.arr A B) ∧ Admits Γ x A := by
@@ -124,6 +154,13 @@ private def tryConstraints (Γ : Ctx n) (d : Draft) (T : Ty n) : Option (Decidab
     return .isTrue ⟨t, ok.1, infer_sound ok.2⟩
   else none
 
+/-- Either impossible premise refutes the conjunction, even if the other is undecided. -/
+private def both {P Q : Prop} : Option (Decidable P) → Option (Decidable Q) → Option (Decidable (P ∧ Q))
+  | some (.isFalse h), _ => some (.isFalse fun ok => h ok.1)
+  | _, some (.isFalse h) => some (.isFalse fun ok => h ok.2)
+  | some (.isTrue p), some (.isTrue q) => some (.isTrue ⟨p,q⟩)
+  | _, _ => none
+
 /-- The negative answer also needs evidence: no choice of erased annotations
     can type this board. Unsupported terms give none instead. -/
 private def classify (Γ : Ctx n) : (d : Draft) → (T : Ty n) → Option (Decidable (Admits Γ d T))
@@ -133,11 +170,31 @@ private def classify (Γ : Ctx n) : (d : Draft) → (T : Ty n) → Option (Decid
   | .lam _, .atom _ | .lam _, .bound _ | .lam _, .prod .. | .lam _, .all _ | .lam _, .ex _ | .lam _, .sum .. =>
     some (.isFalse (by rw [lam_iff]; simp))
   | .pair l r, .prod a b => do
-    let vl ← classify Γ l a
-    let vr ← classify Γ r b
+    let decision ← both (classify Γ l a) (classify Γ r b)
     return decidable_of_iff (Admits Γ l a ∧ Admits Γ r b) (by rw [pair_iff]; grind)
   | .pair .., .atom _ | .pair .., .bound _ | .pair .., .arr .. | .pair .., .all _ | .pair .., .ex _ | .pair .., .sum .. =>
     some (.isFalse (by rw [pair_iff]; simp))
+  | .inl x, .sum a b => do
+    let v ← classify Γ x a
+    return decidable_of_iff (Admits Γ x a) (by rw [inl_iff]; simp)
+  | .inl _, .atom _ | .inl _, .bound _ | .inl _, .prod .. | .inl _, .arr .. | .inl _, .all _ | .inl _, .ex _ =>
+    some (.isFalse (by rw [inl_iff]; simp))
+  | .inr x, .sum a b => do
+    let v ← classify Γ x b
+    return decidable_of_iff (Admits Γ x b) (by rw [inr_iff]; grind)
+  | .inr _, .atom _ | .inr _, .bound _ | .inr _, .prod .. | .inr _, .arr .. | .inr _, .all _ | .inr _, .ex _ =>
+    some (.isFalse (by rw [inr_iff]; simp))
+  | .cases s l r, target =>
+    match hs : readRigid (n:=n) s with
+    | none => tryConstraints Γ (.cases s l r) target
+    | some subject =>
+      match ht : infer Γ subject with
+      | some (.sum a b) => do
+        let decision ← both (classify Γ l (.arr a target)) (classify Γ r (.arr b target))
+        return decidable_of_iff (Admits Γ l (.arr a target) ∧ Admits Γ r (.arr b target))
+          (by rw [cases_iff hs]; grind)
+      | none | some (.atom _) | some (.bound _) | some (.prod ..) | some (.arr ..) | some (.all _) | some (.ex _) =>
+        some (.isFalse (by rw [cases_iff hs]; simp [ht]))
   | .app f x, target =>
     match hfn : readRigid (n:=n) f with
     | none => tryConstraints Γ (.app f x) target

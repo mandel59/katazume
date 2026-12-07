@@ -647,6 +647,41 @@ test("independent Lean verdicts agree with JavaScript on small scoped boards",t=
   t.diagnostic("Independent Lean verdicts: "+JSON.stringify(counts));
 });
 
+test("Lean and JavaScript agree on tags, branch domains and branch results",t=>{
+  const arr=(a,b)=>({tag:"arr",a,b}), sum=(a,b)=>({tag:"sum",a,b});
+  const choice=sum("A","B");
+  const given=[{label:"a",type:"A"},{label:"b",type:"B"},{label:"s",type:choice},
+    {label:"f",type:arr("A","C")},{label:"g",type:arr("B","C")},{label:"h",type:arr("B","D")}];
+  const counts={accepted:0,rejected:0};
+  function compare(term,goal,expected){
+    const board=proofTree(term,given),nodes=new Map(board.nodes.map(n=>[n.id,n]));
+    const message=JSON.stringify({term,goal});
+    const ref=KataReference(nodes,board.root,goal,given);
+    assert.equal(ref,expected ? "accepted" : "rejected",message);
+    assert.equal(inspect(board,goal,null,given).ok,expected,message);
+    counts[ref]++;
+  }
+  for(const tag of ["inl","inr"]) for(const atom of ["a","b"])
+    for(const goal of [choice,sum("B","A"),sum("A","A"),"A"]){
+      const side=tag==="inl" ? goal.a : goal.b;
+      compare([tag,atom],goal,side===atom.toUpperCase());
+    }
+  const id=["lambda","x","x"];
+  for(const left of ["f","g","a",id]) for(const right of ["f","g","h","b",id])
+    for(const goal of ["A","B","C","D"]){
+      const leftResult=left==="f" ? "C" : left===id ? "A" : undefined;
+      const rightResult=right==="g" ? "C" : right==="h" ? "D" : right===id ? "B" : undefined;
+      compare(["cases","s",left,right],goal,leftResult===goal && rightResult===goal);
+    }
+  compare(["cases","a","f","g"],"C",false);
+  compare(["cases",["inl","a"],"f","g"],"C",true);
+  // The reference cannot decide the self-application in isolation. The other cannot be a function.
+  const unknown=["apply",["lambda","x",["apply","x","x"]],id];
+  compare(["cases","s",unknown,"b"],"C",false);
+  compare(["cases","s","a",unknown],"C",false);
+  t.diagnostic("Independent sum verdicts: "+JSON.stringify(counts));
+});
+
 test("a hole, an unsupported rule and an inconclusive reference are distinct from rejection",()=>{
   const goal={tag:"arr",a:"A",b:"A"};
   const check=(term,want)=>{
@@ -723,6 +758,21 @@ test("the Lean checker validates proposed annotations for an ambiguous applicati
   const proof=inspect(graph,goal,null,[]);
   assert.equal(KataVerify(new Map(graph.nodes.map(n=>[n.id,n])),graph.root,goal,[],proof,true).status,"accepted");
   assert.equal(proof.ok,true);
+});
+
+test("the candidate checker reconstructs the erased sum annotations at the board boundary",()=>{
+  const sum={tag:"sum",a:"A",b:"B"},given=[{label:"a",type:"A"},{label:"b",type:"B"},
+    {label:"f",type:{tag:"arr",a:"A",b:"C"}},{label:"g",type:{tag:"arr",a:"B",b:"C"}}];
+  for(const [tag,x] of [["inl","a"],["inr","b"]]){
+    // The subject's missing summand is determined by the two functions.
+    const board=proofTree(["cases",[tag,x],"f","g"],given);
+    const nodes=new Map(board.nodes.map(n=>[n.id,n])),proof=inspect(board,"C",null,given);
+    assert.equal(proof.ok,true);
+    assert.equal(KataVerify(nodes,board.root,"C",given,proof,true).status,"accepted");
+    const subject=nodes.get(board.root).inputs[0];
+    proof.labels.set(subject,{...sum,a:"B",b:"A"});
+    assert.equal(KataVerify(nodes,board.root,"C",given,proof,true).status,"rejected");
+  }
 });
 
 test("the curriculum checker independently applies the lesson's addition setting",()=>{

@@ -60,47 +60,43 @@ code["Katazume.Reference.verdict"] = function(x_1, x_2, x_3, x_4) {
   throw Error('Invalid constructor');
 };
 code["_private.Katazume.Reference.0.Katazume.Reference.classify"] = function(x_1, x_2, x_3, x_4) {
-  function block_5() {
-    const x_6 = code["_private.Katazume.Reference.0.Katazume.Reference.classify._closed_0"]();
-    return x_6;
-  }
   switch (tag(x_3)) {
   case 1: {
     switch (tag(x_4)) {
     case 2: {
-      const x_7 = x_3[1];
-      const x_8 = x_4[2];
-      const x_9 = x_4[3];
-      const x_10 = [1, x_8, x_2];
-      const x_11 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_1, x_10, x_7, x_9);
-      switch (tag(x_11)) {
+      const x_5 = x_3[1];
+      const x_6 = x_4[2];
+      const x_7 = x_4[3];
+      const x_8 = [1, x_6, x_2];
+      const x_9 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_1, x_8, x_5, x_7);
+      switch (tag(x_9)) {
       case 0: {
-        return x_11;
+        return x_9;
       }
       case 1: {
-        const x_12 = x_11[1];
-        function block_13(x_14, x_15) {
-          function block_16(x_17) {
-            return x_17;
+        const x_10 = x_9[1];
+        function block_11(x_12, x_13) {
+          function block_14(x_15) {
+            return x_15;
           }
-          switch (tag(x_15)) {
+          switch (tag(x_13)) {
           case 0: {
-            return block_16(x_14);
+            return block_14(x_12);
           }
           case 1: {
-            const x_18 = [1, x_12];
-            return block_16(x_18);
+            const x_16 = [1, x_10];
+            return block_14(x_16);
           }
           }
           throw Error('Invalid constructor');
         }
-        const x_19 = 1;
-        switch (tag(x_19)) {
+        const x_17 = 1;
+        switch (tag(x_17)) {
         case 0: {
-          return block_13(x_11, x_19);
+          return block_11(x_9, x_17);
         }
         case 1: {
-          return block_13(0, x_19);
+          return block_11(0, x_17);
         }
         }
         throw Error('Invalid constructor');
@@ -109,8 +105,8 @@ code["_private.Katazume.Reference.0.Katazume.Reference.classify"] = function(x_1
       throw Error('Invalid constructor');
     }
     default: {
-      const x_20 = code["_private.Katazume.Reference.0.Katazume.Reference.classify._closed_0"]();
-      return x_20;
+      const x_18 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg._closed_0"]();
+      return x_18;
     }
     }
     throw Error('Invalid constructor');
@@ -118,67 +114,41 @@ code["_private.Katazume.Reference.0.Katazume.Reference.classify"] = function(x_1
   case 3: {
     switch (tag(x_4)) {
     case 3: {
-      const x_21 = x_3[1];
-      const x_22 = x_3[2];
-      const x_23 = x_4[2];
-      const x_24 = x_4[3];
-      const x_25 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_1, x_2, x_21, x_23);
+      const x_19 = x_3[1];
+      const x_20 = x_3[2];
+      const x_21 = x_4[2];
+      const x_22 = x_4[3];
+      const x_23 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_1, x_2, x_19, x_21);
+      const x_24 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_1, x_2, x_20, x_22);
+      const x_25 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg"](x_23, x_24);
       switch (tag(x_25)) {
       case 0: {
         return x_25;
       }
       case 1: {
         const x_26 = x_25[1];
-        const x_27 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_1, x_2, x_22, x_24);
-        switch (tag(x_27)) {
-        case 0: {
-          return x_27;
-        }
-        case 1: {
-          const x_28 = x_26;
-          switch (tag(x_28)) {
+        function block_27(x_28, x_29) {
+          function block_30(x_31) {
+            return x_31;
+          }
+          switch (tag(x_29)) {
           case 0: {
-            return block_5();
+            return block_30(x_28);
           }
           case 1: {
-            const x_29 = x_27[1];
-            function block_30(x_31, x_32) {
-              const x_33 = x_29;
-              switch (tag(x_33)) {
-              case 0: {
-                return block_5();
-              }
-              case 1: {
-                function block_34(x_35) {
-                  return x_35;
-                }
-                switch (tag(x_32)) {
-                case 0: {
-                  return block_34(x_31);
-                }
-                case 1: {
-                  const x_36 = [1, x_29];
-                  return block_34(x_36);
-                }
-                }
-                throw Error('Invalid constructor');
-              }
-              }
-              throw Error('Invalid constructor');
-            }
-            const x_37 = 1;
-            switch (tag(x_37)) {
-            case 0: {
-              return block_30(x_27, x_37);
-            }
-            case 1: {
-              return block_30(0, x_37);
-            }
-            }
-            throw Error('Invalid constructor');
+            const x_32 = [1, x_26];
+            return block_30(x_32);
           }
           }
           throw Error('Invalid constructor');
+        }
+        const x_33 = 1;
+        switch (tag(x_33)) {
+        case 0: {
+          return block_27(x_25, x_33);
+        }
+        case 1: {
+          return block_27(0, x_33);
         }
         }
         throw Error('Invalid constructor');
@@ -187,85 +157,315 @@ code["_private.Katazume.Reference.0.Katazume.Reference.classify"] = function(x_1
       throw Error('Invalid constructor');
     }
     default: {
-      const x_38 = code["_private.Katazume.Reference.0.Katazume.Reference.classify._closed_0"]();
-      return x_38;
+      const x_34 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg._closed_0"]();
+      return x_34;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 9: {
+    switch (tag(x_4)) {
+    case 5: {
+      const x_35 = x_3[1];
+      const x_36 = x_4[2];
+      const x_37 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_1, x_2, x_35, x_36);
+      switch (tag(x_37)) {
+      case 0: {
+        return x_37;
+      }
+      case 1: {
+        const x_38 = x_37[1];
+        function block_39(x_40, x_41) {
+          function block_42(x_43) {
+            return x_43;
+          }
+          switch (tag(x_41)) {
+          case 0: {
+            return block_42(x_40);
+          }
+          case 1: {
+            const x_44 = [1, x_38];
+            return block_42(x_44);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        const x_45 = 1;
+        switch (tag(x_45)) {
+        case 0: {
+          return block_39(x_37, x_45);
+        }
+        case 1: {
+          return block_39(0, x_45);
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_46 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg._closed_0"]();
+      return x_46;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 10: {
+    switch (tag(x_4)) {
+    case 5: {
+      const x_47 = x_3[1];
+      const x_48 = x_4[3];
+      const x_49 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_1, x_2, x_47, x_48);
+      switch (tag(x_49)) {
+      case 0: {
+        return x_49;
+      }
+      case 1: {
+        const x_50 = x_49[1];
+        function block_51(x_52, x_53) {
+          function block_54(x_55) {
+            return x_55;
+          }
+          switch (tag(x_53)) {
+          case 0: {
+            return block_54(x_52);
+          }
+          case 1: {
+            const x_56 = [1, x_50];
+            return block_54(x_56);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        const x_57 = 1;
+        switch (tag(x_57)) {
+        case 0: {
+          return block_51(x_49, x_57);
+        }
+        case 1: {
+          return block_51(0, x_57);
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_58 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg._closed_0"]();
+      return x_58;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 11: {
+    const x_59 = x_3[1];
+    const x_60 = x_3[2];
+    const x_61 = x_3[3];
+    const x_62 = code["_private.Katazume.Reference.0.Katazume.Reference.readRigid"](x_1, x_59);
+    switch (tag(x_62)) {
+    case 0: {
+      const x_63 = code["_private.Katazume.Reference.0.Katazume.Reference.tryConstraints"](x_1, x_2, x_3, x_4);
+      return x_63;
+    }
+    case 1: {
+      function block_64(x_65, x_66) {
+        const x_67 = x_62[1];
+        const x_68 = code["Katazume.infer"](x_1, x_2, x_67);
+        switch (tag(x_68)) {
+        case 0: {
+          const x_69 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg._closed_0"]();
+          return x_69;
+        }
+        case 1: {
+          const x_70 = x_68[1];
+          switch (tag(x_70)) {
+          case 5: {
+            const x_71 = x_70[2];
+            const x_72 = x_70[3];
+            function block_73(x_74, x_75) {
+              function block_76(x_77) {
+                const x_78 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_1, x_2, x_60, x_77);
+                function block_79(x_80) {
+                  const x_81 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_1, x_2, x_61, x_80);
+                  const x_82 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg"](x_78, x_81);
+                  switch (tag(x_82)) {
+                  case 0: {
+                    return x_82;
+                  }
+                  case 1: {
+                    const x_83 = x_82[1];
+                    function block_84(x_85, x_86) {
+                      function block_87(x_88) {
+                        return x_88;
+                      }
+                      switch (tag(x_86)) {
+                      case 0: {
+                        return block_87(x_85);
+                      }
+                      case 1: {
+                        const x_89 = [1, x_83];
+                        return block_87(x_89);
+                      }
+                      }
+                      throw Error('Invalid constructor');
+                    }
+                    const x_90 = 1;
+                    switch (tag(x_90)) {
+                    case 0: {
+                      return block_84(x_82, x_90);
+                    }
+                    case 1: {
+                      return block_84(0, x_90);
+                    }
+                    }
+                    throw Error('Invalid constructor');
+                  }
+                  }
+                  throw Error('Invalid constructor');
+                }
+                switch (tag(x_66)) {
+                case 0: {
+                  x_65[0] = 2;
+                  x_65[3] = x_4;
+                  x_65[2] = x_72;
+                  x_65[1] = x_1;
+                  return block_79(x_65);
+                }
+                case 1: {
+                  const x_91 = [2, x_1, x_72, x_4];
+                  return block_79(x_91);
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              switch (tag(x_75)) {
+              case 0: {
+                x_74[0] = 2;
+                x_74[3] = x_4;
+                x_74[1] = x_1;
+                return block_76(x_74);
+              }
+              case 1: {
+                const x_92 = [2, x_1, x_71, x_4];
+                return block_76(x_92);
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            const x_93 = 1;
+            switch (tag(x_93)) {
+            case 0: {
+              const x_94 = x_70[1];
+              return block_73(x_70, x_93);
+            }
+            case 1: {
+              return block_73(0, x_93);
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          default: {
+            const x_95 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg._closed_0"]();
+            return x_95;
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      const x_96 = 1;
+      switch (tag(x_96)) {
+      case 0: {
+        const x_97 = x_3[3];
+        const x_98 = x_3[2];
+        const x_99 = x_3[1];
+        return block_64(x_3, x_96);
+      }
+      case 1: {
+        return block_64(0, x_96);
+      }
+      }
+      throw Error('Invalid constructor');
     }
     }
     throw Error('Invalid constructor');
   }
   case 2: {
-    const x_39 = x_3[1];
-    const x_40 = x_3[2];
-    const x_41 = code["_private.Katazume.Reference.0.Katazume.Reference.readRigid"](x_1, x_39);
-    switch (tag(x_41)) {
+    const x_100 = x_3[1];
+    const x_101 = x_3[2];
+    const x_102 = code["_private.Katazume.Reference.0.Katazume.Reference.readRigid"](x_1, x_100);
+    switch (tag(x_102)) {
     case 0: {
-      const x_42 = code["_private.Katazume.Reference.0.Katazume.Reference.tryConstraints"](x_1, x_2, x_3, x_4);
-      return x_42;
+      const x_103 = code["_private.Katazume.Reference.0.Katazume.Reference.tryConstraints"](x_1, x_2, x_3, x_4);
+      return x_103;
     }
     case 1: {
-      const x_43 = x_41[1];
-      const x_44 = code["Katazume.infer"](x_1, x_2, x_43);
-      switch (tag(x_44)) {
+      const x_104 = x_102[1];
+      const x_105 = code["Katazume.infer"](x_1, x_2, x_104);
+      switch (tag(x_105)) {
       case 0: {
-        const x_45 = code["_private.Katazume.Reference.0.Katazume.Reference.classify._closed_0"]();
-        return x_45;
+        const x_106 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg._closed_0"]();
+        return x_106;
       }
       case 1: {
-        const x_46 = x_44[1];
-        function block_47(x_48, x_49) {
-          switch (tag(x_46)) {
+        const x_107 = x_105[1];
+        function block_108(x_109, x_110) {
+          switch (tag(x_107)) {
           case 2: {
-            const x_50 = x_46[2];
-            const x_51 = x_46[3];
-            const x_52 = code["Katazume.instDecidableEqTy.decEq"](x_1, x_51, x_4);
-            switch (tag(x_52)) {
+            const x_111 = x_107[2];
+            const x_112 = x_107[3];
+            const x_113 = code["Katazume.instDecidableEqTy.decEq"](x_1, x_112, x_4);
+            switch (tag(x_113)) {
             case 0: {
-              const x_53 = x_52;
-              function block_54(x_55) {
-                return x_55;
+              const x_114 = x_113;
+              function block_115(x_116) {
+                return x_116;
               }
-              switch (tag(x_49)) {
+              switch (tag(x_110)) {
               case 0: {
-                x_48[1] = x_53;
-                return block_54(x_48);
+                x_109[1] = x_114;
+                return block_115(x_109);
               }
               case 1: {
-                const x_56 = [1, x_53];
-                return block_54(x_56);
+                const x_117 = [1, x_114];
+                return block_115(x_117);
               }
               }
               throw Error('Invalid constructor');
             }
             case 1: {
-              const x_57 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_1, x_2, x_40, x_50);
-              switch (tag(x_57)) {
+              const x_118 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_1, x_2, x_101, x_111);
+              switch (tag(x_118)) {
               case 0: {
-                return x_57;
+                return x_118;
               }
               case 1: {
-                const x_58 = x_57[1];
-                function block_59(x_60, x_61) {
-                  function block_62(x_63) {
-                    return x_63;
+                const x_119 = x_118[1];
+                function block_120(x_121, x_122) {
+                  function block_123(x_124) {
+                    return x_124;
                   }
-                  switch (tag(x_61)) {
+                  switch (tag(x_122)) {
                   case 0: {
-                    return block_62(x_60);
+                    return block_123(x_121);
                   }
                   case 1: {
-                    const x_64 = [1, x_58];
-                    return block_62(x_64);
+                    const x_125 = [1, x_119];
+                    return block_123(x_125);
                   }
                   }
                   throw Error('Invalid constructor');
                 }
-                const x_65 = 1;
-                switch (tag(x_65)) {
+                const x_126 = 1;
+                switch (tag(x_126)) {
                 case 0: {
-                  return block_59(x_57, x_65);
+                  return block_120(x_118, x_126);
                 }
                 case 1: {
-                  return block_59(0, x_65);
+                  return block_120(0, x_126);
                 }
                 }
                 throw Error('Invalid constructor');
@@ -277,19 +477,19 @@ code["_private.Katazume.Reference.0.Katazume.Reference.classify"] = function(x_1
             throw Error('Invalid constructor');
           }
           default: {
-            const x_66 = code["_private.Katazume.Reference.0.Katazume.Reference.classify._closed_0"]();
-            return x_66;
+            const x_127 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg._closed_0"]();
+            return x_127;
           }
           }
           throw Error('Invalid constructor');
         }
-        const x_67 = 1;
-        switch (tag(x_67)) {
+        const x_128 = 1;
+        switch (tag(x_128)) {
         case 0: {
-          return block_47(x_44, x_67);
+          return block_108(x_105, x_128);
         }
         case 1: {
-          return block_47(0, x_67);
+          return block_108(0, x_128);
         }
         }
         throw Error('Invalid constructor');
@@ -301,62 +501,62 @@ code["_private.Katazume.Reference.0.Katazume.Reference.classify"] = function(x_1
     throw Error('Invalid constructor');
   }
   case 7: {
-    const x_68 = x_3[1];
-    const x_69 = x_3[2];
-    const x_70 = code["_private.Katazume.Reference.0.Katazume.Reference.readRigid"](x_1, x_68);
-    switch (tag(x_70)) {
+    const x_129 = x_3[1];
+    const x_130 = x_3[2];
+    const x_131 = code["_private.Katazume.Reference.0.Katazume.Reference.readRigid"](x_1, x_129);
+    switch (tag(x_131)) {
     case 0: {
-      const x_71 = 0;
-      return x_71;
+      const x_132 = 0;
+      return x_132;
     }
     case 1: {
-      const x_72 = x_70[1];
-      const x_73 = code["Katazume.infer"](x_1, x_2, x_72);
-      switch (tag(x_73)) {
+      const x_133 = x_131[1];
+      const x_134 = code["Katazume.infer"](x_1, x_2, x_133);
+      switch (tag(x_134)) {
       case 0: {
-        const x_74 = code["_private.Katazume.Reference.0.Katazume.Reference.classify._closed_0"]();
-        return x_74;
+        const x_135 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg._closed_0"]();
+        return x_135;
       }
       case 1: {
-        const x_75 = x_73[1];
-        switch (tag(x_75)) {
+        const x_136 = x_134[1];
+        switch (tag(x_136)) {
         case 4: {
-          const x_76 = x_75[2];
-          const x_77 = 1;
-          const x_78 = code["Nat.add"](x_1, x_77);
-          const x_79 = 0;
-          const x_80 = code["List.mapTR.loop._at_.Katazume.infer.spec_0"](x_1, x_2, x_79);
-          const x_81 = code["Katazume.Ty.weaken"](x_1, x_4);
-          const x_82 = [2, x_78, x_76, x_81];
-          const x_83 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_78, x_80, x_69, x_82);
-          switch (tag(x_83)) {
+          const x_137 = x_136[2];
+          const x_138 = 1;
+          const x_139 = code["Nat.add"](x_1, x_138);
+          const x_140 = 0;
+          const x_141 = code["List.mapTR.loop._at_.Katazume.infer.spec_0"](x_1, x_2, x_140);
+          const x_142 = code["Katazume.Ty.weaken"](x_1, x_4);
+          const x_143 = [2, x_139, x_137, x_142];
+          const x_144 = code["_private.Katazume.Reference.0.Katazume.Reference.classify"](x_139, x_141, x_130, x_143);
+          switch (tag(x_144)) {
           case 0: {
-            return x_83;
+            return x_144;
           }
           case 1: {
-            const x_84 = x_83[1];
-            function block_85(x_86, x_87) {
-              function block_88(x_89) {
-                return x_89;
+            const x_145 = x_144[1];
+            function block_146(x_147, x_148) {
+              function block_149(x_150) {
+                return x_150;
               }
-              switch (tag(x_87)) {
+              switch (tag(x_148)) {
               case 0: {
-                return block_88(x_86);
+                return block_149(x_147);
               }
               case 1: {
-                const x_90 = [1, x_84];
-                return block_88(x_90);
+                const x_151 = [1, x_145];
+                return block_149(x_151);
               }
               }
               throw Error('Invalid constructor');
             }
-            const x_91 = 1;
-            switch (tag(x_91)) {
+            const x_152 = 1;
+            switch (tag(x_152)) {
             case 0: {
-              return block_85(x_83, x_91);
+              return block_146(x_144, x_152);
             }
             case 1: {
-              return block_85(0, x_91);
+              return block_146(0, x_152);
             }
             }
             throw Error('Invalid constructor');
@@ -365,8 +565,8 @@ code["_private.Katazume.Reference.0.Katazume.Reference.classify"] = function(x_1
           throw Error('Invalid constructor');
         }
         default: {
-          const x_92 = code["_private.Katazume.Reference.0.Katazume.Reference.classify._closed_0"]();
-          return x_92;
+          const x_153 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg._closed_0"]();
+          return x_153;
         }
         }
         throw Error('Invalid constructor');
@@ -380,55 +580,55 @@ code["_private.Katazume.Reference.0.Katazume.Reference.classify"] = function(x_1
   case 6: {
     switch (tag(x_4)) {
     case 4: {
-      const x_93 = x_3[1];
-      const x_94 = x_4[2];
-      function block_95(x_96, x_97) {
-        const x_98 = code["_private.Katazume.Reference.0.Katazume.Reference.readRigid"](x_1, x_93);
-        switch (tag(x_98)) {
+      const x_154 = x_3[1];
+      const x_155 = x_4[2];
+      function block_156(x_157, x_158) {
+        const x_159 = code["_private.Katazume.Reference.0.Katazume.Reference.readRigid"](x_1, x_154);
+        switch (tag(x_159)) {
         case 0: {
-          function block_99(x_100) {
-            const x_101 = code["_private.Katazume.Reference.0.Katazume.Reference.tryConstraints"](x_1, x_2, x_3, x_100);
-            return x_101;
+          function block_160(x_161) {
+            const x_162 = code["_private.Katazume.Reference.0.Katazume.Reference.tryConstraints"](x_1, x_2, x_3, x_161);
+            return x_162;
           }
-          switch (tag(x_97)) {
+          switch (tag(x_158)) {
           case 0: {
-            x_96[1] = x_1;
-            return block_99(x_96);
+            x_157[1] = x_1;
+            return block_160(x_157);
           }
           case 1: {
-            const x_102 = [4, x_1, x_94];
-            return block_99(x_102);
+            const x_163 = [4, x_1, x_155];
+            return block_160(x_163);
           }
           }
           throw Error('Invalid constructor');
         }
         case 1: {
-          const x_103 = x_98[1];
-          function block_104(x_105, x_106) {
-            const x_107 = code["_private.Katazume.Reference.0.Katazume.Reference.checkRigidPack._redArg"](x_1, x_103, x_2, x_94);
-            const x_108 = x_107;
-            function block_109(x_110) {
-              return x_110;
+          const x_164 = x_159[1];
+          function block_165(x_166, x_167) {
+            const x_168 = code["_private.Katazume.Reference.0.Katazume.Reference.checkRigidPack._redArg"](x_1, x_164, x_2, x_155);
+            const x_169 = x_168;
+            function block_170(x_171) {
+              return x_171;
             }
-            switch (tag(x_106)) {
+            switch (tag(x_167)) {
             case 0: {
-              x_105[1] = x_108;
-              return block_109(x_105);
+              x_166[1] = x_169;
+              return block_170(x_166);
             }
             case 1: {
-              const x_111 = [1, x_108];
-              return block_109(x_111);
+              const x_172 = [1, x_169];
+              return block_170(x_172);
             }
             }
             throw Error('Invalid constructor');
           }
-          const x_112 = 1;
-          switch (tag(x_112)) {
+          const x_173 = 1;
+          switch (tag(x_173)) {
           case 0: {
-            return block_104(x_98, x_112);
+            return block_165(x_159, x_173);
           }
           case 1: {
-            return block_104(0, x_112);
+            return block_165(0, x_173);
           }
           }
           throw Error('Invalid constructor');
@@ -436,62 +636,62 @@ code["_private.Katazume.Reference.0.Katazume.Reference.classify"] = function(x_1
         }
         throw Error('Invalid constructor');
       }
-      const x_113 = 1;
-      switch (tag(x_113)) {
+      const x_174 = 1;
+      switch (tag(x_174)) {
       case 0: {
-        const x_114 = x_4[1];
-        return block_95(x_4, x_113);
+        const x_175 = x_4[1];
+        return block_156(x_4, x_174);
       }
       case 1: {
-        return block_95(0, x_113);
+        return block_156(0, x_174);
       }
       }
       throw Error('Invalid constructor');
     }
     default: {
-      const x_115 = code["_private.Katazume.Reference.0.Katazume.Reference.classify._closed_0"]();
-      return x_115;
+      const x_176 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg._closed_0"]();
+      return x_176;
     }
     }
     throw Error('Invalid constructor');
   }
   default: {
-    const x_116 = code["_private.Katazume.Reference.0.Katazume.Reference.readRigid"](x_1, x_3);
-    switch (tag(x_116)) {
+    const x_177 = code["_private.Katazume.Reference.0.Katazume.Reference.readRigid"](x_1, x_3);
+    switch (tag(x_177)) {
     case 0: {
-      const x_117 = code["_private.Katazume.Reference.0.Katazume.Reference.tryConstraints"](x_1, x_2, x_3, x_4);
-      return x_117;
+      const x_178 = code["_private.Katazume.Reference.0.Katazume.Reference.tryConstraints"](x_1, x_2, x_3, x_4);
+      return x_178;
     }
     case 1: {
-      const x_118 = x_116[1];
-      function block_119(x_120, x_121) {
-        const x_122 = partial(code["Katazume.instDecidableEqTy._boxed"], [x_1]);
-        const x_123 = code["Katazume.infer"](x_1, x_2, x_118);
-        function block_124(x_125) {
-          const x_126 = code["Option.instDecidableEq._redArg"](x_122, x_123, x_125);
-          const x_127 = x_126;
-          const x_128 = [1, x_127];
-          return x_128;
+      const x_179 = x_177[1];
+      function block_180(x_181, x_182) {
+        const x_183 = partial(code["Katazume.instDecidableEqTy._boxed"], [x_1]);
+        const x_184 = code["Katazume.infer"](x_1, x_2, x_179);
+        function block_185(x_186) {
+          const x_187 = code["Option.instDecidableEq._redArg"](x_183, x_184, x_186);
+          const x_188 = x_187;
+          const x_189 = [1, x_188];
+          return x_189;
         }
-        switch (tag(x_121)) {
+        switch (tag(x_182)) {
         case 0: {
-          x_120[1] = x_4;
-          return block_124(x_120);
+          x_181[1] = x_4;
+          return block_185(x_181);
         }
         case 1: {
-          const x_129 = [1, x_4];
-          return block_124(x_129);
+          const x_190 = [1, x_4];
+          return block_185(x_190);
         }
         }
         throw Error('Invalid constructor');
       }
-      const x_130 = 1;
-      switch (tag(x_130)) {
+      const x_191 = 1;
+      switch (tag(x_191)) {
       case 0: {
-        return block_119(x_116, x_130);
+        return block_180(x_177, x_191);
       }
       case 1: {
-        return block_119(0, x_130);
+        return block_180(0, x_191);
       }
       }
       throw Error('Invalid constructor');
@@ -502,11 +702,123 @@ code["_private.Katazume.Reference.0.Katazume.Reference.classify"] = function(x_1
   }
   throw Error('Invalid constructor');
 };
-code["_private.Katazume.Reference.0.Katazume.Reference.classify._closed_0"] = function() {
+code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg._closed_0"] = function() {
   const x_1 = 0;
   const x_2 = x_1;
   const x_3 = [1, x_2];
   return x_3;
+};
+code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg"] = function(x_1, x_2) {
+  function block_3() {
+    const x_4 = code["_private.Katazume.Reference.0.Katazume.Reference.both._redArg._closed_0"]();
+    return x_4;
+  }
+  switch (tag(x_1)) {
+  case 1: {
+    const x_5 = x_1[1];
+    function block_6(x_7, x_8) {
+      const x_9 = x_5;
+      switch (tag(x_9)) {
+      case 0: {
+        function block_10(x_11) {
+          return x_11;
+        }
+        switch (tag(x_8)) {
+        case 0: {
+          return block_10(x_7);
+        }
+        case 1: {
+          const x_12 = [1, x_5];
+          return block_10(x_12);
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      case 1: {
+        switch (tag(x_2)) {
+        case 1: {
+          const x_13 = x_2[1];
+          function block_14(x_15, x_16) {
+            const x_17 = x_13;
+            switch (tag(x_17)) {
+            case 0: {
+              return block_3();
+            }
+            case 1: {
+              function block_18(x_19) {
+                return x_19;
+              }
+              switch (tag(x_16)) {
+              case 0: {
+                return block_18(x_15);
+              }
+              case 1: {
+                const x_20 = [1, x_13];
+                return block_18(x_20);
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          const x_21 = 1;
+          switch (tag(x_21)) {
+          case 0: {
+            return block_14(x_2, x_21);
+          }
+          case 1: {
+            return block_14(0, x_21);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_22 = 0;
+          return x_22;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    const x_23 = 1;
+    switch (tag(x_23)) {
+    case 0: {
+      return block_6(x_1, x_23);
+    }
+    case 1: {
+      return block_6(0, x_23);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  default: {
+    switch (tag(x_2)) {
+    case 1: {
+      const x_24 = x_2[1];
+      const x_25 = x_24;
+      switch (tag(x_25)) {
+      case 0: {
+        return block_3();
+      }
+      case 1: {
+        const x_26 = 0;
+        return x_26;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_27 = 0;
+      return x_27;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  }
+  throw Error('Invalid constructor');
 };
 code["_private.Katazume.Reference.0.Katazume.Reference.readRigid"] = function(x_1, x_2) {
   switch (tag(x_2)) {
@@ -3013,6 +3325,102 @@ code["Katazume.Draft.toEditingTerm"] = function(x_1) {
     }
     throw Error('Invalid constructor');
   }
+  case 9: {
+    const x_87 = x_1[1];
+    function block_88(x_89, x_90) {
+      const x_91 = code["Katazume.Draft.toEditingTerm"](x_87);
+      function block_92(x_93) {
+        return x_93;
+      }
+      switch (tag(x_90)) {
+      case 0: {
+        x_89[1] = x_91;
+        return block_92(x_89);
+      }
+      case 1: {
+        const x_94 = [9, x_91];
+        return block_92(x_94);
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    const x_95 = 1;
+    switch (tag(x_95)) {
+    case 0: {
+      return block_88(x_1, x_95);
+    }
+    case 1: {
+      return block_88(0, x_95);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 10: {
+    const x_96 = x_1[1];
+    function block_97(x_98, x_99) {
+      const x_100 = code["Katazume.Draft.toEditingTerm"](x_96);
+      function block_101(x_102) {
+        return x_102;
+      }
+      switch (tag(x_99)) {
+      case 0: {
+        x_98[1] = x_100;
+        return block_101(x_98);
+      }
+      case 1: {
+        const x_103 = [10, x_100];
+        return block_101(x_103);
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    const x_104 = 1;
+    switch (tag(x_104)) {
+    case 0: {
+      return block_97(x_1, x_104);
+    }
+    case 1: {
+      return block_97(0, x_104);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 11: {
+    const x_105 = x_1[1];
+    const x_106 = x_1[2];
+    const x_107 = x_1[3];
+    function block_108(x_109, x_110) {
+      const x_111 = code["Katazume.Draft.toEditingTerm"](x_105);
+      const x_112 = code["Katazume.Draft.toEditingTerm"](x_106);
+      const x_113 = code["Katazume.Draft.toEditingTerm"](x_107);
+      function block_114(x_115) {
+        return x_115;
+      }
+      switch (tag(x_110)) {
+      case 0: {
+        x_109[3] = x_113;
+        x_109[2] = x_112;
+        x_109[1] = x_111;
+        return block_114(x_109);
+      }
+      case 1: {
+        const x_116 = [11, x_111, x_112, x_113];
+        return block_114(x_116);
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    const x_117 = 1;
+    switch (tag(x_117)) {
+    case 0: {
+      return block_108(x_1, x_117);
+    }
+    case 1: {
+      return block_108(0, x_117);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
   }
   throw Error('Invalid constructor');
 };
@@ -4926,9 +5334,302 @@ code["_private.Katazume.ConstraintPreview.0.Katazume.ConstraintPreview.annotate"
     }
     throw Error('Invalid constructor');
   }
+  case 9: {
+    const x_127 = x_4[1];
+    switch (tag(x_127)) {
+    case 2: {
+      const x_128 = x_127[3];
+      switch (tag(x_128)) {
+      case 2: {
+        const x_129 = x_4[4];
+        switch (tag(x_129)) {
+        case 1: {
+          const x_130 = x_129[2];
+          switch (tag(x_130)) {
+          case 0: {
+            const x_131 = x_3[1];
+            const x_132 = x_127[2];
+            const x_133 = x_129[1];
+            const x_134 = 256;
+            const x_135 = code["Katazume.Constraints.complete"](x_1, x_2, x_132, x_134);
+            switch (tag(x_135)) {
+            case 0: {
+              const x_136 = 0;
+              return x_136;
+            }
+            case 1: {
+              const x_137 = x_135[1];
+              const x_138 = code["_private.Katazume.ConstraintPreview.0.Katazume.ConstraintPreview.annotate"](x_1, x_2, x_131, x_133);
+              switch (tag(x_138)) {
+              case 0: {
+                return x_138;
+              }
+              case 1: {
+                const x_139 = x_138[1];
+                function block_140(x_141, x_142) {
+                  const x_143 = [8, x_1, x_137, x_139];
+                  function block_144(x_145) {
+                    return x_145;
+                  }
+                  switch (tag(x_142)) {
+                  case 0: {
+                    x_141[1] = x_143;
+                    return block_144(x_141);
+                  }
+                  case 1: {
+                    const x_146 = [1, x_143];
+                    return block_144(x_146);
+                  }
+                  }
+                  throw Error('Invalid constructor');
+                }
+                const x_147 = 1;
+                switch (tag(x_147)) {
+                case 0: {
+                  return block_140(x_138, x_147);
+                }
+                case 1: {
+                  return block_140(0, x_147);
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          default: {
+            const x_148 = 0;
+            return x_148;
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_149 = 0;
+          return x_149;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_150 = 0;
+        return x_150;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_151 = 0;
+      return x_151;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 10: {
+    const x_152 = x_4[1];
+    switch (tag(x_152)) {
+    case 2: {
+      const x_153 = x_152[3];
+      switch (tag(x_153)) {
+      case 2: {
+        const x_154 = x_4[4];
+        switch (tag(x_154)) {
+        case 1: {
+          const x_155 = x_154[2];
+          switch (tag(x_155)) {
+          case 0: {
+            const x_156 = x_3[1];
+            const x_157 = x_152[1];
+            const x_158 = x_154[1];
+            const x_159 = 256;
+            const x_160 = code["Katazume.Constraints.complete"](x_1, x_2, x_157, x_159);
+            switch (tag(x_160)) {
+            case 0: {
+              const x_161 = 0;
+              return x_161;
+            }
+            case 1: {
+              const x_162 = x_160[1];
+              const x_163 = code["_private.Katazume.ConstraintPreview.0.Katazume.ConstraintPreview.annotate"](x_1, x_2, x_156, x_158);
+              switch (tag(x_163)) {
+              case 0: {
+                return x_163;
+              }
+              case 1: {
+                const x_164 = x_163[1];
+                function block_165(x_166, x_167) {
+                  const x_168 = [9, x_1, x_162, x_164];
+                  function block_169(x_170) {
+                    return x_170;
+                  }
+                  switch (tag(x_167)) {
+                  case 0: {
+                    x_166[1] = x_168;
+                    return block_169(x_166);
+                  }
+                  case 1: {
+                    const x_171 = [1, x_168];
+                    return block_169(x_171);
+                  }
+                  }
+                  throw Error('Invalid constructor');
+                }
+                const x_172 = 1;
+                switch (tag(x_172)) {
+                case 0: {
+                  return block_165(x_163, x_172);
+                }
+                case 1: {
+                  return block_165(0, x_172);
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          default: {
+            const x_173 = 0;
+            return x_173;
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_174 = 0;
+          return x_174;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_175 = 0;
+        return x_175;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_176 = 0;
+      return x_176;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 11: {
+    const x_177 = x_4[4];
+    switch (tag(x_177)) {
+    case 1: {
+      const x_178 = x_177[2];
+      switch (tag(x_178)) {
+      case 1: {
+        const x_179 = x_178[2];
+        switch (tag(x_179)) {
+        case 1: {
+          const x_180 = x_179[2];
+          switch (tag(x_180)) {
+          case 0: {
+            const x_181 = x_3[1];
+            const x_182 = x_3[2];
+            const x_183 = x_3[3];
+            const x_184 = x_177[1];
+            const x_185 = x_178[1];
+            const x_186 = x_179[1];
+            const x_187 = code["_private.Katazume.ConstraintPreview.0.Katazume.ConstraintPreview.annotate"](x_1, x_2, x_181, x_184);
+            switch (tag(x_187)) {
+            case 0: {
+              return x_187;
+            }
+            case 1: {
+              const x_188 = x_187[1];
+              const x_189 = code["_private.Katazume.ConstraintPreview.0.Katazume.ConstraintPreview.annotate"](x_1, x_2, x_182, x_185);
+              switch (tag(x_189)) {
+              case 0: {
+                return x_189;
+              }
+              case 1: {
+                const x_190 = x_189[1];
+                const x_191 = code["_private.Katazume.ConstraintPreview.0.Katazume.ConstraintPreview.annotate"](x_1, x_2, x_183, x_186);
+                switch (tag(x_191)) {
+                case 0: {
+                  return x_191;
+                }
+                case 1: {
+                  const x_192 = x_191[1];
+                  function block_193(x_194, x_195) {
+                    const x_196 = [10, x_1, x_188, x_190, x_192];
+                    function block_197(x_198) {
+                      return x_198;
+                    }
+                    switch (tag(x_195)) {
+                    case 0: {
+                      x_194[1] = x_196;
+                      return block_197(x_194);
+                    }
+                    case 1: {
+                      const x_199 = [1, x_196];
+                      return block_197(x_199);
+                    }
+                    }
+                    throw Error('Invalid constructor');
+                  }
+                  const x_200 = 1;
+                  switch (tag(x_200)) {
+                  case 0: {
+                    return block_193(x_191, x_200);
+                  }
+                  case 1: {
+                    return block_193(0, x_200);
+                  }
+                  }
+                  throw Error('Invalid constructor');
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          default: {
+            const x_201 = 0;
+            return x_201;
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        default: {
+          const x_202 = 0;
+          return x_202;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        const x_203 = 0;
+        return x_203;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_204 = 0;
+      return x_204;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
   default: {
-    const x_127 = 0;
-    return x_127;
+    const x_205 = 0;
+    return x_205;
   }
   }
   throw Error('Invalid constructor');
@@ -5302,178 +6003,193 @@ code["Katazume.erase"] = function(x_1, x_2) {
     const x_33 = [7, x_29, x_32];
     return x_33;
   }
+  case 8: {
+    const x_34 = x_2[3];
+    const x_35 = code["Katazume.erase"](x_1, x_34);
+    const x_36 = [9, x_35];
+    return x_36;
+  }
+  case 9: {
+    const x_37 = x_2[3];
+    const x_38 = code["Katazume.erase"](x_1, x_37);
+    const x_39 = [10, x_38];
+    return x_39;
+  }
+  case 10: {
+    const x_40 = x_2[2];
+    const x_41 = x_2[3];
+    const x_42 = x_2[4];
+    const x_43 = code["Katazume.erase"](x_1, x_40);
+    const x_44 = code["Katazume.erase"](x_1, x_41);
+    const x_45 = code["Katazume.erase"](x_1, x_42);
+    const x_46 = [11, x_43, x_44, x_45];
+    return x_46;
+  }
   }
   throw Error('Invalid constructor');
 };
 code["Katazume.instDecidableEqDraft.decEq"] = function(x_1, x_2) {
-  switch (tag(x_1)) {
+  const x_3 = code["Katazume.Draft.ctorIdx"](x_1);
+  const x_4 = code["Katazume.Draft.ctorIdx"](x_2);
+  const x_5 = code["Nat.decEq"](x_3, x_4);
+  switch (tag(x_5)) {
   case 0: {
-    switch (tag(x_2)) {
-    case 0: {
-      const x_3 = x_1[1];
-      const x_4 = x_2[1];
-      const x_5 = code["Nat.decEq"](x_3, x_4);
-      return x_5;
-    }
-    default: {
-      const x_6 = 0;
-      return x_6;
-    }
-    }
-    throw Error('Invalid constructor');
+    return x_5;
   }
   case 1: {
-    switch (tag(x_2)) {
-    case 1: {
-      const x_7 = x_1[1];
-      const x_8 = x_2[1];
-      const x_9 = code["Katazume.instDecidableEqDraft.decEq"](x_7, x_8);
-      return x_9;
+    switch (tag(x_1)) {
+    case 0: {
+      const x_6 = x_1[1];
+      const x_7 = x_2[1];
+      const x_8 = code["Nat.decEq"](x_6, x_7);
+      return x_8;
+    }
+    case 2: {
+      const x_9 = x_1[1];
+      const x_10 = x_1[2];
+      const x_11 = x_2[1];
+      const x_12 = x_2[2];
+      const x_13 = code["Katazume.instDecidableEqDraft.decEq"](x_9, x_11);
+      switch (tag(x_13)) {
+      case 0: {
+        return x_13;
+      }
+      case 1: {
+        const x_14 = code["Katazume.instDecidableEqDraft.decEq"](x_10, x_12);
+        return x_14;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    case 3: {
+      const x_15 = x_1[1];
+      const x_16 = x_1[2];
+      const x_17 = x_2[1];
+      const x_18 = x_2[2];
+      const x_19 = code["Katazume.instDecidableEqDraft.decEq"](x_15, x_17);
+      switch (tag(x_19)) {
+      case 0: {
+        return x_19;
+      }
+      case 1: {
+        const x_20 = code["Katazume.instDecidableEqDraft.decEq"](x_16, x_18);
+        return x_20;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    case 7: {
+      const x_21 = x_1[1];
+      const x_22 = x_1[2];
+      const x_23 = x_2[1];
+      const x_24 = x_2[2];
+      const x_25 = code["Katazume.instDecidableEqDraft.decEq"](x_21, x_23);
+      switch (tag(x_25)) {
+      case 0: {
+        return x_25;
+      }
+      case 1: {
+        const x_26 = code["Katazume.instDecidableEqDraft.decEq"](x_22, x_24);
+        return x_26;
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    case 8: {
+      const x_27 = x_1[1];
+      const x_28 = x_2[1];
+      const x_29 = code["Nat.decEq"](x_27, x_28);
+      return x_29;
+    }
+    case 11: {
+      const x_30 = x_1[1];
+      const x_31 = x_1[2];
+      const x_32 = x_1[3];
+      const x_33 = x_2[1];
+      const x_34 = x_2[2];
+      const x_35 = x_2[3];
+      const x_36 = code["Katazume.instDecidableEqDraft.decEq"](x_30, x_33);
+      switch (tag(x_36)) {
+      case 0: {
+        return x_36;
+      }
+      case 1: {
+        const x_37 = code["Katazume.instDecidableEqDraft.decEq"](x_31, x_34);
+        switch (tag(x_37)) {
+        case 0: {
+          return x_37;
+        }
+        case 1: {
+          const x_38 = code["Katazume.instDecidableEqDraft.decEq"](x_32, x_35);
+          return x_38;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      }
+      throw Error('Invalid constructor');
     }
     default: {
-      const x_10 = 0;
-      return x_10;
+      const x_39 = x_1[1];
+      const x_40 = x_2[1];
+      const x_41 = code["Katazume.instDecidableEqDraft.decEq"](x_39, x_40);
+      return x_41;
     }
     }
     throw Error('Invalid constructor');
+  }
+  }
+  throw Error('Invalid constructor');
+};
+code["Katazume.Draft.ctorIdx"] = function(x_1) {
+  switch (tag(x_1)) {
+  case 0: {
+    const x_2 = 0;
+    return x_2;
+  }
+  case 1: {
+    const x_3 = 1;
+    return x_3;
   }
   case 2: {
-    switch (tag(x_2)) {
-    case 2: {
-      const x_11 = x_1[1];
-      const x_12 = x_1[2];
-      const x_13 = x_2[1];
-      const x_14 = x_2[2];
-      const x_15 = code["Katazume.instDecidableEqDraft.decEq"](x_11, x_13);
-      switch (tag(x_15)) {
-      case 0: {
-        return x_15;
-      }
-      case 1: {
-        const x_16 = code["Katazume.instDecidableEqDraft.decEq"](x_12, x_14);
-        return x_16;
-      }
-      }
-      throw Error('Invalid constructor');
-    }
-    default: {
-      const x_17 = 0;
-      return x_17;
-    }
-    }
-    throw Error('Invalid constructor');
+    const x_4 = 2;
+    return x_4;
   }
   case 3: {
-    switch (tag(x_2)) {
-    case 3: {
-      const x_18 = x_1[1];
-      const x_19 = x_1[2];
-      const x_20 = x_2[1];
-      const x_21 = x_2[2];
-      const x_22 = code["Katazume.instDecidableEqDraft.decEq"](x_18, x_20);
-      switch (tag(x_22)) {
-      case 0: {
-        return x_22;
-      }
-      case 1: {
-        const x_23 = code["Katazume.instDecidableEqDraft.decEq"](x_19, x_21);
-        return x_23;
-      }
-      }
-      throw Error('Invalid constructor');
-    }
-    default: {
-      const x_24 = 0;
-      return x_24;
-    }
-    }
-    throw Error('Invalid constructor');
+    const x_5 = 3;
+    return x_5;
   }
   case 4: {
-    switch (tag(x_2)) {
-    case 4: {
-      const x_25 = x_1[1];
-      const x_26 = x_2[1];
-      const x_27 = code["Katazume.instDecidableEqDraft.decEq"](x_25, x_26);
-      return x_27;
-    }
-    default: {
-      const x_28 = 0;
-      return x_28;
-    }
-    }
-    throw Error('Invalid constructor');
+    const x_6 = 4;
+    return x_6;
   }
   case 5: {
-    switch (tag(x_2)) {
-    case 5: {
-      const x_29 = x_1[1];
-      const x_30 = x_2[1];
-      const x_31 = code["Katazume.instDecidableEqDraft.decEq"](x_29, x_30);
-      return x_31;
-    }
-    default: {
-      const x_32 = 0;
-      return x_32;
-    }
-    }
-    throw Error('Invalid constructor');
+    const x_7 = 5;
+    return x_7;
   }
   case 6: {
-    switch (tag(x_2)) {
-    case 6: {
-      const x_33 = x_1[1];
-      const x_34 = x_2[1];
-      const x_35 = code["Katazume.instDecidableEqDraft.decEq"](x_33, x_34);
-      return x_35;
-    }
-    default: {
-      const x_36 = 0;
-      return x_36;
-    }
-    }
-    throw Error('Invalid constructor');
+    const x_8 = 6;
+    return x_8;
   }
   case 7: {
-    switch (tag(x_2)) {
-    case 7: {
-      const x_37 = x_1[1];
-      const x_38 = x_1[2];
-      const x_39 = x_2[1];
-      const x_40 = x_2[2];
-      const x_41 = code["Katazume.instDecidableEqDraft.decEq"](x_37, x_39);
-      switch (tag(x_41)) {
-      case 0: {
-        return x_41;
-      }
-      case 1: {
-        const x_42 = code["Katazume.instDecidableEqDraft.decEq"](x_38, x_40);
-        return x_42;
-      }
-      }
-      throw Error('Invalid constructor');
-    }
-    default: {
-      const x_43 = 0;
-      return x_43;
-    }
-    }
-    throw Error('Invalid constructor');
+    const x_9 = 7;
+    return x_9;
   }
   case 8: {
-    switch (tag(x_2)) {
-    case 8: {
-      const x_44 = x_1[1];
-      const x_45 = x_2[1];
-      const x_46 = code["Nat.decEq"](x_44, x_45);
-      return x_46;
-    }
-    default: {
-      const x_47 = 0;
-      return x_47;
-    }
-    }
-    throw Error('Invalid constructor');
+    const x_10 = 8;
+    return x_10;
+  }
+  case 9: {
+    const x_11 = 9;
+    return x_11;
+  }
+  case 10: {
+    const x_12 = 10;
+    return x_12;
+  }
+  case 11: {
+    const x_13 = 11;
+    return x_13;
   }
   }
   throw Error('Invalid constructor');
@@ -5781,6 +6497,180 @@ code["Katazume.infer"] = function(x_1, x_2, x_3) {
     }
     throw Error('Invalid constructor');
   }
+  case 8: {
+    const x_90 = x_3[2];
+    const x_91 = x_3[3];
+    function block_92(x_93, x_94) {
+      const x_95 = code["Katazume.infer"](x_1, x_2, x_91);
+      switch (tag(x_95)) {
+      case 0: {
+        return x_95;
+      }
+      case 1: {
+        const x_96 = x_95[1];
+        function block_97(x_98, x_99) {
+          function block_100(x_101) {
+            function block_102(x_103) {
+              return x_103;
+            }
+            switch (tag(x_99)) {
+            case 0: {
+              x_98[1] = x_101;
+              return block_102(x_98);
+            }
+            case 1: {
+              const x_104 = [1, x_101];
+              return block_102(x_104);
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          switch (tag(x_94)) {
+          case 0: {
+            x_93[0] = 5;
+            x_93[3] = x_90;
+            x_93[2] = x_96;
+            x_93[1] = x_1;
+            return block_100(x_93);
+          }
+          case 1: {
+            const x_105 = [5, x_1, x_96, x_90];
+            return block_100(x_105);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        const x_106 = 1;
+        switch (tag(x_106)) {
+        case 0: {
+          return block_97(x_95, x_106);
+        }
+        case 1: {
+          return block_97(0, x_106);
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    const x_107 = 1;
+    switch (tag(x_107)) {
+    case 0: {
+      const x_108 = x_3[1];
+      return block_92(x_3, x_107);
+    }
+    case 1: {
+      return block_92(0, x_107);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 9: {
+    const x_109 = x_3[2];
+    const x_110 = x_3[3];
+    function block_111(x_112, x_113) {
+      const x_114 = code["Katazume.infer"](x_1, x_2, x_110);
+      switch (tag(x_114)) {
+      case 0: {
+        return x_114;
+      }
+      case 1: {
+        const x_115 = x_114[1];
+        function block_116(x_117, x_118) {
+          function block_119(x_120) {
+            function block_121(x_122) {
+              return x_122;
+            }
+            switch (tag(x_118)) {
+            case 0: {
+              x_117[1] = x_120;
+              return block_121(x_117);
+            }
+            case 1: {
+              const x_123 = [1, x_120];
+              return block_121(x_123);
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          switch (tag(x_113)) {
+          case 0: {
+            x_112[0] = 5;
+            x_112[3] = x_115;
+            x_112[1] = x_1;
+            return block_119(x_112);
+          }
+          case 1: {
+            const x_124 = [5, x_1, x_109, x_115];
+            return block_119(x_124);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        const x_125 = 1;
+        switch (tag(x_125)) {
+        case 0: {
+          return block_116(x_114, x_125);
+        }
+        case 1: {
+          return block_116(0, x_125);
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    const x_126 = 1;
+    switch (tag(x_126)) {
+    case 0: {
+      const x_127 = x_3[1];
+      return block_111(x_3, x_126);
+    }
+    case 1: {
+      return block_111(0, x_126);
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 10: {
+    const x_128 = x_3[2];
+    const x_129 = x_3[3];
+    const x_130 = x_3[4];
+    const x_131 = code["Katazume.infer"](x_1, x_2, x_128);
+    switch (tag(x_131)) {
+    case 0: {
+      return x_131;
+    }
+    case 1: {
+      const x_132 = x_131[1];
+      const x_133 = code["Katazume.infer"](x_1, x_2, x_129);
+      switch (tag(x_133)) {
+      case 0: {
+        return x_133;
+      }
+      case 1: {
+        const x_134 = x_133[1];
+        const x_135 = code["Katazume.infer"](x_1, x_2, x_130);
+        switch (tag(x_135)) {
+        case 0: {
+          return x_135;
+        }
+        case 1: {
+          const x_136 = x_135[1];
+          const x_137 = code["_private.Katazume.Core.0.Katazume.casesResult"](x_1, x_132, x_134, x_136);
+          return x_137;
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    }
+    throw Error('Invalid constructor');
+  }
   }
   throw Error('Invalid constructor');
 };
@@ -5903,6 +6793,79 @@ code["_private.Katazume.Core.0.Katazume.unpackResult"] = function(x_1, x_2, x_3,
   default: {
     const x_13 = 0;
     return x_13;
+  }
+  }
+  throw Error('Invalid constructor');
+};
+code["_private.Katazume.Core.0.Katazume.casesResult"] = function(x_1, x_2, x_3, x_4) {
+  switch (tag(x_2)) {
+  case 5: {
+    switch (tag(x_3)) {
+    case 2: {
+      const x_5 = x_2[2];
+      const x_6 = x_2[3];
+      const x_7 = x_3[2];
+      const x_8 = x_3[3];
+      function block_9(x_10, x_11) {
+        const x_12 = code["Katazume.instDecidableEqTy.decEq"](x_1, x_5, x_7);
+        switch (tag(x_12)) {
+        case 0: {
+          const x_13 = 0;
+          return x_13;
+        }
+        case 1: {
+          function block_14(x_15) {
+            const x_16 = code["Katazume.instDecidableEqTy.decEq"](x_1, x_4, x_15);
+            switch (tag(x_16)) {
+            case 0: {
+              const x_17 = 0;
+              return x_17;
+            }
+            case 1: {
+              const x_18 = [1, x_8];
+              return x_18;
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          switch (tag(x_11)) {
+          case 0: {
+            x_10[2] = x_6;
+            x_10[1] = x_1;
+            return block_14(x_10);
+          }
+          case 1: {
+            const x_19 = [2, x_1, x_6, x_8];
+            return block_14(x_19);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      const x_20 = 1;
+      switch (tag(x_20)) {
+      case 0: {
+        const x_21 = x_3[1];
+        return block_9(x_3, x_20);
+      }
+      case 1: {
+        return block_9(0, x_20);
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_22 = 0;
+      return x_22;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  default: {
+    const x_23 = 0;
+    return x_23;
   }
   }
   throw Error('Invalid constructor');
@@ -8014,6 +8977,735 @@ code["Katazume.elaborate"] = function(x_1, x_2, x_3, x_4) {
     default: {
       const x_529 = code["Katazume.elaborate._closed_0"]();
       return x_529;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 9: {
+    switch (tag(x_4)) {
+    case 1: {
+      const x_530 = x_4[1];
+      switch (tag(x_530)) {
+      case 5: {
+        const x_531 = x_3[1];
+        function block_532(x_533, x_534) {
+          const x_535 = x_530[2];
+          const x_536 = x_530[3];
+          function block_537(x_538) {
+            const x_539 = code["Katazume.elaborate"](x_1, x_2, x_531, x_538);
+            switch (tag(x_539)) {
+            case 0: {
+              const x_540 = x_539[1];
+              function block_541(x_542, x_543) {
+                const x_544 = 0;
+                const x_545 = [5, x_544, x_540];
+                function block_546(x_547) {
+                  return x_547;
+                }
+                switch (tag(x_543)) {
+                case 0: {
+                  x_542[1] = x_545;
+                  return block_546(x_542);
+                }
+                case 1: {
+                  const x_548 = [0, x_545];
+                  return block_546(x_548);
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              const x_549 = 1;
+              switch (tag(x_549)) {
+              case 0: {
+                return block_541(x_539, x_549);
+              }
+              case 1: {
+                return block_541(0, x_549);
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            case 1: {
+              switch (tag(x_539)) {
+              case 0: {
+                return x_539;
+              }
+              case 1: {
+                const x_550 = x_539[1];
+                const x_551 = x_550[2];
+                const x_552 = x_550[3];
+                function block_553(x_554, x_555) {
+                  function block_556(x_557) {
+                    function block_558(x_559) {
+                      return block_5(x_559);
+                    }
+                    switch (tag(x_555)) {
+                    case 0: {
+                      x_554[2] = x_557;
+                      x_554[1] = x_530;
+                      return block_558(x_554);
+                    }
+                    case 1: {
+                      const x_560 = [0, x_530, x_557, x_552];
+                      return block_558(x_560);
+                    }
+                    }
+                    throw Error('Invalid constructor');
+                  }
+                  switch (tag(x_551)) {
+                  case 0: {
+                    return block_556(x_551);
+                  }
+                  case 1: {
+                    const x_561 = x_551[1];
+                    function block_562(x_563, x_564) {
+                      const x_565 = [8, x_1, x_536, x_561];
+                      function block_566(x_567) {
+                        return block_556(x_567);
+                      }
+                      switch (tag(x_564)) {
+                      case 0: {
+                        x_563[1] = x_565;
+                        return block_566(x_563);
+                      }
+                      case 1: {
+                        const x_568 = [1, x_565];
+                        return block_566(x_568);
+                      }
+                      }
+                      throw Error('Invalid constructor');
+                    }
+                    const x_569 = 1;
+                    switch (tag(x_569)) {
+                    case 0: {
+                      return block_562(x_551, x_569);
+                    }
+                    case 1: {
+                      return block_562(0, x_569);
+                    }
+                    }
+                    throw Error('Invalid constructor');
+                  }
+                  }
+                  throw Error('Invalid constructor');
+                }
+                const x_570 = 1;
+                switch (tag(x_570)) {
+                case 0: {
+                  const x_571 = x_550[1];
+                  return block_553(x_550, x_570);
+                }
+                case 1: {
+                  return block_553(0, x_570);
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          switch (tag(x_534)) {
+          case 0: {
+            x_533[0] = 1;
+            x_533[1] = x_535;
+            return block_537(x_533);
+          }
+          case 1: {
+            const x_572 = [1, x_535];
+            return block_537(x_572);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        const x_573 = 1;
+        switch (tag(x_573)) {
+        case 0: {
+          return block_532(x_3, x_573);
+        }
+        case 1: {
+          return block_532(0, x_573);
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        function block_574(x_575, x_576) {
+          const x_577 = [8, x_1, x_530];
+          function block_578(x_579) {
+            return x_579;
+          }
+          switch (tag(x_576)) {
+          case 0: {
+            x_575[0] = 0;
+            x_575[1] = x_577;
+            return block_578(x_575);
+          }
+          case 1: {
+            const x_580 = [0, x_577];
+            return block_578(x_580);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        const x_581 = 1;
+        switch (tag(x_581)) {
+        case 0: {
+          const x_582 = x_4[1];
+          return block_574(x_4, x_581);
+        }
+        case 1: {
+          return block_574(0, x_581);
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_583 = code["Katazume.elaborate._closed_0"]();
+      return x_583;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 10: {
+    switch (tag(x_4)) {
+    case 1: {
+      const x_584 = x_4[1];
+      switch (tag(x_584)) {
+      case 5: {
+        const x_585 = x_3[1];
+        function block_586(x_587, x_588) {
+          const x_589 = x_584[2];
+          const x_590 = x_584[3];
+          function block_591(x_592) {
+            const x_593 = code["Katazume.elaborate"](x_1, x_2, x_585, x_592);
+            switch (tag(x_593)) {
+            case 0: {
+              const x_594 = x_593[1];
+              function block_595(x_596, x_597) {
+                const x_598 = 0;
+                const x_599 = [5, x_598, x_594];
+                function block_600(x_601) {
+                  return x_601;
+                }
+                switch (tag(x_597)) {
+                case 0: {
+                  x_596[1] = x_599;
+                  return block_600(x_596);
+                }
+                case 1: {
+                  const x_602 = [0, x_599];
+                  return block_600(x_602);
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              const x_603 = 1;
+              switch (tag(x_603)) {
+              case 0: {
+                return block_595(x_593, x_603);
+              }
+              case 1: {
+                return block_595(0, x_603);
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            case 1: {
+              switch (tag(x_593)) {
+              case 0: {
+                return x_593;
+              }
+              case 1: {
+                const x_604 = x_593[1];
+                const x_605 = x_604[2];
+                const x_606 = x_604[3];
+                function block_607(x_608, x_609) {
+                  function block_610(x_611) {
+                    function block_612(x_613) {
+                      return block_5(x_613);
+                    }
+                    switch (tag(x_609)) {
+                    case 0: {
+                      x_608[2] = x_611;
+                      x_608[1] = x_584;
+                      return block_612(x_608);
+                    }
+                    case 1: {
+                      const x_614 = [0, x_584, x_611, x_606];
+                      return block_612(x_614);
+                    }
+                    }
+                    throw Error('Invalid constructor');
+                  }
+                  switch (tag(x_605)) {
+                  case 0: {
+                    return block_610(x_605);
+                  }
+                  case 1: {
+                    const x_615 = x_605[1];
+                    function block_616(x_617, x_618) {
+                      const x_619 = [9, x_1, x_589, x_615];
+                      function block_620(x_621) {
+                        return block_610(x_621);
+                      }
+                      switch (tag(x_618)) {
+                      case 0: {
+                        x_617[1] = x_619;
+                        return block_620(x_617);
+                      }
+                      case 1: {
+                        const x_622 = [1, x_619];
+                        return block_620(x_622);
+                      }
+                      }
+                      throw Error('Invalid constructor');
+                    }
+                    const x_623 = 1;
+                    switch (tag(x_623)) {
+                    case 0: {
+                      return block_616(x_605, x_623);
+                    }
+                    case 1: {
+                      return block_616(0, x_623);
+                    }
+                    }
+                    throw Error('Invalid constructor');
+                  }
+                  }
+                  throw Error('Invalid constructor');
+                }
+                const x_624 = 1;
+                switch (tag(x_624)) {
+                case 0: {
+                  const x_625 = x_604[1];
+                  return block_607(x_604, x_624);
+                }
+                case 1: {
+                  return block_607(0, x_624);
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          switch (tag(x_588)) {
+          case 0: {
+            x_587[0] = 1;
+            x_587[1] = x_590;
+            return block_591(x_587);
+          }
+          case 1: {
+            const x_626 = [1, x_590];
+            return block_591(x_626);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        const x_627 = 1;
+        switch (tag(x_627)) {
+        case 0: {
+          return block_586(x_3, x_627);
+        }
+        case 1: {
+          return block_586(0, x_627);
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      default: {
+        function block_628(x_629, x_630) {
+          const x_631 = [8, x_1, x_584];
+          function block_632(x_633) {
+            return x_633;
+          }
+          switch (tag(x_630)) {
+          case 0: {
+            x_629[0] = 0;
+            x_629[1] = x_631;
+            return block_632(x_629);
+          }
+          case 1: {
+            const x_634 = [0, x_631];
+            return block_632(x_634);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        const x_635 = 1;
+        switch (tag(x_635)) {
+        case 0: {
+          const x_636 = x_4[1];
+          return block_628(x_4, x_635);
+        }
+        case 1: {
+          return block_628(0, x_635);
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_637 = code["Katazume.elaborate._closed_0"]();
+      return x_637;
+    }
+    }
+    throw Error('Invalid constructor');
+  }
+  case 11: {
+    switch (tag(x_4)) {
+    case 1: {
+      const x_638 = x_3[1];
+      const x_639 = x_3[2];
+      const x_640 = x_3[3];
+      const x_641 = x_4[1];
+      const x_642 = 0;
+      const x_643 = code["Katazume.elaborate"](x_1, x_2, x_638, x_642);
+      switch (tag(x_643)) {
+      case 0: {
+        const x_644 = x_643[1];
+        function block_645(x_646, x_647) {
+          const x_648 = 0;
+          const x_649 = [5, x_648, x_644];
+          function block_650(x_651) {
+            return x_651;
+          }
+          switch (tag(x_647)) {
+          case 0: {
+            x_646[1] = x_649;
+            return block_650(x_646);
+          }
+          case 1: {
+            const x_652 = [0, x_649];
+            return block_650(x_652);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        const x_653 = 1;
+        switch (tag(x_653)) {
+        case 0: {
+          return block_645(x_643, x_653);
+        }
+        case 1: {
+          return block_645(0, x_653);
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      case 1: {
+        switch (tag(x_643)) {
+        case 0: {
+          return x_643;
+        }
+        case 1: {
+          const x_654 = x_643[1];
+          function block_655(x_656, x_657) {
+            const x_658 = x_654[1];
+            switch (tag(x_658)) {
+            case 5: {
+              const x_659 = x_654[2];
+              const x_660 = x_654[3];
+              function block_661(x_662, x_663) {
+                const x_664 = x_658[2];
+                const x_665 = x_658[3];
+                function block_666(x_667, x_668) {
+                  function block_669(x_670) {
+                    const x_671 = [1, x_670];
+                    const x_672 = code["Katazume.elaborate"](x_1, x_2, x_639, x_671);
+                    switch (tag(x_672)) {
+                    case 0: {
+                      const x_673 = x_672[1];
+                      function block_674(x_675, x_676) {
+                        const x_677 = 1;
+                        const x_678 = [5, x_677, x_673];
+                        function block_679(x_680) {
+                          return x_680;
+                        }
+                        switch (tag(x_676)) {
+                        case 0: {
+                          x_675[1] = x_678;
+                          return block_679(x_675);
+                        }
+                        case 1: {
+                          const x_681 = [0, x_678];
+                          return block_679(x_681);
+                        }
+                        }
+                        throw Error('Invalid constructor');
+                      }
+                      const x_682 = 1;
+                      switch (tag(x_682)) {
+                      case 0: {
+                        return block_674(x_672, x_682);
+                      }
+                      case 1: {
+                        return block_674(0, x_682);
+                      }
+                      }
+                      throw Error('Invalid constructor');
+                    }
+                    case 1: {
+                      switch (tag(x_672)) {
+                      case 0: {
+                        return x_672;
+                      }
+                      case 1: {
+                        const x_683 = x_672[1];
+                        function block_684(x_685) {
+                          const x_686 = [1, x_685];
+                          const x_687 = code["Katazume.elaborate"](x_1, x_2, x_640, x_686);
+                          switch (tag(x_687)) {
+                          case 0: {
+                            const x_688 = x_687[1];
+                            function block_689(x_690, x_691) {
+                              const x_692 = 2;
+                              const x_693 = [5, x_692, x_688];
+                              function block_694(x_695) {
+                                return x_695;
+                              }
+                              switch (tag(x_691)) {
+                              case 0: {
+                                x_690[1] = x_693;
+                                return block_694(x_690);
+                              }
+                              case 1: {
+                                const x_696 = [0, x_693];
+                                return block_694(x_696);
+                              }
+                              }
+                              throw Error('Invalid constructor');
+                            }
+                            const x_697 = 1;
+                            switch (tag(x_697)) {
+                            case 0: {
+                              return block_689(x_687, x_697);
+                            }
+                            case 1: {
+                              return block_689(0, x_697);
+                            }
+                            }
+                            throw Error('Invalid constructor');
+                          }
+                          case 1: {
+                            switch (tag(x_687)) {
+                            case 0: {
+                              return x_687;
+                            }
+                            case 1: {
+                              const x_698 = x_687[1];
+                              function block_699(x_700) {
+                                const x_701 = x_683[3];
+                                const x_702 = x_698[3];
+                                function block_703(x_704, x_705) {
+                                  const x_706 = code["List.appendTR._redArg"](x_660, x_701);
+                                  const x_707 = code["List.appendTR._redArg"](x_706, x_702);
+                                  function block_708(x_709) {
+                                    return block_5(x_709);
+                                  }
+                                  switch (tag(x_705)) {
+                                  case 0: {
+                                    x_704[3] = x_707;
+                                    x_704[2] = x_700;
+                                    x_704[1] = x_641;
+                                    return block_708(x_704);
+                                  }
+                                  case 1: {
+                                    const x_710 = [0, x_641, x_700, x_707];
+                                    return block_708(x_710);
+                                  }
+                                  }
+                                  throw Error('Invalid constructor');
+                                }
+                                const x_711 = 1;
+                                switch (tag(x_711)) {
+                                case 0: {
+                                  const x_712 = x_698[2];
+                                  const x_713 = x_698[1];
+                                  return block_703(x_698, x_711);
+                                }
+                                case 1: {
+                                  return block_703(0, x_711);
+                                }
+                                }
+                                throw Error('Invalid constructor');
+                              }
+                              switch (tag(x_659)) {
+                              case 0: {
+                                return block_699(x_659);
+                              }
+                              case 1: {
+                                const x_714 = x_683[2];
+                                switch (tag(x_714)) {
+                                case 0: {
+                                  return block_699(x_714);
+                                }
+                                case 1: {
+                                  const x_715 = x_698[2];
+                                  switch (tag(x_715)) {
+                                  case 0: {
+                                    return block_699(x_715);
+                                  }
+                                  case 1: {
+                                    const x_716 = x_659[1];
+                                    const x_717 = x_714[1];
+                                    const x_718 = x_715[1];
+                                    function block_719(x_720, x_721) {
+                                      const x_722 = [10, x_1, x_716, x_717, x_718];
+                                      function block_723(x_724) {
+                                        return block_699(x_724);
+                                      }
+                                      switch (tag(x_721)) {
+                                      case 0: {
+                                        x_720[1] = x_722;
+                                        return block_723(x_720);
+                                      }
+                                      case 1: {
+                                        const x_725 = [1, x_722];
+                                        return block_723(x_725);
+                                      }
+                                      }
+                                      throw Error('Invalid constructor');
+                                    }
+                                    const x_726 = 1;
+                                    switch (tag(x_726)) {
+                                    case 0: {
+                                      return block_719(x_715, x_726);
+                                    }
+                                    case 1: {
+                                      return block_719(0, x_726);
+                                    }
+                                    }
+                                    throw Error('Invalid constructor');
+                                  }
+                                  }
+                                  throw Error('Invalid constructor');
+                                }
+                                }
+                                throw Error('Invalid constructor');
+                              }
+                              }
+                              throw Error('Invalid constructor');
+                            }
+                            }
+                            throw Error('Invalid constructor');
+                          }
+                          }
+                          throw Error('Invalid constructor');
+                        }
+                        switch (tag(x_663)) {
+                        case 0: {
+                          x_662[0] = 2;
+                          x_662[3] = x_641;
+                          x_662[2] = x_665;
+                          x_662[1] = x_1;
+                          return block_684(x_662);
+                        }
+                        case 1: {
+                          const x_727 = [2, x_1, x_665, x_641];
+                          return block_684(x_727);
+                        }
+                        }
+                        throw Error('Invalid constructor');
+                      }
+                      }
+                      throw Error('Invalid constructor');
+                    }
+                    }
+                    throw Error('Invalid constructor');
+                  }
+                  switch (tag(x_668)) {
+                  case 0: {
+                    x_667[0] = 2;
+                    x_667[3] = x_641;
+                    x_667[1] = x_1;
+                    return block_669(x_667);
+                  }
+                  case 1: {
+                    const x_728 = [2, x_1, x_664, x_641];
+                    return block_669(x_728);
+                  }
+                  }
+                  throw Error('Invalid constructor');
+                }
+                const x_729 = 1;
+                switch (tag(x_729)) {
+                case 0: {
+                  const x_730 = x_658[1];
+                  return block_666(x_658, x_729);
+                }
+                case 1: {
+                  return block_666(0, x_729);
+                }
+                }
+                throw Error('Invalid constructor');
+              }
+              const x_731 = 1;
+              switch (tag(x_731)) {
+              case 0: {
+                const x_732 = x_654[1];
+                return block_661(x_654, x_731);
+              }
+              case 1: {
+                return block_661(0, x_731);
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            default: {
+              const x_733 = 0;
+              const x_734 = [8, x_1, x_658];
+              const x_735 = [5, x_733, x_734];
+              function block_736(x_737) {
+                return x_737;
+              }
+              switch (tag(x_657)) {
+              case 0: {
+                x_656[0] = 0;
+                x_656[1] = x_735;
+                return block_736(x_656);
+              }
+              case 1: {
+                const x_738 = [0, x_735];
+                return block_736(x_738);
+              }
+              }
+              throw Error('Invalid constructor');
+            }
+            }
+            throw Error('Invalid constructor');
+          }
+          const x_739 = 1;
+          switch (tag(x_739)) {
+          case 0: {
+            return block_655(x_643, x_739);
+          }
+          case 1: {
+            return block_655(0, x_739);
+          }
+          }
+          throw Error('Invalid constructor');
+        }
+        }
+        throw Error('Invalid constructor');
+      }
+      }
+      throw Error('Invalid constructor');
+    }
+    default: {
+      const x_740 = code["Katazume.elaborate._closed_0"]();
+      return x_740;
     }
     }
     throw Error('Invalid constructor');
@@ -11952,17 +13644,17 @@ code["Katazume.observe"] = function(x_1, x_2, x_3, x_4, x_5, x_6) {
 code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2, x_3, x_4, x_5, x_6, x_7, x_8, x_9, x_10) {
   function block_11(x_12, x_13, x_14, x_15, x_16) {
     const x_17 = 0;
-    const x_18 = [1, x_12, x_17];
+    const x_18 = [1, x_13, x_17];
     const x_19 = 0;
-    switch (tag(x_13)) {
+    switch (tag(x_14)) {
     case 0: {
-      const x_20 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_16, x_18, x_14, x_15, x_19, x_13, x_15, x_15);
+      const x_20 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_16, x_18, x_12, x_15, x_19, x_14, x_15, x_15);
       return x_20;
     }
     case 1: {
-      const x_21 = x_13[1];
+      const x_21 = x_14[1];
       const x_22 = code["Katazume.Ty.unweaken?"](x_1, x_21);
-      const x_23 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_16, x_18, x_14, x_15, x_19, x_22, x_15, x_15);
+      const x_23 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_16, x_18, x_12, x_15, x_19, x_22, x_15, x_15);
       return x_23;
     }
     }
@@ -11974,7 +13666,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
     case 0: {
       const x_29 = x_25[2];
       const x_30 = x_25[3];
-      return block_11(x_29, x_30, x_27, x_26, x_28);
+      return block_11(x_27, x_29, x_30, x_26, x_28);
     }
     case 1: {
       const x_31 = x_25[2];
@@ -11983,7 +13675,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
       function block_34(x_35, x_36) {
         const x_37 = [6, x_1, x_33];
         function block_38(x_39) {
-          return block_11(x_31, x_32, x_27, x_26, x_39);
+          return block_11(x_27, x_31, x_32, x_26, x_39);
         }
         switch (tag(x_36)) {
         case 0: {
@@ -12012,21 +13704,21 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
     throw Error('Invalid constructor');
   }
   function block_42(x_43, x_44, x_45, x_46, x_47) {
-    const x_48 = x_46[2];
-    const x_49 = x_46[3];
-    const x_50 = x_43[2];
-    const x_51 = x_43[3];
+    const x_48 = x_44[2];
+    const x_49 = x_44[3];
+    const x_50 = x_45[2];
+    const x_51 = x_45[3];
     const x_52 = 0;
     const x_53 = [1, x_50, x_52];
     const x_54 = [1, x_48, x_53];
     const x_55 = 0;
     switch (tag(x_49)) {
     case 0: {
-      const x_56 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_45, x_54, x_47, x_44, x_55, x_51, x_44, x_44);
+      const x_56 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_46, x_54, x_47, x_43, x_55, x_51, x_43, x_43);
       return x_56;
     }
     case 1: {
-      const x_57 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_45, x_54, x_47, x_44, x_55, x_49, x_44, x_44);
+      const x_57 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_46, x_54, x_47, x_43, x_55, x_49, x_43, x_43);
       return x_57;
     }
     }
@@ -12036,7 +13728,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
     switch (tag(x_6)) {
     case 0: {
       const x_63 = 0;
-      return block_42(x_59, x_60, x_62, x_61, x_63);
+      return block_42(x_59, x_60, x_61, x_62, x_63);
     }
     case 1: {
       const x_64 = x_6[1];
@@ -12045,11 +13737,11 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
       case 0: {
         const x_66 = [3, x_1, x_64];
         const x_67 = [1, x_66];
-        return block_42(x_59, x_60, x_62, x_61, x_67);
+        return block_42(x_59, x_60, x_61, x_62, x_67);
       }
       case 1: {
         const x_68 = 0;
-        return block_42(x_59, x_60, x_62, x_61, x_68);
+        return block_42(x_59, x_60, x_61, x_62, x_68);
       }
       }
       throw Error('Invalid constructor');
@@ -12063,14 +13755,14 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
     const x_77 = 0;
     const x_78 = [1, x_75, x_77];
     const x_79 = 0;
-    const x_80 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_70, x_78, x_74, x_73, x_79, x_76, x_72, x_72);
+    const x_80 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_73, x_78, x_74, x_72, x_79, x_76, x_70, x_70);
     return x_80;
   }
   function block_81(x_82, x_83, x_84, x_85) {
     switch (tag(x_6)) {
     case 0: {
       const x_86 = 0;
-      return block_69(x_85, x_82, x_83, x_84, x_86);
+      return block_69(x_82, x_83, x_84, x_85, x_86);
     }
     case 1: {
       const x_87 = x_6[1];
@@ -12079,11 +13771,11 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
       case 0: {
         const x_89 = [2, x_1, x_87];
         const x_90 = [1, x_89];
-        return block_69(x_85, x_82, x_83, x_84, x_90);
+        return block_69(x_82, x_83, x_84, x_85, x_90);
       }
       case 1: {
         const x_91 = 0;
-        return block_69(x_85, x_82, x_83, x_84, x_91);
+        return block_69(x_82, x_83, x_84, x_85, x_91);
       }
       }
       throw Error('Invalid constructor');
@@ -12093,24 +13785,24 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
   }
   function block_92(x_93, x_94, x_95, x_96, x_97) {
     const x_98 = 0;
-    const x_99 = [1, x_93, x_98];
+    const x_99 = [1, x_95, x_98];
     const x_100 = 1;
-    const x_101 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_95, x_99, x_97, x_94, x_100, x_96, x_94, x_94);
+    const x_101 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_94, x_99, x_97, x_96, x_100, x_93, x_96, x_96);
     return x_101;
   }
   function block_102(x_103, x_104, x_105, x_106, x_107) {
-    const x_108 = code["Katazume.leftType._redArg"](x_105);
+    const x_108 = code["Katazume.leftType._redArg"](x_104);
     switch (tag(x_108)) {
     case 0: {
       const x_109 = 0;
-      const x_110 = [3, x_1, x_105];
+      const x_110 = [3, x_1, x_104];
       const x_111 = [5, x_109, x_110];
       const x_112 = [1, x_111];
-      return block_92(x_103, x_104, x_107, x_106, x_112);
+      return block_92(x_103, x_107, x_105, x_106, x_112);
     }
     case 1: {
       const x_113 = 0;
-      return block_92(x_103, x_104, x_107, x_106, x_113);
+      return block_92(x_103, x_107, x_105, x_106, x_113);
     }
     }
     throw Error('Invalid constructor');
@@ -12124,7 +13816,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
     case 0: {
       const x_120 = x_118[2];
       const x_121 = x_118[3];
-      return block_92(x_120, x_116, x_119, x_121, x_116);
+      return block_92(x_121, x_119, x_120, x_116, x_116);
     }
     case 1: {
       switch (tag(x_5)) {
@@ -12133,14 +13825,14 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
         const x_123 = x_118[3];
         const x_124 = x_119[1];
         const x_125 = code["Katazume.leftType._redArg"](x_124);
-        return block_102(x_122, x_116, x_124, x_123, x_125);
+        return block_102(x_123, x_124, x_122, x_116, x_125);
       }
       default: {
         const x_126 = x_118[2];
         const x_127 = x_118[3];
         const x_128 = x_119[1];
         const x_129 = code["Katazume.rightType._redArg"](x_128);
-        return block_102(x_126, x_116, x_128, x_127, x_129);
+        return block_102(x_127, x_128, x_126, x_116, x_129);
       }
       }
       throw Error('Invalid constructor');
@@ -12150,23 +13842,23 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
   }
   function block_130(x_131, x_132, x_133, x_134, x_135) {
     const x_136 = 0;
-    const x_137 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_132, x_133, x_135, x_131, x_136, x_134, x_131, x_131);
+    const x_137 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_132, x_134, x_135, x_133, x_136, x_131, x_133, x_133);
     return x_137;
   }
   function block_138(x_139, x_140, x_141) {
-    const x_142 = x_140[2];
-    const x_143 = x_140[3];
+    const x_142 = x_139[2];
+    const x_143 = x_139[3];
     const x_144 = 0;
     const x_145 = [1, x_142, x_144];
     switch (tag(x_6)) {
     case 0: {
       const x_146 = 0;
-      return block_130(x_139, x_141, x_145, x_143, x_146);
+      return block_130(x_143, x_141, x_140, x_145, x_146);
     }
     case 1: {
       const x_147 = x_6[1];
       const x_148 = code["_private.Katazume.Preview.0.Katazume.sumIssue"](x_1, x_147);
-      return block_130(x_139, x_141, x_145, x_143, x_148);
+      return block_130(x_143, x_141, x_140, x_145, x_148);
     }
     }
     throw Error('Invalid constructor');
@@ -12177,14 +13869,14 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
     const x_155 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_1, x_2, x_3, x_4, x_150, x_152, x_153, x_153, x_154, x_153);
     switch (tag(x_151)) {
     case 0: {
-      return block_138(x_153, x_155, x_153);
+      return block_138(x_155, x_153, x_153);
     }
     case 1: {
       const x_156 = x_151[1];
       const x_157 = x_155[1];
       switch (tag(x_157)) {
       case 0: {
-        return block_138(x_153, x_155, x_157);
+        return block_138(x_155, x_153, x_157);
       }
       case 1: {
         switch (tag(x_5)) {
@@ -12194,7 +13886,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
           function block_160(x_161, x_162) {
             const x_163 = [5, x_1, x_159, x_158];
             function block_164(x_165) {
-              return block_138(x_153, x_155, x_165);
+              return block_138(x_155, x_153, x_165);
             }
             switch (tag(x_162)) {
             case 0: {
@@ -12225,7 +13917,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
           function block_170(x_171, x_172) {
             const x_173 = [5, x_1, x_168, x_169];
             function block_174(x_175) {
-              return block_138(x_153, x_155, x_175);
+              return block_138(x_155, x_153, x_175);
             }
             switch (tag(x_172)) {
             case 0: {
@@ -12363,27 +14055,27 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
   case 1: {
     const x_216 = x_5[1];
     function block_217(x_218, x_219, x_220) {
-      const x_221 = [1, x_219, x_4];
+      const x_221 = [1, x_218, x_4];
       const x_222 = 0;
       const x_223 = 0;
-      const x_224 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_1, x_2, x_220, x_221, x_216, x_218, x_222, x_222, x_223, x_222);
-      switch (tag(x_219)) {
+      const x_224 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_1, x_2, x_220, x_221, x_216, x_219, x_222, x_222, x_223, x_222);
+      switch (tag(x_218)) {
       case 0: {
-        return block_81(x_224, x_222, x_219, x_219);
+        return block_81(x_222, x_224, x_218, x_218);
       }
       case 1: {
         const x_225 = x_224[1];
         switch (tag(x_225)) {
         case 0: {
-          return block_81(x_224, x_222, x_219, x_225);
+          return block_81(x_222, x_224, x_218, x_225);
         }
         case 1: {
-          const x_226 = x_219[1];
+          const x_226 = x_218[1];
           const x_227 = x_225[1];
           function block_228(x_229, x_230) {
             const x_231 = [2, x_1, x_226, x_227];
             function block_232(x_233) {
-              return block_81(x_224, x_222, x_219, x_233);
+              return block_81(x_222, x_224, x_218, x_233);
             }
             switch (tag(x_230)) {
             case 0: {
@@ -12417,7 +14109,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
     function block_236(x_237, x_238) {
       switch (tag(x_3)) {
       case 0: {
-        return block_217(x_237, x_238, x_3);
+        return block_217(x_238, x_237, x_3);
       }
       case 1: {
         const x_239 = x_3[1];
@@ -12425,7 +14117,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
           const x_243 = 1;
           const x_244 = code["Nat.add"](x_239, x_243);
           function block_245(x_246) {
-            return block_217(x_237, x_238, x_246);
+            return block_217(x_238, x_237, x_246);
           }
           switch (tag(x_242)) {
           case 0: {
@@ -12826,7 +14518,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
           return x_378;
         }
         function block_379(x_380, x_381, x_382, x_383) {
-          const x_384 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_1, x_380, x_3, x_4, x_262, x_381, x_381, x_381, x_382, x_383);
+          const x_384 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_1, x_380, x_3, x_4, x_262, x_382, x_382, x_382, x_381, x_383);
           const x_385 = code["_private.Katazume.Preview.0.Katazume.applyObserved"](x_1, x_384, x_6, x_373);
           return x_385;
         }
@@ -12842,10 +14534,10 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
               const x_391 = code["List.isEmpty._redArg"](x_9);
               switch (tag(x_391)) {
               case 0: {
-                return block_379(x_2, x_388, x_390, x_10);
+                return block_379(x_2, x_390, x_388, x_10);
               }
               case 1: {
-                return block_379(x_2, x_388, x_390, x_6);
+                return block_379(x_2, x_390, x_388, x_6);
               }
               }
               throw Error('Invalid constructor');
@@ -12916,17 +14608,17 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
     const x_404 = x_5[1];
     const x_405 = x_5[2];
     function block_406(x_407, x_408, x_409, x_410) {
-      const x_411 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_1, x_2, x_3, x_4, x_405, x_410, x_407, x_407, x_408, x_407);
-      const x_412 = x_409[1];
+      const x_411 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_1, x_2, x_3, x_4, x_405, x_410, x_407, x_407, x_409, x_407);
+      const x_412 = x_408[1];
       switch (tag(x_412)) {
       case 0: {
-        return block_58(x_411, x_407, x_409, x_412);
+        return block_58(x_407, x_408, x_411, x_412);
       }
       case 1: {
         const x_413 = x_411[1];
         switch (tag(x_413)) {
         case 0: {
-          return block_58(x_411, x_407, x_409, x_413);
+          return block_58(x_407, x_408, x_411, x_413);
         }
         case 1: {
           const x_414 = x_412[1];
@@ -12934,7 +14626,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
           function block_416(x_417, x_418) {
             const x_419 = [3, x_1, x_414, x_415];
             function block_420(x_421) {
-              return block_58(x_411, x_407, x_409, x_421);
+              return block_58(x_407, x_408, x_411, x_421);
             }
             switch (tag(x_418)) {
             case 0: {
@@ -12971,12 +14663,12 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
       const x_428 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_1, x_2, x_3, x_4, x_404, x_425, x_426, x_426, x_427, x_426);
       switch (tag(x_6)) {
       case 0: {
-        return block_406(x_426, x_427, x_428, x_6);
+        return block_406(x_426, x_428, x_427, x_6);
       }
       case 1: {
         const x_429 = x_6[1];
         const x_430 = code["Katazume.rightType._redArg"](x_429);
-        return block_406(x_426, x_427, x_428, x_430);
+        return block_406(x_426, x_428, x_427, x_430);
       }
       }
       throw Error('Invalid constructor');
@@ -13106,13 +14798,13 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
         throw Error('Invalid constructor');
       }
       function block_479(x_480, x_481, x_482, x_483, x_484) {
-        const x_485 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_482, x_2, x_3, x_481, x_454, x_483, x_480, x_484, x_459, x_458);
+        const x_485 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_482, x_2, x_3, x_480, x_454, x_481, x_483, x_484, x_459, x_458);
         switch (tag(x_461)) {
         case 0: {
           return block_464(x_485, x_458);
         }
         case 1: {
-          switch (tag(x_480)) {
+          switch (tag(x_483)) {
           case 0: {
             const x_486 = x_461[1];
             function block_487(x_488, x_489) {
@@ -13159,13 +14851,13 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
         const x_502 = code["Nat.add"](x_1, x_501);
         switch (tag(x_6)) {
         case 0: {
-          return block_479(x_498, x_499, x_502, x_500, x_6);
+          return block_479(x_498, x_500, x_502, x_499, x_6);
         }
         case 1: {
           const x_503 = x_6[1];
           const x_504 = code["Katazume.Ty.weaken"](x_1, x_503);
           const x_505 = [1, x_504];
-          return block_479(x_498, x_499, x_502, x_500, x_505);
+          return block_479(x_498, x_500, x_502, x_499, x_505);
         }
         }
         throw Error('Invalid constructor');
@@ -13174,12 +14866,12 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
         const x_508 = code["List.mapTR.loop._at_._private.Katazume.Preview.0.Katazume.observeTracking.spec_0"](x_1, x_4, x_459);
         switch (tag(x_507)) {
         case 0: {
-          return block_497(x_507, x_508, x_507);
+          return block_497(x_508, x_507, x_507);
         }
         case 1: {
           switch (tag(x_6)) {
           case 0: {
-            return block_497(x_507, x_508, x_6);
+            return block_497(x_508, x_507, x_6);
           }
           case 1: {
             const x_509 = x_507[1];
@@ -13189,7 +14881,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
             const x_513 = code["Nat.add"](x_1, x_512);
             const x_514 = [2, x_513, x_509, x_511];
             const x_515 = [1, x_514];
-            return block_497(x_507, x_508, x_515);
+            return block_497(x_508, x_507, x_515);
           }
           }
           throw Error('Invalid constructor');
@@ -13251,27 +14943,27 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
     function block_529(x_530, x_531) {
       const x_532 = 0;
       function block_533(x_534, x_535, x_536, x_537, x_538, x_539) {
-        const x_540 = code["Katazume.ExpectedType.ofSum"](x_1, x_538, x_539);
+        const x_540 = code["Katazume.ExpectedType.ofSum"](x_1, x_537, x_539);
         const x_541 = 0;
         const x_542 = [0, x_1, x_532, x_540, x_532, x_532, x_541, x_532];
-        const x_543 = code["_private.Katazume.Preview.0.Katazume.branchForHole"](x_1, x_537, x_6);
-        const x_544 = code["_private.Katazume.Preview.0.Katazume.branchForHole"](x_1, x_534, x_6);
+        const x_543 = code["_private.Katazume.Preview.0.Katazume.branchForHole"](x_1, x_538, x_6);
+        const x_544 = code["_private.Katazume.Preview.0.Katazume.branchForHole"](x_1, x_536, x_6);
         const x_545 = [1, x_544, x_541];
         const x_546 = [1, x_543, x_545];
         const x_547 = [1, x_542, x_546];
         const x_548 = 0;
-        const x_549 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_532, x_547, x_535, x_532, x_548, x_536, x_532, x_532);
+        const x_549 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_532, x_547, x_534, x_532, x_548, x_535, x_532, x_532);
         return x_549;
       }
       function block_550(x_551, x_552, x_553, x_554, x_555, x_556) {
-        switch (tag(x_551)) {
+        switch (tag(x_552)) {
         case 0: {
-          return block_533(x_552, x_553, x_554, x_555, x_556, x_551);
+          return block_533(x_551, x_553, x_554, x_556, x_555, x_552);
         }
         case 1: {
-          const x_557 = x_551[1];
+          const x_557 = x_552[1];
           const x_558 = code["_private.Katazume.Preview.0.Katazume.arrowDomain._redArg"](x_557);
-          return block_533(x_552, x_553, x_554, x_555, x_556, x_558);
+          return block_533(x_551, x_553, x_554, x_556, x_555, x_558);
         }
         }
         throw Error('Invalid constructor');
@@ -13283,24 +14975,24 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
       const x_563 = x_560[3];
       function block_564(x_565, x_566, x_567, x_568, x_569, x_570) {
         const x_571 = x_569[2];
-        const x_572 = x_565[2];
+        const x_572 = x_567[2];
         const x_573 = [1, x_572, x_559];
         const x_574 = [1, x_571, x_573];
         const x_575 = [1, x_562, x_574];
-        const x_576 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_567, x_575, x_570, x_532, x_566, x_568, x_532, x_532);
+        const x_576 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_6, x_568, x_575, x_570, x_532, x_565, x_566, x_532, x_532);
         return x_576;
       }
       function block_577(x_578, x_579, x_580, x_581, x_582) {
         switch (tag(x_561)) {
         case 0: {
-          return block_564(x_578, x_582, x_579, x_580, x_581, x_532);
+          return block_564(x_582, x_578, x_579, x_580, x_581, x_532);
         }
         case 1: {
           const x_583 = x_561[1];
           const x_584 = code["_private.Katazume.Preview.0.Katazume.sumIssue"](x_1, x_583);
           switch (tag(x_584)) {
           case 0: {
-            return block_564(x_578, x_582, x_579, x_580, x_581, x_584);
+            return block_564(x_582, x_578, x_579, x_580, x_581, x_584);
           }
           case 1: {
             const x_585 = x_584[1];
@@ -13308,7 +15000,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
               const x_589 = 0;
               const x_590 = [5, x_589, x_585];
               function block_591(x_592) {
-                return block_564(x_578, x_582, x_579, x_580, x_581, x_592);
+                return block_564(x_582, x_578, x_579, x_580, x_581, x_592);
               }
               switch (tag(x_588)) {
               case 0: {
@@ -13345,7 +15037,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
           const x_600 = code["_private.Katazume.Preview.0.Katazume.EditingTerm.isHole"](x_526);
           switch (tag(x_600)) {
           case 0: {
-            return block_577(x_596, x_597, x_599, x_598, x_600);
+            return block_577(x_599, x_596, x_597, x_598, x_600);
           }
           case 1: {
             const x_601 = x_598[1];
@@ -13353,12 +15045,12 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
             const x_603 = code["_private.Katazume.Preview.0.Katazume.branchConflict"](x_1, x_6, x_601, x_602);
             switch (tag(x_601)) {
             case 0: {
-              return block_550(x_602, x_596, x_603, x_599, x_598, x_601);
+              return block_550(x_603, x_602, x_599, x_596, x_598, x_601);
             }
             case 1: {
               const x_604 = x_601[1];
               const x_605 = code["_private.Katazume.Preview.0.Katazume.arrowDomain._redArg"](x_604);
-              return block_550(x_602, x_596, x_603, x_599, x_598, x_605);
+              return block_550(x_603, x_602, x_599, x_596, x_598, x_605);
             }
             }
             throw Error('Invalid constructor');
@@ -13368,7 +15060,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
         }
         case 1: {
           const x_606 = 0;
-          return block_577(x_596, x_597, x_599, x_598, x_606);
+          return block_577(x_599, x_596, x_597, x_598, x_606);
         }
         }
         throw Error('Invalid constructor');
@@ -13397,16 +15089,16 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
       function block_613(x_614, x_615, x_616, x_617, x_618) {
         switch (tag(x_618)) {
         case 0: {
-          return block_607(x_614, x_617, x_532);
+          return block_607(x_615, x_617, x_532);
         }
         case 1: {
-          switch (tag(x_615)) {
+          switch (tag(x_614)) {
           case 0: {
-            return block_607(x_614, x_617, x_532);
+            return block_607(x_615, x_617, x_532);
           }
           case 1: {
             const x_619 = [1, x_616];
-            return block_607(x_614, x_617, x_619);
+            return block_607(x_615, x_617, x_619);
           }
           }
           throw Error('Invalid constructor');
@@ -13416,16 +15108,16 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
       }
       function block_620(x_621, x_622, x_623, x_624) {
         const x_625 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_1, x_2, x_3, x_4, x_528, x_624, x_623, x_6, x_559, x_532);
-        switch (tag(x_622)) {
+        switch (tag(x_621)) {
         case 0: {
-          return block_607(x_625, x_621, x_532);
+          return block_607(x_625, x_622, x_532);
         }
         case 1: {
-          const x_626 = x_622[1];
-          const x_627 = x_621[1];
+          const x_626 = x_621[1];
+          const x_627 = x_622[1];
           switch (tag(x_627)) {
           case 0: {
-            return block_607(x_625, x_621, x_627);
+            return block_607(x_625, x_622, x_627);
           }
           case 1: {
             const x_628 = x_627[1];
@@ -13434,7 +15126,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
               const x_629 = x_625[1];
               switch (tag(x_629)) {
               case 0: {
-                return block_607(x_625, x_621, x_629);
+                return block_607(x_625, x_622, x_629);
               }
               case 1: {
                 const x_630 = x_629[1];
@@ -13450,17 +15142,17 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
                   const x_638 = code["Katazume.instDecidableEqTy.decEq"](x_1, x_634, x_636);
                   switch (tag(x_637)) {
                   case 0: {
-                    return block_613(x_625, x_638, x_634, x_621, x_637);
+                    return block_613(x_638, x_625, x_634, x_622, x_637);
                   }
                   case 1: {
                     const x_639 = code["Katazume.instDecidableEqTy.decEq"](x_1, x_632, x_635);
-                    return block_613(x_625, x_638, x_634, x_621, x_639);
+                    return block_613(x_638, x_625, x_634, x_622, x_639);
                   }
                   }
                   throw Error('Invalid constructor');
                 }
                 default: {
-                  return block_607(x_625, x_621, x_532);
+                  return block_607(x_625, x_622, x_532);
                 }
                 }
                 throw Error('Invalid constructor');
@@ -13469,7 +15161,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
               throw Error('Invalid constructor');
             }
             default: {
-              return block_607(x_625, x_621, x_532);
+              return block_607(x_625, x_622, x_532);
             }
             }
             throw Error('Invalid constructor');
@@ -13481,31 +15173,31 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
         throw Error('Invalid constructor');
       }
       function block_640(x_641, x_642, x_643, x_644) {
-        const x_645 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_1, x_2, x_3, x_4, x_527, x_644, x_643, x_6, x_559, x_532);
-        return block_620(x_645, x_642, x_641, x_641);
+        const x_645 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_1, x_2, x_3, x_4, x_527, x_644, x_642, x_6, x_559, x_532);
+        return block_620(x_641, x_645, x_643, x_643);
       }
       function block_646(x_647, x_648, x_649, x_650, x_651) {
-        const x_652 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_1, x_2, x_3, x_4, x_527, x_651, x_650, x_6, x_559, x_532);
+        const x_652 = code["_private.Katazume.Preview.0.Katazume.observeTracking"](x_1, x_2, x_3, x_4, x_527, x_651, x_648, x_6, x_559, x_532);
         switch (tag(x_6)) {
         case 0: {
-          return block_620(x_652, x_649, x_647, x_6);
+          return block_620(x_647, x_652, x_649, x_6);
         }
         case 1: {
           const x_653 = x_6[1];
           function block_654(x_655) {
             const x_656 = [1, x_655];
-            return block_620(x_652, x_649, x_647, x_656);
+            return block_620(x_647, x_652, x_649, x_656);
           }
           switch (tag(x_531)) {
           case 0: {
             x_530[0] = 2;
             x_530[3] = x_653;
-            x_530[2] = x_648;
+            x_530[2] = x_650;
             x_530[1] = x_1;
             return block_654(x_530);
           }
           case 1: {
-            const x_657 = [2, x_1, x_648, x_653];
+            const x_657 = [2, x_1, x_650, x_653];
             return block_654(x_657);
           }
           }
@@ -13523,7 +15215,7 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
         const x_659 = code["_private.Katazume.Preview.0.Katazume.sumParts._redArg"](x_658);
         switch (tag(x_659)) {
         case 0: {
-          return block_640(x_532, x_659, x_532, x_532);
+          return block_640(x_659, x_532, x_532, x_532);
         }
         case 1: {
           const x_660 = x_659[1];
@@ -13533,13 +15225,13 @@ code["_private.Katazume.Preview.0.Katazume.observeTracking"] = function(x_1, x_2
           const x_664 = [1, x_662];
           switch (tag(x_6)) {
           case 0: {
-            return block_646(x_664, x_662, x_659, x_663, x_6);
+            return block_646(x_659, x_663, x_664, x_662, x_6);
           }
           case 1: {
             const x_665 = x_6[1];
             const x_666 = [2, x_1, x_661, x_665];
             const x_667 = [1, x_666];
-            return block_646(x_664, x_662, x_659, x_663, x_667);
+            return block_646(x_659, x_663, x_664, x_662, x_667);
           }
           }
           throw Error('Invalid constructor');
@@ -13850,19 +15542,19 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
   const x_6 = x_2[2];
   const x_7 = x_2[3];
   function block_8(x_9, x_10, x_11, x_12, x_13, x_14) {
-    const x_15 = x_12[2];
-    const x_16 = x_13[2];
-    const x_17 = x_13[3];
+    const x_15 = x_11[2];
+    const x_16 = x_9[2];
+    const x_17 = x_9[3];
     const x_18 = 0;
     const x_19 = [1, x_16, x_18];
     const x_20 = [1, x_15, x_19];
     switch (tag(x_7)) {
     case 0: {
-      const x_21 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_3, x_14, x_20, x_10, x_9, x_11, x_17, x_9, x_9);
+      const x_21 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_3, x_14, x_20, x_13, x_12, x_10, x_17, x_12, x_12);
       return x_21;
     }
     case 1: {
-      const x_22 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_3, x_14, x_20, x_10, x_9, x_11, x_7, x_9, x_9);
+      const x_22 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_3, x_14, x_20, x_13, x_12, x_10, x_7, x_12, x_12);
       return x_22;
     }
     }
@@ -13873,27 +15565,27 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
     const x_30 = x_29[1];
     switch (tag(x_30)) {
     case 0: {
-      return block_8(x_24, x_25, x_26, x_29, x_27, x_30);
+      return block_8(x_24, x_25, x_29, x_26, x_27, x_30);
     }
     case 1: {
       const x_31 = x_30[1];
       const x_32 = code["_private.Katazume.Preview.0.Katazume.arrowResult._redArg"](x_31);
-      return block_8(x_24, x_25, x_26, x_29, x_27, x_32);
+      return block_8(x_24, x_25, x_29, x_26, x_27, x_32);
     }
     }
     throw Error('Invalid constructor');
   }
   function block_33(x_34, x_35, x_36) {
-    const x_37 = x_36[1];
+    const x_37 = x_34[1];
     const x_38 = 1;
     switch (tag(x_37)) {
     case 0: {
-      return block_23(x_34, x_35, x_38, x_36, x_37);
+      return block_23(x_34, x_38, x_35, x_36, x_37);
     }
     case 1: {
       switch (tag(x_3)) {
       case 0: {
-        return block_23(x_34, x_35, x_38, x_36, x_3);
+        return block_23(x_34, x_38, x_35, x_36, x_3);
       }
       case 1: {
         const x_39 = x_37[1];
@@ -13901,7 +15593,7 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
           const x_43 = x_3[1];
           const x_44 = [2, x_1, x_39, x_43];
           function block_45(x_46) {
-            return block_23(x_34, x_35, x_38, x_36, x_46);
+            return block_23(x_34, x_38, x_35, x_36, x_46);
           }
           switch (tag(x_42)) {
           case 0: {
@@ -13937,7 +15629,7 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
     const x_51 = x_4(x_50, x_50, x_50);
     switch (tag(x_5)) {
     case 0: {
-      return block_33(x_50, x_50, x_51);
+      return block_33(x_51, x_50, x_50);
     }
     case 1: {
       const x_52 = x_5[1];
@@ -13953,7 +15645,7 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
             const x_60 = [5, x_58, x_59];
             function block_61(x_62) {
               const x_63 = 1;
-              return block_23(x_50, x_62, x_63, x_51, x_50);
+              return block_23(x_51, x_63, x_50, x_62, x_50);
             }
             switch (tag(x_55)) {
             case 0: {
@@ -13968,13 +15660,13 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
             throw Error('Invalid constructor');
           }
           case 1: {
-            return block_33(x_50, x_50, x_51);
+            return block_33(x_51, x_50, x_50);
           }
           }
           throw Error('Invalid constructor');
         }
         default: {
-          return block_33(x_50, x_50, x_51);
+          return block_33(x_51, x_50, x_50);
         }
         }
         throw Error('Invalid constructor');
@@ -14007,10 +15699,10 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
             const x_75 = x_67[3];
             function block_76(x_77, x_78) {
               function block_79(x_80, x_81, x_82, x_83, x_84, x_85, x_86) {
-                switch (tag(x_81)) {
+                switch (tag(x_85)) {
                 case 0: {
                   function block_87(x_88) {
-                    const x_89 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_3, x_82, x_80, x_84, x_83, x_85, x_86, x_83, x_88);
+                    const x_89 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_3, x_80, x_81, x_84, x_82, x_83, x_86, x_82, x_88);
                     return x_89;
                   }
                   switch (tag(x_73)) {
@@ -14026,23 +15718,23 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
                   throw Error('Invalid constructor');
                 }
                 case 1: {
-                  const x_91 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_3, x_82, x_80, x_84, x_83, x_85, x_86, x_83, x_83);
+                  const x_91 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_3, x_80, x_81, x_84, x_82, x_83, x_86, x_82, x_82);
                   return x_91;
                 }
                 }
                 throw Error('Invalid constructor');
               }
               function block_92(x_93, x_94, x_95, x_96, x_97, x_98, x_99, x_100) {
-                const x_101 = x_99[2];
-                const x_102 = [1, x_97, x_98];
+                const x_101 = x_97[2];
+                const x_102 = [1, x_98, x_94];
                 const x_103 = [1, x_101, x_102];
                 const x_104 = 1;
                 switch (tag(x_7)) {
                 case 0: {
-                  return block_79(x_103, x_93, x_94, x_95, x_100, x_104, x_96);
+                  return block_79(x_93, x_103, x_96, x_104, x_100, x_99, x_95);
                 }
                 case 1: {
-                  return block_79(x_103, x_93, x_94, x_95, x_100, x_104, x_7);
+                  return block_79(x_93, x_103, x_96, x_104, x_100, x_99, x_7);
                 }
                 }
                 throw Error('Invalid constructor');
@@ -14052,23 +15744,23 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
                 const x_119 = [1, x_6, x_118];
                 const x_120 = 0;
                 const x_121 = 0;
-                const x_122 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_117, x_108, x_119, x_120, x_120, x_121, x_120, x_109, x_120);
-                switch (tag(x_116)) {
+                const x_122 = code["_private.Katazume.Preview.0.Katazume.observed"](x_1, x_117, x_116, x_119, x_120, x_120, x_121, x_120, x_115, x_120);
+                switch (tag(x_109)) {
                 case 1: {
-                  const x_123 = x_116[1];
+                  const x_123 = x_109[1];
                   switch (tag(x_123)) {
                   case 2: {
-                    switch (tag(x_111)) {
+                    switch (tag(x_113)) {
                     case 0: {
-                      switch (tag(x_115)) {
+                      switch (tag(x_112)) {
                       case 1: {
-                        const x_124 = x_115[1];
+                        const x_124 = x_112[1];
                         function block_125(x_126, x_127) {
                           function block_128(x_129) {
                             const x_130 = [11, x_1, x_129, x_124];
-                            const x_131 = [5, x_114, x_130];
+                            const x_131 = [5, x_110, x_130];
                             function block_132(x_133) {
-                              return block_92(x_109, x_110, x_120, x_113, x_112, x_118, x_122, x_133);
+                              return block_92(x_108, x_118, x_111, x_120, x_122, x_114, x_115, x_133);
                             }
                             switch (tag(x_127)) {
                             case 0: {
@@ -14098,7 +15790,7 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
                         const x_136 = 1;
                         switch (tag(x_136)) {
                         case 0: {
-                          return block_125(x_115, x_136);
+                          return block_125(x_112, x_136);
                         }
                         case 1: {
                           return block_125(0, x_136);
@@ -14108,30 +15800,30 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
                       }
                       default: {
                         const x_137 = code["_private.Katazume.Preview.0.Katazume.observeInstanceCall._closed_0"]();
-                        const x_138 = code["_private.Katazume.Preview.0.Katazume.observeInstanceCall._lam_0"](x_107, x_106, x_3, x_1, x_75, x_120, x_137, x_120, x_115);
-                        return block_92(x_109, x_110, x_120, x_113, x_112, x_118, x_122, x_138);
+                        const x_138 = code["_private.Katazume.Preview.0.Katazume.observeInstanceCall._lam_0"](x_107, x_106, x_3, x_1, x_75, x_120, x_137, x_120, x_112);
+                        return block_92(x_108, x_118, x_111, x_120, x_122, x_114, x_115, x_138);
                       }
                       }
                       throw Error('Invalid constructor');
                     }
                     default: {
                       const x_139 = code["_private.Katazume.Preview.0.Katazume.observeInstanceCall._closed_0"]();
-                      const x_140 = code["_private.Katazume.Preview.0.Katazume.observeInstanceCall._lam_0"](x_107, x_106, x_3, x_1, x_75, x_120, x_139, x_111, x_115);
-                      return block_92(x_109, x_110, x_120, x_113, x_112, x_118, x_122, x_140);
+                      const x_140 = code["_private.Katazume.Preview.0.Katazume.observeInstanceCall._lam_0"](x_107, x_106, x_3, x_1, x_75, x_120, x_139, x_113, x_112);
+                      return block_92(x_108, x_118, x_111, x_120, x_122, x_114, x_115, x_140);
                     }
                     }
                     throw Error('Invalid constructor');
                   }
                   default: {
-                    const x_141 = code["_private.Katazume.Preview.0.Katazume.observeInstanceCall._lam_0"](x_107, x_106, x_3, x_1, x_75, x_120, x_116, x_111, x_115);
-                    return block_92(x_109, x_110, x_120, x_113, x_112, x_118, x_122, x_141);
+                    const x_141 = code["_private.Katazume.Preview.0.Katazume.observeInstanceCall._lam_0"](x_107, x_106, x_3, x_1, x_75, x_120, x_109, x_113, x_112);
+                    return block_92(x_108, x_118, x_111, x_120, x_122, x_114, x_115, x_141);
                   }
                   }
                   throw Error('Invalid constructor');
                 }
                 default: {
-                  const x_142 = code["_private.Katazume.Preview.0.Katazume.observeInstanceCall._lam_0"](x_107, x_106, x_3, x_1, x_75, x_120, x_116, x_111, x_115);
-                  return block_92(x_109, x_110, x_120, x_113, x_112, x_118, x_122, x_142);
+                  const x_142 = code["_private.Katazume.Preview.0.Katazume.observeInstanceCall._lam_0"](x_107, x_106, x_3, x_1, x_75, x_120, x_109, x_113, x_112);
+                  return block_92(x_108, x_118, x_111, x_120, x_122, x_114, x_115, x_142);
                 }
                 }
                 throw Error('Invalid constructor');
@@ -14139,13 +15831,13 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
               function block_143(x_144, x_145, x_146, x_147, x_148, x_149, x_150, x_151, x_152, x_153, x_154) {
                 switch (tag(x_3)) {
                 case 0: {
-                  return block_105(x_144, x_146, x_153, x_151, x_144, x_149, x_148, x_150, x_145, x_147, x_152, x_153);
+                  return block_105(x_145, x_148, x_145, x_147, x_146, x_152, x_150, x_151, x_149, x_144, x_153, x_153);
                 }
                 case 1: {
                   const x_155 = x_3[1];
                   function block_156(x_157) {
                     const x_158 = [1, x_157];
-                    return block_105(x_144, x_146, x_153, x_151, x_144, x_149, x_148, x_150, x_145, x_147, x_152, x_158);
+                    return block_105(x_145, x_148, x_145, x_147, x_146, x_152, x_150, x_151, x_149, x_144, x_153, x_158);
                   }
                   switch (tag(x_78)) {
                   case 0: {
@@ -14165,38 +15857,38 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
                 throw Error('Invalid constructor');
               }
               function block_160(x_161, x_162, x_163, x_164, x_165, x_166, x_167, x_168, x_169, x_170) {
-                switch (tag(x_164)) {
+                switch (tag(x_166)) {
                 case 0: {
-                  switch (tag(x_169)) {
+                  switch (tag(x_165)) {
                   case 0: {
-                    return block_105(x_170, x_161, x_162, x_163, x_170, x_164, x_166, x_165, x_167, x_169, x_168, x_162);
+                    return block_105(x_170, x_161, x_170, x_162, x_164, x_163, x_165, x_166, x_167, x_168, x_169, x_169);
                   }
                   case 1: {
-                    const x_171 = x_169[1];
-                    return block_143(x_170, x_167, x_161, x_169, x_166, x_164, x_165, x_163, x_168, x_162, x_171);
+                    const x_171 = x_165[1];
+                    return block_143(x_168, x_170, x_164, x_162, x_161, x_167, x_165, x_166, x_163, x_169, x_171);
                   }
                   }
                   throw Error('Invalid constructor');
                 }
                 case 1: {
-                  const x_172 = x_164[1];
-                  return block_143(x_170, x_167, x_161, x_169, x_166, x_164, x_165, x_163, x_168, x_162, x_172);
+                  const x_172 = x_166[1];
+                  return block_143(x_168, x_170, x_164, x_162, x_161, x_167, x_165, x_166, x_163, x_169, x_172);
                 }
                 }
                 throw Error('Invalid constructor');
               }
               function block_173(x_174, x_175, x_176, x_177, x_178, x_179, x_180, x_181, x_182) {
                 const x_183 = code["Katazume.Ty.unweaken?"](x_1, x_75);
-                return block_160(x_174, x_175, x_176, x_177, x_179, x_178, x_180, x_182, x_181, x_183);
+                return block_160(x_174, x_175, x_177, x_176, x_178, x_179, x_180, x_181, x_182, x_183);
               }
               function block_184(x_185, x_186, x_187, x_188, x_189, x_190, x_191, x_192, x_193, x_194) {
                 const x_195 = code["_private.Katazume.Preview.0.Katazume.arrowResult._redArg"](x_194);
                 switch (tag(x_195)) {
                 case 0: {
-                  return block_173(x_185, x_193, x_186, x_187, x_188, x_189, x_190, x_191, x_192);
+                  return block_173(x_185, x_186, x_187, x_188, x_189, x_190, x_191, x_192, x_193);
                 }
                 case 1: {
-                  return block_160(x_185, x_193, x_186, x_187, x_189, x_188, x_190, x_192, x_191, x_195);
+                  return block_160(x_185, x_186, x_188, x_187, x_189, x_190, x_191, x_192, x_193, x_195);
                 }
                 }
                 throw Error('Invalid constructor');
@@ -14205,39 +15897,39 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
                 const x_207 = [2, x_198, x_74, x_75];
                 const x_208 = code["Katazume.Ty.instantiate"](x_1, x_207, x_206);
                 const x_209 = [1, x_208];
-                return block_184(x_197, x_205, x_199, x_201, x_200, x_202, x_204, x_203, x_209, x_208);
+                return block_184(x_197, x_199, x_201, x_200, x_202, x_203, x_204, x_205, x_209, x_208);
               }
               function block_210(x_211, x_212, x_213, x_214, x_215, x_216, x_217, x_218, x_219) {
                 const x_220 = [2, x_212, x_74, x_75];
                 const x_221 = code["Katazume.Ty.unweaken?"](x_1, x_220);
                 switch (tag(x_221)) {
                 case 0: {
-                  return block_173(x_211, x_221, x_219, x_213, x_215, x_214, x_216, x_218, x_217);
+                  return block_173(x_211, x_213, x_215, x_214, x_216, x_217, x_218, x_219, x_221);
                 }
                 case 1: {
                   const x_222 = x_221[1];
-                  return block_184(x_211, x_219, x_213, x_215, x_214, x_216, x_218, x_217, x_221, x_222);
+                  return block_184(x_211, x_213, x_215, x_214, x_216, x_217, x_218, x_219, x_221, x_222);
                 }
                 }
                 throw Error('Invalid constructor');
               }
               function block_223(x_224, x_225, x_226, x_227, x_228, x_229, x_230, x_231, x_232) {
-                switch (tag(x_226)) {
+                switch (tag(x_231)) {
                 case 0: {
                   switch (tag(x_232)) {
                   case 0: {
-                    return block_210(x_224, x_225, x_227, x_229, x_228, x_230, x_232, x_231, x_226);
+                    return block_210(x_224, x_225, x_232, x_227, x_226, x_228, x_229, x_230, x_231);
                   }
                   case 1: {
                     const x_233 = x_232[1];
                     const x_234 = code["_private.Katazume.Preview.0.Katazume.fixedWitness._redArg"](x_233);
                     switch (tag(x_234)) {
                     case 0: {
-                      return block_210(x_224, x_225, x_227, x_229, x_228, x_230, x_232, x_231, x_234);
+                      return block_210(x_224, x_225, x_232, x_227, x_226, x_228, x_229, x_230, x_234);
                     }
                     case 1: {
                       const x_235 = x_234[1];
-                      return block_196(x_224, x_225, x_227, x_229, x_228, x_230, x_232, x_231, x_234, x_235);
+                      return block_196(x_224, x_225, x_232, x_227, x_226, x_228, x_229, x_230, x_234, x_235);
                     }
                     }
                     throw Error('Invalid constructor');
@@ -14246,8 +15938,8 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
                   throw Error('Invalid constructor');
                 }
                 case 1: {
-                  const x_236 = x_226[1];
-                  return block_196(x_224, x_225, x_227, x_229, x_228, x_230, x_232, x_231, x_226, x_236);
+                  const x_236 = x_231[1];
+                  return block_196(x_224, x_225, x_232, x_227, x_226, x_228, x_229, x_230, x_231, x_236);
                 }
                 }
                 throw Error('Invalid constructor');
@@ -14260,7 +15952,7 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
                   const x_247 = x_245[2];
                   const x_248 = x_245[3];
                   const x_249 = 0;
-                  return block_223(x_238, x_239, x_240, x_242, x_247, x_248, x_243, x_246, x_249);
+                  return block_223(x_238, x_239, x_240, x_248, x_246, x_242, x_247, x_243, x_249);
                 }
                 case 1: {
                   const x_250 = x_245[2];
@@ -14268,7 +15960,7 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
                   const x_252 = x_246[1];
                   const x_253 = code["Katazume.Ty.matchInstance"](x_1, x_74, x_252);
                   const x_254 = [1, x_253];
-                  return block_223(x_238, x_239, x_240, x_242, x_250, x_251, x_243, x_246, x_254);
+                  return block_223(x_238, x_239, x_240, x_251, x_246, x_242, x_250, x_243, x_254);
                 }
                 }
                 throw Error('Invalid constructor');
@@ -14293,12 +15985,12 @@ code["_private.Katazume.Preview.0.Katazume.observeInstanceCall"] = function(x_1,
                 const x_271 = code["_private.Katazume.Preview.0.Katazume.arrowDomain._redArg"](x_74);
                 switch (tag(x_271)) {
                 case 0: {
-                  return block_255(x_266, x_270, x_267, x_268, x_269, x_271);
+                  return block_255(x_266, x_270, x_269, x_268, x_267, x_271);
                 }
                 case 1: {
                   const x_272 = x_271[1];
                   const x_273 = code["Katazume.Ty.unweaken?"](x_1, x_272);
-                  return block_255(x_266, x_270, x_267, x_268, x_269, x_273);
+                  return block_255(x_266, x_270, x_269, x_268, x_267, x_273);
                 }
                 }
                 throw Error('Invalid constructor');
@@ -14719,7 +16411,7 @@ code["_private.Katazume.Preview.0.Katazume.probeInputs"] = function(x_1, x_2, x_
         throw Error('Invalid constructor');
       }
       function block_17(x_18, x_19, x_20) {
-        const x_21 = x_5(x_19, x_18, x_20);
+        const x_21 = x_5(x_18, x_19, x_20);
         switch (tag(x_2)) {
         case 0: {
           return block_10(x_21, x_2);
@@ -14733,15 +16425,15 @@ code["_private.Katazume.Preview.0.Katazume.probeInputs"] = function(x_1, x_2, x_
         throw Error('Invalid constructor');
       }
       function block_24(x_25, x_26, x_27) {
-        const x_28 = code["_private.Katazume.Preview.0.Katazume.arrowResult._redArg"](x_25);
+        const x_28 = code["_private.Katazume.Preview.0.Katazume.arrowResult._redArg"](x_26);
         switch (tag(x_28)) {
         case 0: {
-          return block_17(x_27, x_26, x_28);
+          return block_17(x_25, x_27, x_28);
         }
         case 1: {
           const x_29 = x_28[1];
           const x_30 = code["Katazume.Ty.unweaken?"](x_1, x_29);
-          return block_17(x_27, x_26, x_30);
+          return block_17(x_25, x_27, x_30);
         }
         }
         throw Error('Invalid constructor');
@@ -14763,12 +16455,12 @@ code["_private.Katazume.Preview.0.Katazume.probeInputs"] = function(x_1, x_2, x_
           const x_35 = code["_private.Katazume.Preview.0.Katazume.arrowDomain._redArg"](x_33);
           switch (tag(x_35)) {
           case 0: {
-            return block_24(x_33, x_34, x_35);
+            return block_24(x_34, x_33, x_35);
           }
           case 1: {
             const x_36 = x_35[1];
             const x_37 = code["Katazume.Ty.unweaken?"](x_1, x_36);
-            return block_24(x_33, x_34, x_37);
+            return block_24(x_34, x_33, x_37);
           }
           }
           throw Error('Invalid constructor');
@@ -15091,22 +16783,22 @@ code["_private.Katazume.Preview.0.Katazume.applyObserved"] = function(x_1, x_2, 
   }
   const x_40 = 1;
   function block_41(x_42, x_43, x_44, x_45, x_46, x_47) {
-    switch (tag(x_44)) {
+    switch (tag(x_45)) {
     case 0: {
-      return block_29(x_42, x_45, x_46, x_47);
+      return block_29(x_42, x_44, x_46, x_47);
     }
     case 1: {
-      const x_48 = x_45[1];
+      const x_48 = x_44[1];
       switch (tag(x_48)) {
       case 0: {
-        return block_29(x_42, x_45, x_46, x_47);
+        return block_29(x_42, x_44, x_46, x_47);
       }
       case 1: {
         switch (tag(x_43)) {
         case 0: {
-          const x_49 = x_44[1];
-          const x_50 = x_45[2];
-          const x_51 = x_45[3];
+          const x_49 = x_45[1];
+          const x_50 = x_44[2];
+          const x_51 = x_44[3];
           const x_52 = x_48[1];
           function block_53(x_54, x_55) {
             const x_56 = code["Katazume.Ty.matchInstance"](x_1, x_49, x_52);
@@ -15131,7 +16823,7 @@ code["_private.Katazume.Preview.0.Katazume.applyObserved"] = function(x_1, x_2, 
               throw Error('Invalid constructor');
             }
             default: {
-              return block_29(x_42, x_45, x_46, x_47);
+              return block_29(x_42, x_44, x_46, x_47);
             }
             }
             throw Error('Invalid constructor');
@@ -15148,7 +16840,7 @@ code["_private.Katazume.Preview.0.Katazume.applyObserved"] = function(x_1, x_2, 
           throw Error('Invalid constructor');
         }
         case 1: {
-          return block_29(x_42, x_45, x_46, x_47);
+          return block_29(x_42, x_44, x_46, x_47);
         }
         }
         throw Error('Invalid constructor');
@@ -15175,7 +16867,7 @@ code["_private.Katazume.Preview.0.Katazume.applyObserved"] = function(x_1, x_2, 
           const x_78 = [12, x_1, x_77];
           const x_79 = [5, x_76, x_78];
           function block_80(x_81) {
-            return block_22(x_65, x_68, x_69, x_81);
+            return block_22(x_65, x_66, x_69, x_81);
           }
           switch (tag(x_74)) {
           case 0: {
@@ -15213,7 +16905,7 @@ code["_private.Katazume.Preview.0.Katazume.applyObserved"] = function(x_1, x_2, 
     switch (tag(x_5)) {
     case 0: {
       const x_90 = 0;
-      return block_64(x_89, x_85, x_86, x_87, x_88, x_90);
+      return block_64(x_89, x_86, x_85, x_87, x_88, x_90);
     }
     case 1: {
       const x_91 = x_5[1];
@@ -15225,7 +16917,7 @@ code["_private.Katazume.Preview.0.Katazume.applyObserved"] = function(x_1, x_2, 
           const x_97 = [2, x_1, x_91];
           const x_98 = [5, x_96, x_97];
           function block_99(x_100) {
-            return block_22(x_89, x_87, x_88, x_100);
+            return block_22(x_89, x_86, x_88, x_100);
           }
           switch (tag(x_94)) {
           case 0: {
@@ -15241,7 +16933,7 @@ code["_private.Katazume.Preview.0.Katazume.applyObserved"] = function(x_1, x_2, 
         }
         case 1: {
           const x_102 = 0;
-          return block_64(x_89, x_85, x_86, x_87, x_88, x_102);
+          return block_64(x_89, x_86, x_85, x_87, x_88, x_102);
         }
         }
         throw Error('Invalid constructor');
@@ -15295,15 +16987,15 @@ code["_private.Katazume.Preview.0.Katazume.applyObserved"] = function(x_1, x_2, 
     throw Error('Invalid constructor');
   }
   function block_118(x_119, x_120, x_121, x_122) {
-    const x_123 = x_4(x_120, x_121, x_122);
+    const x_123 = x_4(x_120, x_119, x_122);
     switch (tag(x_8)) {
     case 0: {
-      return block_111(x_120, x_119, x_123, x_8);
+      return block_111(x_123, x_120, x_121, x_8);
     }
     case 1: {
       const x_124 = x_8[1];
       const x_125 = code["_private.Katazume.Preview.0.Katazume.arrowResult._redArg"](x_124);
-      return block_111(x_120, x_119, x_123, x_125);
+      return block_111(x_123, x_120, x_121, x_125);
     }
     }
     throw Error('Invalid constructor');
@@ -15312,12 +17004,12 @@ code["_private.Katazume.Preview.0.Katazume.applyObserved"] = function(x_1, x_2, 
     const x_131 = code["_private.Katazume.Preview.0.Katazume.arrowResult._redArg"](x_129);
     switch (tag(x_131)) {
     case 0: {
-      return block_118(x_128, x_127, x_130, x_131);
+      return block_118(x_130, x_127, x_128, x_131);
     }
     case 1: {
       const x_132 = x_131[1];
       const x_133 = code["Katazume.Ty.unweaken?"](x_1, x_132);
-      return block_118(x_128, x_127, x_130, x_133);
+      return block_118(x_130, x_127, x_128, x_133);
     }
     }
     throw Error('Invalid constructor');

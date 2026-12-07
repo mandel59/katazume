@@ -5,10 +5,10 @@
 (function (host) {
   const syntax = new Map([
     ["lambda", [1, 1]], ["apply", [2, 2]], ["pair", [3, 2]], ["fst", [4, 1]],
-    ["snd", [5, 1]], ["pack", [6, 1]], ["unpack", [7, 2]]
+    ["snd", [5, 1]], ["pack", [6, 1]], ["unpack", [7, 2]],
+    ["inl", [9, 1]], ["inr", [10, 1]], ["cases", [11, 3]]
   ]);
-  const editingSyntax = new Map([...syntax, ["inl", [9, 1]], ["inr", [10, 1]], ["cases", [11, 3]],
-    ["poly", [12, 1]], ["inst", [13, 1]]]);
+  const editingSyntax = new Map([...syntax, ["poly", [12, 1]], ["inst", [13, 1]]]);
   const issueNames = ["unbound", "needType", "expectedFunction", "expectedPair", "expectedPackage",
     "atInput", "inUnpackHandler", "mismatch", "expectedSum", "branchResults", "expectedForall", "noInstance", "noFunctionInstance"];
   const outside = Symbol("outside the Lean fragment");
@@ -107,7 +107,7 @@
       }
       if (preview && t.tag === "forall") return [6, scope.length, type(t.body, [t.param, ...scope], annotation)];
       if (t.tag === "exists") return [4, scope.length, type(t.body, [t.param, ...scope], annotation)];
-      const tag = t.tag === "arr" ? 2 : t.tag === "prod" ? 3 : preview && t.tag === "sum" ? 5 : null;
+      const tag = t.tag === "arr" ? 2 : t.tag === "prod" ? 3 : t.tag === "sum" ? 5 : null;
       if (tag === null) throw outside;
       return [tag, scope.length, type(t.a, scope, annotation), type(t.b, scope, annotation)];
     }
@@ -148,7 +148,13 @@
       }
       path.delete(id);
       if (!explicit) return [tag, ...children];
-      const fields = [tag, depth];
+      // Explicit terms omit Draft's hole constructor before the sum rules.
+      const fields = [tag >= 9 ? tag - 1 : tag, depth];
+      if (n.op === "inl" || n.op === "inr") {
+        const sum = type(proof.labels.get(id), scope, true);
+        if (sum[0] !== 5) throw invalid;
+        fields.push(sum[n.op === "inl" ? 3 : 2]);
+      }
       if (n.op === "lambda") fields.push(type(proof.params.get(id), scope, true));
       if (n.op === "unpack") fields.push(type(proof.labels.get(id), scope, true));
       if (n.op === "pack") {

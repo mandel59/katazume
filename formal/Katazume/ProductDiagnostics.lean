@@ -27,6 +27,14 @@ inductive CheckEdge : {n : Nat} → Ctx n → Draft → Option (Ty n) → List N
   | handler : elaborate Γ s none = .ok v → v.type = .ex P →
       CheckEdge Γ (.unpack s k) (some C) [1] (Γ.map Ty.weaken) k (some (.arr P C.weaken))
 
+  | inl : CheckEdge Γ (.inl x) (some (.sum A B)) [0] Γ x (some A)
+  | inr : CheckEdge Γ (.inr x) (some (.sum A B)) [0] Γ x (some B)
+  | scrutinee : CheckEdge Γ (.cases s l r) (some C) [0] Γ s none
+  | caseLeft : elaborate Γ s none = .ok v → v.type = .sum A B →
+      CheckEdge Γ (.cases s l r) (some C) [1] Γ l (some (.arr A C))
+  | caseRight : elaborate Γ s none = .ok v → v.type = .sum A B →
+      CheckEdge Γ (.cases s l r) (some C) [2] Γ r (some (.arr B C))
+
 def NonProduct (T : Ty n) : Prop := ∀ A B, T ≠ .prod A B
 
 -- Direct contradictions correspond to the introduction and two elimination
@@ -148,6 +156,11 @@ inductive AdmitsType : {n : Nat} → Ctx n → Draft → Ty n → Prop where
   | unpack : AdmitsType Γ s (.ex P) → AdmitsType (Γ.map Ty.weaken) k (.arr P C.weaken) →
       AdmitsType Γ (.unpack s k) C
 
+  | inl : AdmitsType Γ x A → AdmitsType Γ (.inl x) (.sum A B)
+  | inr : AdmitsType Γ x B → AdmitsType Γ (.inr x) (.sum A B)
+  | cases : AdmitsType Γ s (.sum A B) → AdmitsType Γ l (.arr A C) → AdmitsType Γ r (.arr B C) →
+      AdmitsType Γ (.cases s l r) C
+
 -- An annotated term fills a board if only its holes and omitted type annotations change.
 def Draft.Fits : Draft → Term n → Prop
   | .hole _, _ => True
@@ -156,6 +169,8 @@ def Draft.Fits : Draft → Term n → Prop
   | .app f x, .app g y | .pair f x, .pair g y => f.Fits g ∧ x.Fits y
   | .fst p, .fst q | .snd p, .snd q | .pack p, .pack _ _ q => p.Fits q
   | .unpack s k, .unpack _ t h => s.Fits t ∧ k.Fits h
+  | .inl x, .inl _ y | .inr x, .inr _ y => x.Fits y
+  | .cases s l r, .cases t a b => s.Fits t ∧ l.Fits a ∧ r.Fits b
   | _, _ => False
 
 theorem HasType.admits_filling {d : Draft} (typed : HasType Γ t T) (fits : d.Fits t) :
@@ -210,6 +225,7 @@ private theorem consistent_all (Γ : Ctx n) (d : Draft) (E : Option (Ty n)) :
   all_goals try (injection known <;> subst_vars)
   all_goals try (injection ‹Ty.arr _ _ = Ty.arr _ _›; subst_vars)
   all_goals try (injection ‹Ty.prod _ _ = Ty.prod _ _›; subst_vars)
+  all_goals try (injection ‹Ty.sum _ _ = Ty.sum _ _›; subst_vars)
   all_goals try subst_vars
   all_goals try (exfalso; solve_by_elim [rfl])
   all_goals rw [elaborate] <;> try assumption

@@ -11,6 +11,9 @@ inductive Term : Nat → Type where
   | snd (pair : Term n) : Term n
   | pack (body : Ty (n+1)) (witness : Ty n) (value : Term n) : Term n
   | unpack (result : Ty n) (pkg : Term n) (handler : Term (n+1)) : Term n
+  | inl (right : Ty n) (value : Term n) : Term n
+  | inr (left : Ty n) (value : Term n) : Term n
+  | cases (scrutinee left right : Term n) : Term n
   deriving Repr
 
 inductive HasType : {n : Nat} → Ctx n → Term n → Ty n → Prop where
@@ -24,6 +27,15 @@ inductive HasType : {n : Nat} → Ctx n → Term n → Ty n → Prop where
   | unpack : HasType Γ s (.ex P) →
       HasType (Γ.map Ty.weaken) k (.arr P C.weaken) →
       HasType Γ (.unpack C s k) C
+
+  | inl : HasType Γ x A → HasType Γ (.inl B x) (.sum A B)
+  | inr : HasType Γ x B → HasType Γ (.inr A x) (.sum A B)
+  | cases : HasType Γ s (.sum A B) → HasType Γ l (.arr A C) → HasType Γ r (.arr B C) →
+      HasType Γ (.cases s l r) C
+
+private def casesResult : Ty n → Ty n → Ty n → Option (Ty n)
+  | .sum A B, .arr L C, right => if A = L ∧ right = .arr B C then some C else none
+  | _, _, _ => none
 
 def appResult : Ty n → Ty n → Option (Ty n)
   | .arr A B, arg => if arg = A then some B else none
@@ -54,8 +66,12 @@ def infer (Γ : Ctx n) : Term n → Option (Ty n)
     if V = P.instantiate W then some (.ex P) else none
   | .unpack C s k => do unpackResult (← infer Γ s) (← infer (Γ.map Ty.weaken) k) C
 
+  | .inl B x => (infer Γ x).map (.sum · B)
+  | .inr A x => (infer Γ x).map (.sum A)
+  | .cases s l r => do casesResult (← infer Γ s) (← infer Γ l) (← infer Γ r)
+
 theorem infer_complete (h : HasType Γ t T) : infer Γ t = some T := by
-  induction h <;> simp_all [infer, appResult, leftType, rightType, unpackResult]
+  induction h <;> simp_all [infer, appResult, leftType, rightType, unpackResult, casesResult]
 
 private theorem appResult_spec {F A B : Ty n} (h : appResult F A = some B) :
     F = .arr A B := by
@@ -73,6 +89,10 @@ private theorem unpackResult_spec {S C T : Ty n} {F : Ty (n+1)}
     (h : unpackResult S F C = some T) :
     ∃ P, S = .ex P ∧ F = .arr P C.weaken ∧ C = T := by
   cases S <;> simp_all [unpackResult]
+
+private theorem casesResult_spec {S L R C : Ty n} (h : casesResult S L R = some C) :
+    ∃ A B, S = .sum A B ∧ L = .arr A C ∧ R = .arr B C := by
+  cases S <;> cases L <;> simp_all [casesResult]
 
 theorem infer_sound {Γ : Ctx n} {t : Term n} {T : Ty n} (h : infer Γ t = some T) :
     HasType Γ t T := by
@@ -112,6 +132,19 @@ theorem infer_sound {Γ : Ctx n} {t : Term n} {T : Ty n} (h : infer Γ t = some 
     obtain ⟨F, hk, hr⟩ := Option.bind_eq_some_iff.mp rest
     obtain ⟨P, rfl, rfl, rfl⟩ := unpackResult_spec hr
     exact .unpack (ihS hs) (ihK hk)
+
+  | inl B x ih =>
+    obtain ⟨A, hx, rfl⟩ := Option.map_eq_some_iff.mp h
+    exact .inl (ih hx)
+  | inr A x ih =>
+    obtain ⟨B, hx, rfl⟩ := Option.map_eq_some_iff.mp h
+    exact .inr (ih hx)
+  | cases s l r ihS ihL ihR =>
+    obtain ⟨S, hs, rest⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨L, hl, rest⟩ := Option.bind_eq_some_iff.mp rest
+    obtain ⟨R, hr, result⟩ := Option.bind_eq_some_iff.mp rest
+    obtain ⟨_, _, rfl, rfl, rfl⟩ := casesResult_spec result
+    exact .cases (ihS hs) (ihL hl) (ihR hr)
 
 theorem infer_iff : infer Γ t = some T ↔ HasType Γ t T :=
   ⟨infer_sound, infer_complete⟩

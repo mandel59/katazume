@@ -96,6 +96,12 @@ private def annotate (bs : Bindings n) : Draft → Plan n → Option (Term n)
   | .pair l r, .node _ _ _ _ [left,right] => Term.pair <$> annotate bs l left <*> annotate bs r right
   | .fst p, .node _ _ _ _ [pair] => Term.fst <$> annotate bs p pair
   | .snd p, .node _ _ _ _ [pair] => Term.snd <$> annotate bs p pair
+  | .inl x, .node (.binary .sum _ b) _ _ _ [value] =>
+    Term.inl <$> complete bs b 256 <*> annotate bs x value
+  | .inr x, .node (.binary .sum a _) _ _ _ [value] =>
+    Term.inr <$> complete bs a 256 <*> annotate bs x value
+  | .cases s l r, .node _ _ _ _ [scrutinee,left,right] =>
+    Term.cases <$> annotate bs s scrutinee <*> annotate bs l left <*> annotate bs r right
   | _, _ => none
 
 private def constrain (ctx : Ctx n) (draft : Draft) (want : Expr n) :
