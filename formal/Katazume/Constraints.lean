@@ -111,19 +111,24 @@ def solve : Nat → Bindings n → Equations n → Option (Bindings n)
     solve fuel next pending
 
 -- Thread a node budget through both branches to bound expansion of shared types.
-private def readType (bindings : Bindings n) : Nat → Nat → Expr n → Option (Ty n × Nat)
+private def readType (bindings : Bindings n) (defaultType : Option (Ty n)) : Nat → Nat → Expr n → Option (Ty n × Nat)
   | 0, _, _ | _+1, 0, _ => none
-  | k+1, remaining+1, .unknown i => do
-    let e ← bindings.lookup i
-    readType bindings k remaining e
+  | k+1, remaining+1, .unknown i => match bindings.lookup i with
+    | some e => readType bindings defaultType k remaining e
+    | none => defaultType.map (fun t => (t, remaining))
   | _+1, remaining+1, .rigid t => some (t, remaining)
   | k+1, remaining+1, .binary shape l r => do
-    let (a, left) ← readType bindings k remaining l
-    let (b, right) ← readType bindings k left r
+    let (a, left) ← readType bindings defaultType k remaining l
+    let (b, right) ← readType bindings defaultType k left r
     return (shape.build a b, right)
 
 def resolved (bs : Bindings n) (expr : Expr n) (fuel : Nat) : Option (Ty n) :=
-  (readType bs fuel fuel expr).map Prod.fst
+  (readType bs none fuel fuel expr).map Prod.fst
+
+/-- Instantiate genuinely free variables only when constructing a candidate
+    for rechecking. Exhausting the traversal budget still gives no candidate. -/
+def complete (bs : Bindings n) (e : Expr n) (fuel : Nat) : Option (Ty n) :=
+  (readType bs (some (.atom "⊤")) fuel fuel e).map Prod.fst
 
 private theorem lookup_mem {bs : Bindings n} (h : bs.lookup i = some e) : (i,e) ∈ bs := by
   induction bs with
@@ -209,7 +214,7 @@ private theorem solve_agrees (ok : Agrees σ bs) (valid : Fits σ eqs)
         have hs := step_agrees ok (valid l r (by simp)) (fun u v m => valid u v (List.mem_cons_of_mem _ m)) h
         exact ih hs.1 hs.2 (by simpa [solve,h] using found)
 
-private theorem read_agrees (ok : Agrees σ bs) (found : readType bs k budget e = some (t,rest)) :
+private theorem read_agrees (ok : Agrees σ bs) (found : readType bs none k budget e = some (t,rest)) :
     eval σ e = t := by
   induction k generalizing budget e t rest with
   | zero => simp [readType] at found
@@ -224,11 +229,11 @@ private theorem read_agrees (ok : Agrees σ bs) (found : readType bs k budget e 
         | none => simp [readType,h] at found
         | some v => exact (ok i v (lookup_mem h)).trans (ih (by simpa [readType,h] using found))
       | binary shape a b =>
-        cases ha : readType bs k m a with
+        cases ha : readType bs none k m a with
         | none => simp [readType,ha] at found
         | some p =>
           obtain ⟨x,left⟩ := p
-          cases hb : readType bs k left b with
+          cases hb : readType bs none k left b with
           | none => simp [readType,ha,hb] at found
           | some q =>
             obtain ⟨y,right⟩ := q
@@ -239,7 +244,7 @@ private theorem read_agrees (ok : Agrees σ bs) (found : readType bs k budget e 
 theorem resolved_forced (valid : Fits σ eqs) (solved : solve fuel [] eqs = some bs)
     (found : resolved bs query budget = some t) : eval σ query = t := by
   have ok := solve_agrees (σ := σ) (by simp [Agrees]) valid solved
-  cases h : readType bs budget budget query with
+  cases h : readType bs none budget budget query with
   | none => simp [resolved,h] at found
   | some p =>
     obtain ⟨v,r⟩ := p

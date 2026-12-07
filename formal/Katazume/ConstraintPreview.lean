@@ -86,6 +86,39 @@ private def collect (ctx : List (Option (Expr n))) (draft : EditingTerm) : Build
     return node result [v] (witness := some (.unknown id))
   | .poly _ | .pack _ | .unpack .. => failure
 
+-- Reuse the display pass's equations and binder variables. Reconstruction
+-- follows the source draft; the caller checks both erasure and typing.
+private def annotate (bs : Bindings n) : Draft → Plan n → Option (Term n)
+  | .var i, _ => some (.var i)
+  | .lam b, .node _ _ (some domain) _ [body] =>
+    Term.lam <$> complete bs domain 256 <*> annotate bs b body
+  | .app f x, .node _ _ _ _ [fn,arg] => Term.app <$> annotate bs f fn <*> annotate bs x arg
+  | .pair l r, .node _ _ _ _ [left,right] => Term.pair <$> annotate bs l left <*> annotate bs r right
+  | .fst p, .node _ _ _ _ [pair] => Term.fst <$> annotate bs p pair
+  | .snd p, .node _ _ _ _ [pair] => Term.snd <$> annotate bs p pair
+  | _, _ => none
+
+private def constrain (ctx : Ctx n) (draft : Draft) (want : Expr n) :
+    Builder n (Bindings n → Option (Term n)) := do
+  let plan ← collect (ctx.map (fun t => some (ground t))) draft.toEditingTerm
+  equate plan.type want
+  return fun bs => annotate bs draft plan
+
+/-- A hidden witness and the payload's lambda domains share one system of
+    equations, all in the surrounding scope. Failure is inconclusive. -/
+def propose (ctx : Ctx n) (draft : Draft) (goal : Ty n) : Option (Term n) := do
+  let task : Builder n (Bindings n → Option (Term n)) := do
+    match draft, goal with
+    | .pack value, .ex family =>
+      let id ← freshId
+      let some want := openFamily id family | failure
+      let payload ← constrain ctx value want
+      return fun bs => Term.pack family <$> complete bs (.unknown id) 256 <*> payload bs
+    | _, _ => constrain ctx draft (ground goal)
+  let (build, state) ← task.run {}
+  let bs ← solve 2048 [] state.equations
+  build bs
+
 private def enrichChildren (update : Plan n → DisplayTree → DisplayTree) :
     List (Plan n) → List DisplayTree → List DisplayTree
   | p :: ps, t :: ts => update p t :: enrichChildren update ps ts

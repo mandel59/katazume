@@ -659,7 +659,62 @@ test("a hole, an unsupported rule and an inconclusive reference are distinct fro
   assert.equal(check(["unit"],"⊤"),"unsupported");
   const malformed=new Map([["bad",{op:"lambda",inputs:[null,null]}]]);
   assert.equal(KataReference(malformed,"bad",goal,[]),"invalid");
-  assert.equal(check(["apply",["lambda","x","x"],["lambda","y","y"]],goal),"undetermined");
+  const id=["lambda","y","y"];
+  assert.equal(check(["apply",["lambda","x","x"],id],goal),"accepted");
+  assert.equal(check(["apply",["lambda","x",["apply","x","x"]],id],goal),"undetermined");
+});
+
+test("Lean reconstructs higher-order and scoped package solutions without editor annotations",()=>{
+  for(const id of ["map-package","select-compatible-pair","combine-hidden-packages"]){
+    const slot=puzzles.findIndex(lesson=>lesson?.id===id),lesson=puzzles[slot];
+    const board=proofTree(addedProofs[slot-10],lesson.assumptions);
+    assert.equal(KataReference(new Map(board.nodes.map(n=>[n.id,n])),board.root,lesson.type,lesson.assumptions),"accepted",id);
+  }
+});
+
+test("independent witness checks agree on repeated, absent, and scoped type variables",t=>{
+  const x={tag:"bound",id:1,name:"X"},y={tag:"bound",id:2,name:"Y"};
+  const ex=(param,body)=>({tag:"exists",param,body}), arr=(a,b)=>({tag:"arr",a,b}),pair=(a,b)=>({tag:"prod",a,b});
+  const families=[x,"A",arr(x,x),arr(x,"A"),pair(x,x),pair(x,"A"),pair("B",x),
+    ex(y,pair(x,y)),ex(y,pair(y,x)),ex(y,y)];
+  const inputs=["A","B",arr("A","A"),arr("A","B"),arr("B","A"),pair("A","B"),pair("B","B"),
+    ex(y,pair("A",y)),ex(y,pair(y,"A")),ex(y,pair(y,y)),ex(y,y)];
+  const counts={accepted:0,rejected:0};
+  for(const family of families) for(const input of inputs){
+    const goal=ex(x,family),given=[{label:"p",type:input}],board=proofTree(["pack","p"],given);
+    const ref=KataReference(new Map(board.nodes.map(n=>[n.id,n])),board.root,goal,given);
+    assert.ok(Object.hasOwn(counts,ref),ref);
+    counts[ref]++;
+    const js=inspect(board,goal,undefined,given);
+    assert.equal(js.ok,ref==="accepted",JSON.stringify({input,goal,ref,jsError:js.error}));
+  }
+  const given=[{label:"s",type:ex(x,x)}],open=proofTree(["unpack","s",["lambda","p","p"]],given);
+  assert.equal(KataReference(new Map(open.nodes.map(n=>[n.id,n])),open.root,"A",given),"rejected");
+  assert.equal(inspect(open,"A",undefined,given).ok,false);
+  t.diagnostic("Independent package verdicts: "+JSON.stringify(counts));
+});
+
+test("opening packages preserves the distinction between a local payload and an outside result",t=>{
+  const x={tag:"bound",id:1,name:"X"};
+  const ex=body=>({tag:"exists",param:x,body}), pair=(a,b)=>({tag:"prod",a,b}), arr=(a,b)=>({tag:"arr",a,b});
+  const sources=[ex(x),ex("A"),ex(pair(x,"A")),ex(pair("B",x)),ex(arr(x,"A")),"A"];
+  const goals=["A","B",pair("B","A"),arr("B","A"),ex(x),ex(pair(x,"A"))];
+  const bodies=["p","a",["fst","p"],["snd","p"],["apply","p","a"],["pair","p","a"],
+    ["pack","p"],["lambda","z","p"]];
+  const counts={accepted:0,rejected:0};
+  for(const source of sources) for(const body of bodies){
+    const given=[{label:"s",type:source},{label:"a",type:"A"}];
+    const board=proofTree(["unpack","s",["lambda","p",body]],given);
+    const nodes=new Map(board.nodes.map(n=>[n.id,n]));
+    for(const goal of goals){
+      const ref=KataReference(nodes,board.root,goal,given);
+      assert.ok(Object.hasOwn(counts,ref),JSON.stringify({source,body,goal,ref}));
+      counts[ref]++;
+      const js=inspect(board,goal,undefined,given);
+      assert.equal(js.ok,ref==="accepted",JSON.stringify({source,body,goal,ref,jsError:js.error}));
+    }
+  }
+  t.diagnostic("Independent unpack verdicts: "+JSON.stringify(counts));
 });
 
 test("the Lean checker validates proposed annotations for an ambiguous application",()=>{

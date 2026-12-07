@@ -1,4 +1,4 @@
-import Katazume.Editor
+import Katazume.ConstraintPreview
 
 namespace Katazume.Reference
 
@@ -79,6 +79,51 @@ private theorem app_iff (h : readRigid f = some fn) : Admits Γ (.app f x) B ↔
   · rintro ⟨a,hf,t,ex,hx⟩
     exact ⟨.app fn t,by simp [erase,erase_read _ h,ex],HasType.app (infer_sound hf) hx⟩
 
+private theorem unpack_iff (h : readRigid s = some pkg) : Admits Γ (.unpack s k) C ↔
+    ∃ P, infer Γ pkg = some (.ex P) ∧ Admits (Γ.map Ty.weaken) k (.arr P C.weaken) := by
+  constructor
+  · rintro ⟨t,e,ht⟩
+    cases t <;> simp [erase] at e
+    cases ht with
+    | unpack hs hk => exact ⟨_,(rigid_iff h).1 ⟨_,e.1,hs⟩,_,e.2,hk⟩
+  · rintro ⟨_,hs,t,ek,hk⟩
+    exact ⟨.unpack C pkg t,by simp [erase,erase_read _ h,ek],HasType.unpack (infer_sound hs) hk⟩
+
+private theorem pack_iff : Admits Γ (.pack v) T ↔
+    ∃ P W, T = .ex P ∧ Admits Γ v (P.instantiate W) := by
+  constructor
+  · rintro ⟨t,e,ht⟩
+    cases t <;> simp [erase] at e
+    cases ht with
+    | pack hv => exact ⟨_,_,rfl,_,e,hv⟩
+  · rintro ⟨p,w,rfl,t,ev,hv⟩
+    exact ⟨.pack p w t,congrArg Draft.pack ev,HasType.pack hv⟩
+
+private def checkRigidPack {t : Term n} (h : readRigid v = some t) (Γ : Ctx n) (p : Ty (n+1)) :
+    Decidable (Admits Γ (.pack v) (.ex p)) :=
+  match ht : infer Γ t with
+  | none => .isFalse (by simp [pack_iff, rigid_iff h, ht])
+  | some input =>
+    have iff : Admits Γ (.pack v) (.ex p) ↔ ∃ w, p.instantiate w = input := by
+      simp [pack_iff,rigid_iff h,ht,eq_comm]
+    match hm : p.matchInstance input with
+    | .mismatch => .isFalse (fun ok => (Ty.matchInstance_mismatch_iff p input).1 hm (iff.1 ok))
+    | .fixed _ | .arbitrary => .isTrue (by
+      apply iff.2
+      apply Classical.byContradiction
+      intro bad
+      have impossible := (Ty.matchInstance_mismatch_iff p input).2 bad
+      rw [hm] at impossible
+      contradiction)
+
+/-- Accept reconstructed annotations only with the same two checks as the
+    core checker. Failure to find annotations does not exclude other choices. -/
+private def tryConstraints (Γ : Ctx n) (d : Draft) (T : Ty n) : Option (Decidable (Admits Γ d T)) := do
+  let t ← ConstraintPreview.propose Γ d T
+  if ok : erase t = d ∧ infer Γ t = some T then
+    return .isTrue ⟨t, ok.1, infer_sound ok.2⟩
+  else none
+
 /-- The negative answer also needs evidence: no choice of erased annotations
     can type this board. Unsupported terms give none instead. -/
 private def classify (Γ : Ctx n) : (d : Draft) → (T : Ty n) → Option (Decidable (Admits Γ d T))
@@ -95,7 +140,7 @@ private def classify (Γ : Ctx n) : (d : Draft) → (T : Ty n) → Option (Decid
     some (.isFalse (by rw [pair_iff]; simp))
   | .app f x, target =>
     match hfn : readRigid (n:=n) f with
-    | none => none
+    | none => tryConstraints Γ (.app f x) target
     | some fn =>
       match eq : infer Γ fn with
       | some (.arr a b) =>
@@ -105,9 +150,26 @@ private def classify (Γ : Ctx n) : (d : Draft) → (T : Ty n) → Option (Decid
         else some (.isFalse (by rw [app_iff hfn]; simp [eq,same]))
       | none | some (.atom _) | some (.bound _) | some (.prod ..) | some (.sum ..) | some (.all _) | some (.ex _) =>
         some (.isFalse (by rw [app_iff hfn]; simp [eq]))
+  | .unpack s k, target =>
+    match hs : readRigid (n:=n) s with
+    | none => none
+    | some pkg =>
+      match ht : infer Γ pkg with
+      | some (.ex p) => do
+        let v ← classify (Γ.map Ty.weaken) k (.arr p target.weaken)
+        return decidable_of_iff (Admits (Γ.map Ty.weaken) k (.arr p target.weaken))
+          (by rw [unpack_iff hs]; simp [ht])
+      | none | some (.arr ..) | some (.prod ..) | some (.sum ..) | some (.all _) | some (.atom _) | some (.bound _) =>
+        some (.isFalse (by rw [unpack_iff hs]; simp [ht]))
+  | .pack v, .ex p =>
+    match hv : readRigid (n:=n) v with
+    | some t => some (checkRigidPack hv Γ p)
+    | none => tryConstraints Γ (.pack v) (.ex p)
+  | .pack _, .atom _ | .pack _, .bound _ | .pack _, .prod .. | .pack _, .arr .. | .pack _, .all _ | .pack _, .sum .. =>
+    some (.isFalse (by rw [pack_iff]; simp))
   | d, target =>
     match h : readRigid (n:=n) d with
-    | none => none
+    | none => tryConstraints Γ d target
     | some t => some (decidable_of_iff (infer Γ t = some target) (rigid_iff h).symm)
 
 def verdict (Γ : Ctx n) (d : Draft) (T : Ty n) : Option Bool :=
