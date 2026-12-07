@@ -60,6 +60,33 @@ private def sumParts : Ty n → Option (Ty n × Ty n)
 private def sumIssue (t : Ty n) : Option Issue :=
   if (sumParts t).isNone then some (.expectedSum t) else none
 
+private def DisplayTree.withIssue (tree : DisplayTree) (extra : Issue) : DisplayTree :=
+  match tree with
+  | .node actual expected domain issue inputs =>
+    .node actual expected domain (issue <|> some extra) inputs
+
+-- Without a scrutinee, a branch can still have a declared function type.
+-- Its domain constrains the missing sum even when its result conflicts with the goal.
+private def branchForHole (branch : Observation n) (goal : Option (Ty n)) : DisplayTree :=
+  match branch.actual with
+  | none => branch.tree
+  | some (.arr a b) =>
+    match goal with
+    | some c => if b = c then branch.tree else branch.tree.withIssue (.mismatch (.arr a c) (.arr a b))
+    | none => branch.tree
+  | some t => branch.tree.withIssue (.expectedFunction t)
+
+-- On the workbench there may be no outer goal to arbitrate between results.
+private def branchConflict (goal left right : Option (Ty n)) : Option Issue := do
+  if goal.isSome then none else
+    let cl ← left.bind arrowResult
+    let cr ← right.bind arrowResult
+    if cl = cr then none else some (.atInput 2 (.branchResults cl cr))
+
+private def EditingTerm.isHole : EditingTerm → Bool
+  | .hole _ => true
+  | _ => false
+
 -- Unknown bindings keep their place so outer variables still resolve correctly.
 -- A missing premise leaves an observation unknown. Siblings are always visited.
 def observe (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Option (Ty n))
@@ -122,8 +149,15 @@ def observe (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Optio
       let .arr la lr ← l.actual | none
       let .arr ra rr ← r.actual | none
       if da = la && db = ra && lr = rr then some lr else none
-    let issue := (s.actual.bind sumIssue).map (.atInput 0)
-    observed expected actual [s.tree, l.tree, r.tree] issue (compareResult := false)
+    if s.actual.isNone && scrutinee.isHole then
+      let conflict := branchConflict expected l.actual r.actual
+      let target := Ty.sum <$> (l.actual.bind arrowDomain) <*> (r.actual.bind arrowDomain)
+      let hole := observed target none
+      observed expected none [hole.tree, branchForHole l expected, branchForHole r expected] conflict
+        (compareResult := false)
+    else
+      let issue := (s.actual.bind sumIssue).map (.atInput 0)
+      observed expected actual [s.tree, l.tree, r.tree] issue (compareResult := false)
   | .unpack pkg handler =>
     let s := observe ctx pkg none
     let payload := s.actual.bind fun t => match t with | .ex p => some p | _ => none
@@ -166,8 +200,32 @@ theorem observe_cases_inputs (ctx : List (Option (Ty n))) (s l r : EditingTerm)
         (observe ctx l (some (.arr a c)) (some a) (some c)).tree,
         (observe ctx r (some (.arr b c)) (some b) (some c)).tree] := by
   rw [observe]
-  simp only [known, Option.bind_some, sumParts, Option.map_some]
+  simp only [known, Option.isNone_some, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+    Option.bind_some, sumParts, Option.map_some]
   exact ⟨_, rfl⟩
+
+/-- Both branch domains determine the missing input, even if their result types
+    disagree. The input remains a hole and the case has no synthesized result. -/
+theorem observe_cases_hole (ctx : List (Option (Ty n))) (id : Nat) (l r : EditingTerm)
+    (a b cl cr : Ty n) (goal : Option (Ty n))
+    (left : (observe ctx l none none goal).actual = some (.arr a cl))
+    (right : (observe ctx r none none goal).actual = some (.arr b cr)) :
+    ∃ lt rt, (observe ctx (.cases (.hole id) l r) goal).tree =
+      .node (n := n) none goal none
+        (if goal.isNone && cl != cr then some (.atInput 2 (.branchResults cl cr)) else none)
+        [.node none (some (.sum a b)) none none [], lt, rt] := by
+  change ∃ lt rt, (observed goal none [
+    (observed (Ty.sum <$> (observe ctx l none none goal).actual.bind arrowDomain <*>
+      (observe ctx r none none goal).actual.bind arrowDomain) none).tree,
+    branchForHole (observe ctx l none none goal) goal,
+    branchForHole (observe ctx r none none goal) goal]
+    (branchConflict goal (observe ctx l none none goal).actual (observe ctx r none none goal).actual)
+    (compareResult := false)).tree = _
+  rw [left, right]
+  refine ⟨branchForHole (observe ctx l none none goal) goal,
+    branchForHole (observe ctx r none none goal) goal, ?_⟩
+  cases goal <;> by_cases h : cl = cr <;>
+    simp [branchConflict, arrowResult, arrowDomain, observed, h] <;> rfl
 
 /-- Opening a known package fixes the lambda parameter even if its body has errors. -/
 theorem observe_unpack_binder (ctx : List (Option (Ty n))) (pkg body : EditingTerm) (p : Ty (n+1))

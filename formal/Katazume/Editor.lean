@@ -41,6 +41,7 @@ inductive Issue where
   | inUnpackHandler (payload : Ty (n+1)) (cause : Issue)
   | mismatch (expected found : Ty n)
   | expectedSum (found : Ty n)
+  | branchResults (left right : Ty n)
   deriving Repr
 
 structure View (n : Nat) where

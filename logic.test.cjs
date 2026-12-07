@@ -680,6 +680,49 @@ test("Lean determines both branch types even with an error in the first branch",
   assert.deepEqual(errors.map(p=>p.edge),[{dest:pair.inputs[0],i:0}]);
 });
 
+test("Lean recovers a missing case input from both branches before and after a result-type error",()=>{
+  const {assumptions,type}=Kata.puzzlesById.get("merge-branches");
+  const sum=assumptions.find(a=>a.label==="s").type;
+  const graph=proofTree(["cases",null,"f","g"],assumptions);
+  const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
+  for(const goal of [type,null]){
+    const display=emptyDisplay();
+    assert.deepEqual(KataPreview(nodes,graph.root,goal,assumptions,display),[]);
+    assert.deepEqual(display.ports.get(graph.root)[0],sum);
+    assert.equal(display.labels.has(graph.root),false);
+  }
+  const changed=assumptions.map(a=>a.label==="g"?{...a,type:{...a.type,b:"D"}}:a);
+  const display=emptyDisplay(), errors=KataPreview(nodes,graph.root,type,changed,display);
+  assert.deepEqual(display.ports.get(graph.root)[0],sum);
+  assert.deepEqual(errors.map(e=>[e.reason,e.edge]),[["mismatch",{dest:graph.root,i:2}]]);
+  const loose=emptyDisplay();
+  const conflict=KataPreview(nodes,graph.root,null,changed,loose);
+  assert.deepEqual(loose.ports.get(graph.root)[0],sum);
+  assert.deepEqual(conflict.map(e=>[e.reason,e.node,e.edge]),[["branchResults",nodes.get(graph.root).inputs[2],{dest:graph.root,i:2}]]);
+  assert.match(conflict[0].message,/左の枝は C、右の枝は D/);
+  graph.nodes.push({id:"answer",op:"given",given:"s",scope:null,inputs:[]});
+  graph.root="answer";
+  const scratch=inspect(graph,sum,null,changed);
+  assert.equal(scratch.ok,true);
+  assert.deepEqual(scratch.scratchProblems,conflict);
+});
+
+test("Lean takes case domains from projections and leaves an undetermined sum open",()=>{
+  const given=[{label:"p",type:{tag:"prod",a:{tag:"arr",a:"A",b:"C"},b:{tag:"arr",a:"B",b:"C"}}}];
+  for(const [right,target,reasons] of [
+    [["snd","p"],{tag:"sum",a:"A",b:"B"},[]],
+    [null,undefined,[]],
+    ["p",undefined,["expectedFunction"]]
+  ]){
+    const graph=proofTree(["cases",null,["fst","p"],right],given);
+    const display=emptyDisplay();
+    const errors=KataPreview(new Map(graph.nodes.map(n=>[n.id,n])),graph.root,"C",given,display);
+    assert.deepEqual(display.ports.get(graph.root)?.[0],target);
+    assert.deepEqual(errors.map(e=>e.reason),reasons);
+    if(errors.length) assert.deepEqual(errors[0].edge,{dest:graph.root,i:2});
+  }
+});
+
 test("Lean propagates nested sum goals through both tags and scopes branch arguments separately",()=>{
   const sum=(a,b)=>({tag:"sum",a,b});
   const given=[{label:"s",type:sum("A","B")}], goal=sum(sum("B","C"),"A");

@@ -975,7 +975,7 @@ if (typeof module === "object" && module.exports) {
       const merged=existing.map(p=>{
         const location=key(p), observation=byInput.get(location);
         byInput.delete(location);
-        return observation?.reason==="expectedPair"||observation?.reason==="expectedSum"?observation:p;
+        return ["expectedPair","expectedSum","branchResults"].includes(observation?.reason)?observation:p;
       });
       return merged.concat([...byInput.values()]);
     }

@@ -379,6 +379,26 @@ test("an erroneous capsule projection leaves the other input's type visible",asy
   assert.ok(await page.locator("#nextLesson").isHidden());
 });
 
+test("merge-branches shows the inferred sum until the missing input is filled",async t=>{
+  const page=await openGame(t);
+  await page.evaluate(()=>{
+    const id="merge-branches", nodes=[
+      {id:"case",op:"cases",scope:null,inputs:[null,"f","g"]},
+      ...["f","g"].map(name=>({id:name,op:"given",given:name,scope:null,inputs:[]}))
+    ];
+    const board={version:3,serial:nodes.length,root:"case",view:null,viewExplicit:true,nodes};
+    localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:id}));
+    localStorage.setItem("kata-orbit:4:lesson:"+id,JSON.stringify({board}));
+  });
+  await page.reload();
+  const hole=page.locator("#field .cases .hole");
+  assert.equal((await hole.locator(".slot-type").innerText()).normalize("NFKC").replace(/\s/g,""),"A⊕B");
+  assert.ok(await page.locator("#nextLesson").isHidden());
+  await page.locator("#givens button").first().click();
+  await hole.click();
+  await page.getByText("証明が完成しました。",{exact:true}).waitFor();
+});
+
 test("swap-sum keeps the right tag's hole typed after a bad projection in the left branch",async t=>{
   const page=await openGame(t);
   await page.evaluate(()=>{
