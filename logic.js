@@ -593,11 +593,23 @@
       if(t?.tag==="hidden")return v.tag==="hidden"&&v.id===t.id;
       return v===t||((t?.tag==="arr"||t?.tag==="prod"||t?.tag==="sum")&&(occurs(v,t.a)||occurs(v,t.b)));
     }
+    function eliminateIndex(op,operand,rest){
+      if(operand?.tag!=="indexed")return null;
+      if(op==="fst"&&operand.name==="pair")return operand.args[0];
+      if(op==="snd"&&operand.name==="pair")return operand.args[1];
+      if(op==="rewrite"&&operand.name==="refl")return rest;
+      return null;
+    }
     // Reduce just the outer constructor. Unification compares the children
     // recursively, while the goal and the rendered proof keep their spelling.
     function head(t){
       t=prune(t);
-      if(!reduceAddition||t?.tag!=="indexed"||t.name!=="add")return t;
+      if(t?.tag!=="indexed")return t;
+      if(t.name==="fst"||t.name==="snd"||t.name==="rewrite"){
+        const result=eliminateIndex(t.name,head(t.args[0]),t.args[1]);
+        return result==null?t:head(result);
+      }
+      if(!reduceAddition||t.name!=="add")return t;
       const [left,right]=t.args,n=head(right);
       if(n?.tag==="object"&&n.id===zero.id)return head(left);
       if(n?.tag==="indexed"&&n.name==="S")return succ(add(left,n.args[0]));
@@ -709,8 +721,8 @@
         if(n.op==="apply"&&args[0].call)return args[0].call(args[1]);
         if(args[0]?.tag==="indexed"){
           const value=args[0];
-          if(n.op==="rewrite"&&value.name==="refl")return args[1];
-          if((n.op==="fst"||n.op==="snd")&&value.name==="pair")return value.args[n.op==="fst"?0:1];
+          const result=eliminateIndex(n.op,value,args[1]);
+          if(result!=null)return result;
           if(n.op==="cases"&&(value.name==="inl"||value.name==="inr")){
             const branch=args[value.name==="inl"?1:2];
             return branch.call?branch.call(value.args[0]):indexed("apply",branch,value.args[0]);

@@ -15,6 +15,8 @@ inductive Term where
   | unary (op : Unary) (x : Term)
   | binary (op : Binary) (l r : Term)
   | rewrite (occurrence : Nat) (proof value : Term)
+  | appliedLam (body arg : Term)
+  | unit
 
 /-- Lambdas and dependent pairs also use the type expected by their parent. -/
 inductive Body where
@@ -29,33 +31,30 @@ inductive Body where
   | inr (value : Body)
   | absurd (value : Body)
   | call (fn : Term) (arg : Body)
+  | appliedId (arg : Body)
 
-private def projectIndex (left : Bool) (p : Expr) : Expr :=
-  match p with
-  | .app (.app (.sym "predicate:pair") a) b => if left then a else b
-  | _ => .app (.sym (if left then "predicate:fst" else "predicate:snd")) p
-
--- No lambda occurs in a synthesized index. Projection of a constructed pair
--- and transport along reflexivity reduce here. Addition uses the lesson's theory.
+-- Instantiate the quoted body at a direct lambda application. Conversion also
+-- reduces projections and transport exposed by substitution.
 def Term.index : Term → Expr
   | .given i => .given i
   | .var i => .bound i
   | .zero => Puzzle.zero
+  | .unit => .sym "predicate:unit"
+  | .appliedLam b x => subst b.index x.index
   | .unary .succ x => succ x.index
-  | .unary .fst p => projectIndex true p.index
-  | .unary .snd p => projectIndex false p.index
+  | .unary .fst p => indexApp (.sym "predicate:fst") p.index
+  | .unary .snd p => indexApp (.sym "predicate:snd") p.index
   | .unary .refl x => .app (.sym "predicate:refl") x.index
   | .binary .apply f x => Puzzle.binary "predicate:apply" f.index x.index
   | .binary .pair l r => Puzzle.binary "predicate:pair" l.index r.index
   | .binary .add l r => Puzzle.binary "add" l.index r.index
 
-  | .rewrite _ proof x => match proof.index with
-    | .app (.sym "predicate:refl") _ => x.index
-    | e => Puzzle.binary "predicate:rewrite" e x.index
+  | .rewrite _ proof x => indexApp (.app (.sym "predicate:rewrite") proof.index) x.index
 
 def Body.index : Body → Expr
   | .term t => t.index
   | .lam b => .abs b.index
+  | .appliedId x => x.index
   | .pair l r => binary "predicate:pair" l.index r.index
   | .witness x e => binary "predicate:witness" x.index e.index
   | .openWitness s k => binary "predicate:openWitness" s.index k.index
@@ -90,17 +89,24 @@ def infer (r : Bool) (g ctx : List Expr) : Term → Option Expr
   | .given i => g[i]?
   | .var i => lookup ctx i
   | .zero => some natTy
+  | .unit => some (.sym "type:⊤")
+  | .appliedLam b x => do
+    let dom ← infer r g ctx x
+    let family ← infer r g (dom :: ctx) b
+    return subst family x.index
   | .unary op x => do unaryType r op x (← infer r g ctx x)
   | .binary op l t => do binaryType r op t (← infer r g ctx l) (← infer r g ctx t)
 
   | .rewrite i p x => do rewriteResult r (← infer r g ctx p) (← infer r g ctx x) i
 
-/-- A typing derivation assigns types to the actual subterms of the board.
-    Only the application rule substitutes a term index in a synthesized result. -/
-inductive Synth (r : Bool) (g ctx : List Expr) : Term → Expr → Prop where
+/-- A lambda body is typed with a fresh variable before its argument is substituted. -/
+inductive Synth (r : Bool) (g : List Expr) : List Expr → Term → Expr → Prop where
   | given : g[i]? = some t → Synth r g ctx (.given i) t
   | var : lookup ctx i = some t → Synth r g ctx (.var i) t
   | zero : Synth r g ctx .zero natTy
+  | unit : Synth r g ctx .unit (.sym "type:⊤")
+  | appliedLam : Synth r g ctx x dom → Synth r g (dom :: ctx) b family →
+      Synth r g ctx (.appliedLam b x) (subst family x.index)
   | unary : Synth r g ctx x a → unaryType r op x a = some t → Synth r g ctx (.unary op x) t
   | binary : Synth r g ctx l a → Synth r g ctx x b → binaryType r op x a b = some t →
       Synth r g ctx (.binary op l x) t
@@ -111,10 +117,16 @@ inductive Synth (r : Bool) (g ctx : List Expr) : Term → Expr → Prop where
 theorem infer_iff : infer r g ctx x = some t ↔ Synth r g ctx x t := by
   constructor
   · intro h
-    induction x generalizing t with
+    induction x generalizing ctx t with
     | given => exact .given h
     | var => exact .var h
     | zero => cases h; exact .zero
+    | unit => cases h; exact .unit
+    | appliedLam b x body arg =>
+      obtain ⟨dom,hx,rest⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨family,hb,eq⟩ := Option.bind_eq_some_iff.mp rest
+      cases eq
+      exact .appliedLam (arg hx) (body hb)
     | unary op x ih =>
       obtain ⟨_,hx,eq⟩ := Option.bind_eq_some_iff.mp h
       exact .unary (ih hx) eq
@@ -124,6 +136,20 @@ theorem infer_iff : infer r g ctx x = some t ↔ Synth r g ctx x t := by
       first | exact .binary (left hl) (right hx) eq | exact .rewrite (left hl) (right hx) eq
   · intro h
     induction h <;> simp_all [infer]
+
+/-- Identity supplies its argument's expected type even when that argument is
+    a lambda or a witness which does not synthesize a type on its own. -/
+theorem infer_appliedId : infer r g ctx (.appliedLam (.var 0) x) = infer r g ctx x := by
+  cases hx : infer r g ctx x <;> simp [infer,hx,lookup,subst_shift_cancel]
+
+theorem appliedLam_iff : Synth r g ctx (.appliedLam b x) t ↔
+    ∃ dom family, Synth r g ctx x dom ∧ Synth r g (dom :: ctx) b family ∧ subst family x.index = t := by
+  constructor
+  · intro h
+    cases h with
+    | appliedLam hx hb => exact ⟨_,_,hx,hb,rfl⟩
+  · rintro ⟨_,_,hx,hb,rfl⟩
+    exact .appliedLam hx hb
 
 /-- In particular, an application requires the actual domain and its
     codomain contains the index of the supplied argument. -/
@@ -145,6 +171,7 @@ theorem apply_iff : Synth r g ctx (.binary .apply f x) t ↔
 
 def checkIn (r : Bool) (g ctx : List Expr) : Body → Expr → Bool
   | .term t, goal => (infer r g ctx t).any (same r goal)
+  | .appliedId x, goal => checkIn r g ctx x goal
   | .lam b, goal => match goal with
     | .app (.app (.sym "pi") dom) (.abs family) => checkIn r g (dom :: ctx) b family
     | _ => false
@@ -180,6 +207,7 @@ def checkIn (r : Bool) (g ctx : List Expr) : Body → Expr → Bool
     | _ => false
 
 inductive Checks (r : Bool) (g : List Expr) : List Expr → Body → Expr → Prop where
+  | appliedId : Checks r g ctx x goal → Checks r g ctx (.appliedId x) goal
   | term : Synth r g ctx x a → same r goal a = true → Checks r g ctx (.term x) goal
   | lam : Checks r g (dom :: ctx) b family → Checks r g ctx (.lam b) (piTy dom family)
   | pair : Checks r g ctx l a → Checks r g ctx t b → Checks r g ctx (.pair l t) (binary "prod" a b)
@@ -202,6 +230,7 @@ theorem checkIn_iff : checkIn r g ctx b goal = true ↔ Checks r g ctx b goal :=
   constructor
   · intro h
     induction b generalizing ctx goal with
+    | appliedId x ih => exact .appliedId (ih h)
     | term x =>
       cases eq : infer r g ctx x <;> simp [checkIn,eq] at h
       exact .term (infer_iff.mp eq) h

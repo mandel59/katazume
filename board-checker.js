@@ -221,7 +221,22 @@
       const arity = count => { if (n.inputs.length !== count) throw invalid; };
       const child = (i, check = false, scope = locals) => encode(n.inputs[i], scope, check);
       let result;
-      if (checking && n.op === "lambda") {
+      const fnId = n.op === "apply" ? n.inputs[0] : null;
+      const fn = fnId != null ? nodes.get(fnId) : null;
+      if (fn?.op === "lambda") {
+        arity(2);
+        if (path.has(fnId) || !Array.isArray(fn.inputs) || fn.inputs.length !== 1) throw invalid;
+        path.add(fnId);
+        const body = encode(fn.inputs[0], [fnId, ...locals], false);
+        path.delete(fnId);
+        const value = nodes.get(fn.inputs[0]);
+        if (checking && value.op === "variable" && value.bind === fnId) {
+          result = [11, child(1, true)];
+        } else {
+          const term = [6, body, child(1)];
+          result = checking ? [0, term] : term;
+        }
+      } else if (checking && n.op === "lambda") {
         arity(1);
         result = [1, child(0, true, [id, ...locals])];
       } else if (checking && depBodies.has(n.op)) {
@@ -235,9 +250,9 @@
           const i = n.op === "given" ? assumptions.findLastIndex(a => a.label === n.given) : locals.indexOf(n.bind);
           if (i < 0) throw invalid;
           term = [n.op === "given" ? 0 : 1, i];
-        } else if (n.op === "zero") {
+        } else if (n.op === "zero" || n.op === "unit") {
           arity(0);
-          term = 2;
+          term = n.op === "zero" ? 2 : 7;
         } else if (n.op === "rewrite") {
           arity(2);
           term = [5, rewriteOccurrence(n), child(0), child(1)];

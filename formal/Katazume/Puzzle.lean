@@ -27,6 +27,18 @@ def subst (e : Expr) (v : Expr) (depth : Nat := 0) : Expr :=
   | .abs b => .abs (subst b v (depth+1))
   | t => t
 
+/-- A type from the enclosing context survives opening and closing a fresh binder. -/
+theorem subst_shift_cancel (e value : Expr) (depth : Nat) :
+    subst (shift e depth 1) value depth = e := by
+  induction e generalizing depth with
+  | sym | given => rfl
+  | bound i =>
+    by_cases h : i < depth
+    · simp [shift,subst,h,show i ≠ depth by omega]
+    · simp [shift,subst,h,show i + 1 ≠ depth by omega,show ¬ i + 1 < depth by omega]
+  | app f x hf hx => simp [shift,subst,hf,hx]
+  | abs b ih => simp [shift,subst,ih]
+
 def binary (op : String) (a b : Expr) := Expr.app (.app (.sym op) a) b
 def piTy (a b : Expr) := binary "pi" a (.abs b)
 def arrow (a b : Expr) := piTy a (shift b 0 1)
@@ -40,12 +52,20 @@ private def addNormal (a : Expr) : Expr → Expr
   | .app (.sym "succ") b => succ (addNormal a b)
   | b => binary "add" a b
 
+-- Substitution may expose a projection or transport that was stuck on a binder.
+def indexApp (f x : Expr) : Expr :=
+  match f, x with
+  | .sym "predicate:fst", .app (.app (.sym "predicate:pair") l) _ => l
+  | .sym "predicate:snd", .app (.app (.sym "predicate:pair") _) r => r
+  | .app (.sym "predicate:rewrite") (.app (.sym "predicate:refl") _), v => v
+  | _, _ => .app f x
+
 private def normal (reduce : Bool) : Expr → Expr
   | .app (.app (.sym "add") a) b =>
     let l := normal reduce a
     let r := normal reduce b
     if reduce then addNormal l r else binary "add" l r
-  | .app f a => .app (normal reduce f) (normal reduce a)
+  | .app f a => indexApp (normal reduce f) (normal reduce a)
   | .abs b => .abs (normal reduce b)
   | t => t
 
@@ -135,14 +155,11 @@ private def indexNormal : Nat → Expr → Option Expr
     let arg ← indexNormal fuel a
     match fn, arg with
     | .app (.sym "predicate:apply") (.abs b), x => indexNormal fuel (subst b x)
-    | .sym "predicate:fst", .app (.app (.sym "predicate:pair") l) _ => return l
-    | .sym "predicate:snd", .app (.app (.sym "predicate:pair") _) r => return r
-    | .app (.sym "predicate:rewrite") (.app (.sym "predicate:refl") _), v => return v
     | .app (.app (.sym "predicate:cases") (.app (.sym "predicate:inl") x)) l, _ =>
       indexNormal fuel (binary "predicate:apply" l x)
     | .app (.app (.sym "predicate:cases") (.app (.sym "predicate:inr") x)) _, r =>
       indexNormal fuel (binary "predicate:apply" r x)
-    | _, _ => return .app fn arg
+    | _, _ => return indexApp fn arg
   | _+1, e => some e
 
 private def uses (index : Nat) : Expr → Bool
