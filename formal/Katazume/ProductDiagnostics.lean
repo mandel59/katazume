@@ -27,6 +27,7 @@ inductive CheckEdge : {n : Nat} → Ctx n → Draft → Option (Ty n) → List N
   | handler : elaborate Γ s none = .ok v → v.type = .ex P →
       CheckEdge Γ (.unpack s k) (some C) [1] (Γ.map Ty.weaken) k (some (.arr P C.weaken))
 
+  | absurd : CheckEdge Γ (.absurd x) (some C) [0] Γ x (some .emptyTy)
   | inl : CheckEdge Γ (.inl x) (some (.sum A B)) [0] Γ x (some A)
   | inr : CheckEdge Γ (.inr x) (some (.sum A B)) [0] Γ x (some B)
   | scrutinee : CheckEdge Γ (.cases s l r) (some C) [0] Γ s none
@@ -156,6 +157,8 @@ inductive AdmitsType : {n : Nat} → Ctx n → Draft → Ty n → Prop where
   | unpack : AdmitsType Γ s (.ex P) → AdmitsType (Γ.map Ty.weaken) k (.arr P C.weaken) →
       AdmitsType Γ (.unpack s k) C
 
+  | unit : AdmitsType Γ .unit .unitTy
+  | absurd : AdmitsType Γ x .emptyTy → AdmitsType Γ (.absurd x) C
   | inl : AdmitsType Γ x A → AdmitsType Γ (.inl x) (.sum A B)
   | inr : AdmitsType Γ x B → AdmitsType Γ (.inr x) (.sum A B)
   | cases : AdmitsType Γ s (.sum A B) → AdmitsType Γ l (.arr A C) → AdmitsType Γ r (.arr B C) →
@@ -169,6 +172,8 @@ def Draft.Fits : Draft → Term n → Prop
   | .app f x, .app g y | .pair f x, .pair g y => f.Fits g ∧ x.Fits y
   | .fst p, .fst q | .snd p, .snd q | .pack p, .pack _ _ q => p.Fits q
   | .unpack s k, .unpack _ t h => s.Fits t ∧ k.Fits h
+  | .unit, .unit => True
+  | .absurd x, .absurd _ y => x.Fits y
   | .inl x, .inl _ y | .inr x, .inr _ y => x.Fits y
   | .cases s l r, .cases t a b => s.Fits t ∧ l.Fits a ∧ r.Fits b
   | _, _ => False

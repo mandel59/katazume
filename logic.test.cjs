@@ -682,6 +682,56 @@ test("Lean and JavaScript agree on tags, branch domains and branch results",t=>{
   t.diagnostic("Independent sum verdicts: "+JSON.stringify(counts));
 });
 
+test("the independent reference derives unit and checks the premise of empty elimination",t=>{
+  const given=[{label:"e",type:"⊥"},{label:"a",type:"A"},
+    {label:"f",type:{tag:"arr",a:"A",b:"⊥"}}];
+  const goals=["⊤","⊥","A",{tag:"arr",a:"A",b:"A"},{tag:"prod",a:"A",b:"⊤"},
+    {tag:"sum",a:"⊥",b:"B"}];
+  const counts={accepted:0,rejected:0};
+  function compare(term,goal,expected){
+    const board=proofTree(term,given),nodes=new Map(board.nodes.map(n=>[n.id,n]));
+    const verdict=KataReference(nodes,board.root,goal,given);
+    const message=JSON.stringify({term,goal,verdict});
+    assert.equal(verdict,expected ? "accepted" : "rejected",message);
+    const js=inspect(board,goal,null,given);
+    assert.equal(js.ok,expected,message);
+    if(expected) assert.equal(KataVerify(nodes,board.root,goal,given,js,true).status,"accepted",message);
+    counts[verdict]++;
+  }
+  for(const goal of goals){
+    compare(["unit"],goal,goal==="⊤");
+    for(const premise of ["e",["apply","f","a"],["absurd","e"]])
+      compare(["absurd",premise],goal,true);
+    for(const premise of ["a",["unit"],["lambda","x","x"],["pair","e","e"]])
+      compare(["absurd",premise],goal,false);
+    // The result of absurd must be inferred as a function taking a unit.
+    compare(["apply",["absurd","e"],["unit"]],goal,true);
+  }
+  compare(["lambda","x",["absurd","x"]],{tag:"arr",a:"⊥",b:"A"},true);
+  compare(["lambda","x",["absurd","x"]],{tag:"arr",a:"⊤",b:"A"},false);
+  t.diagnostic("Independent unit and Empty verdicts: "+JSON.stringify(counts));
+});
+
+test("an empty-elimination input keeps its expected type while editing",()=>{
+  for(const premise of [null,["unit"],["absurd","e"]]){
+    const given=[{label:"e",type:"⊥"}],board=proofTree(["absurd",premise],given);
+    const nodes=new Map(board.nodes.map(n=>[n.id,n])),display=emptyDisplay();
+    const errors=KataPreview(nodes,board.root,"A",given,display);
+    assert.equal(display.ports.get(board.root)[0],"⊥");
+    if(premise===null){
+      assert.equal(KataReference(nodes,board.root,"A",given),"incomplete");
+      assert.equal(display.labels.has(board.root),false);
+      assert.deepEqual(errors,[]);
+    }else if(premise[0]==="unit"){
+      assert.equal(errors[0].reason,"mismatch");
+      assert.deepEqual(errors[0].edge,{dest:board.root,i:0});
+    }else{
+      assert.equal(display.labels.get(board.root),"A");
+      assert.deepEqual(errors,[]);
+    }
+  }
+});
+
 test("a hole, an unsupported rule and an inconclusive reference are distinct from rejection",()=>{
   const goal={tag:"arr",a:"A",b:"A"};
   const check=(term,want)=>{
@@ -691,7 +741,7 @@ test("a hole, an unsupported rule and an inconclusive reference are distinct fro
   assert.equal(check(["lambda","x","x"],goal),"accepted");
   assert.equal(check(["lambda","x","x"],"A"),"rejected");
   assert.equal(check(["lambda","x",null],goal),"incomplete");
-  assert.equal(check(["unit"],"⊤"),"unsupported");
+  assert.equal(check(["zero"],"ℕ"),"unsupported");
   const malformed=new Map([["bad",{op:"lambda",inputs:[null,null]}]]);
   assert.equal(KataReference(malformed,"bad",goal,[]),"invalid");
   const id=["lambda","y","y"];

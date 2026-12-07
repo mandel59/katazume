@@ -17,6 +17,8 @@ inductive EditingTerm where
   | inl (value : EditingTerm)
   | inr (value : EditingTerm)
   | cases (scrutinee left right : EditingTerm)
+  | unit
+  | absurd (value : EditingTerm)
   | poly (body : EditingTerm)
   | inst (value : EditingTerm)
 
@@ -30,6 +32,8 @@ def Draft.toEditingTerm : Draft → EditingTerm
   | .pack v => .pack v.toEditingTerm
   | .unpack s k => .unpack s.toEditingTerm k.toEditingTerm
   | .hole i => .hole i
+  | .unit => .unit
+  | .absurd x => .absurd x.toEditingTerm
   | .inl x => .inl x.toEditingTerm
   | .inr x => .inr x.toEditingTerm
   | .cases s l r => .cases s.toEditingTerm l.toEditingTerm r.toEditingTerm
@@ -219,6 +223,11 @@ private def observeTracking (scan : Bool) (track : Option Nat) (ctx : List (Opti
     (binderHint resultHint : Option (Ty n) := none) (later : List (InputProbe n) := [])
     (finalGoal : Option (Ty n) := none) : Observation n :=
   match draft with
+  | .unit => observed expected (some .unitTy)
+  | .absurd x =>
+    let v := observeTracking scan track ctx x (some .emptyTy)
+    let actual := if v.actual = some .emptyTy then expected else none
+    observed expected actual [v.tree] (use := v.use)
   | .hole _ => observed expected none
   | .var i => observed expected (ctx[i]?.join) (use := if track = some i then expected else none)
   | .pair l r =>

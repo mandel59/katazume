@@ -15,6 +15,8 @@ inductive Draft where
   | inl (value : Draft)
   | inr (value : Draft)
   | cases (scrutinee left right : Draft)
+  | unit
+  | absurd (value : Draft)
   deriving DecidableEq, Repr
 
 def erase : Term n → Draft
@@ -30,6 +32,8 @@ def erase : Term n → Draft
   | .inl _ x => .inl (erase x)
   | .inr _ x => .inr (erase x)
   | .cases s l r => .cases (erase s) (erase l) (erase r)
+  | .unit => .unit
+  | .absurd _ x => .absurd (erase x)
 
 structure Goal where
   depth : Nat
@@ -104,6 +108,11 @@ def elaborate (Γ : Ctx n) (d : Draft) (expected : Option (Ty n)) : Except Issue
       let v ← (elaborate Γ p none).mapError (.atInput 0)
       let .prod _ B := v.type | throw (.atInput 0 (.expectedPair v.type))
       pure ⟨B, v.term.map .snd, v.goals⟩
+    | .unit => pure ⟨.unitTy, some .unit, []⟩
+    | .absurd x => do
+      let some C := expected | throw .needType
+      let v ← (elaborate Γ x (some .emptyTy)).mapError (.atInput 0)
+      pure ⟨C, v.term.map (.absurd C), v.goals⟩
     | .inl x => do
       let some T := expected | throw .needType
       let .sum A B := T | throw (.expectedSum T)

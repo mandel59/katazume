@@ -6,9 +6,9 @@
   const syntax = new Map([
     ["lambda", [1, 1]], ["apply", [2, 2]], ["pair", [3, 2]], ["fst", [4, 1]],
     ["snd", [5, 1]], ["pack", [6, 1]], ["unpack", [7, 2]],
-    ["inl", [9, 1]], ["inr", [10, 1]], ["cases", [11, 3]]
+    ["inl", [9, 1]], ["inr", [10, 1]], ["cases", [11, 3]], ["unit", [12, 0]], ["absurd", [13, 1]]
   ]);
-  const editingSyntax = new Map([...syntax, ["poly", [12, 1]], ["inst", [13, 1]]]);
+  const editingSyntax = new Map([...syntax, ["poly", [14, 1]], ["inst", [15, 1]]]);
   const issueNames = ["unbound", "needType", "expectedFunction", "expectedPair", "expectedPackage",
     "atInput", "inUnpackHandler", "mismatch", "expectedSum", "branchResults", "expectedForall", "noInstance", "noFunctionInstance"];
   const outside = Symbol("outside the Lean fragment");
@@ -147,7 +147,7 @@
           opens ? [proof.typeArguments.get(id), ...scope] : scope, explicit));
       }
       path.delete(id);
-      if (!explicit) return [tag, ...children];
+      if (!explicit) return arity === 0 ? tag : [tag, ...children];
       // Explicit terms omit Draft's hole constructor before the sum rules.
       const fields = [tag >= 9 ? tag - 1 : tag, depth];
       if (n.op === "inl" || n.op === "inr") {
@@ -156,7 +156,7 @@
         fields.push(sum[n.op === "inl" ? 3 : 2]);
       }
       if (n.op === "lambda") fields.push(type(proof.params.get(id), scope, true));
-      if (n.op === "unpack") fields.push(type(proof.labels.get(id), scope, true));
+      if (n.op === "unpack" || n.op === "absurd") fields.push(type(proof.labels.get(id), scope, true));
       if (n.op === "pack") {
         const packageType = type(proof.labels.get(id), scope, true);
         if (packageType[0] !== 4) throw invalid;

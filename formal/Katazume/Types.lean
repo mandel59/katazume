@@ -17,6 +17,9 @@ abbrev Ctx (n : Nat) := List (Ty n)
 
 namespace Ty
 
+abbrev unitTy : Ty n := .atom "⊤"
+abbrev emptyTy : Ty n := .atom "⊥"
+
 def under (ρ : Fin n → Fin m) : Fin (n+1) → Fin (m+1) :=
   Fin.cases 0 (fun i => (ρ i).succ)
 

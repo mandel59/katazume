@@ -9,6 +9,7 @@ def Admits (Γ : Ctx n) (d : Draft) (goal : Ty n) : Prop :=
 -- These constructors need no annotations, so there is at most one explicit term.
 private def readRigid : Draft → Option (Term n)
   | .var i => some (.var i)
+  | .unit => some .unit
   | .app f x => Term.app <$> readRigid f <*> readRigid x
   | .pair l r => Term.pair <$> readRigid l <*> readRigid r
   | .fst p => Term.fst <$> readRigid p
@@ -18,7 +19,7 @@ private def readRigid : Draft → Option (Term n)
 private theorem read_erase (t : Term n) :
     readRigid (erase t) = (none : Option (Term n)) ∨ readRigid (erase t) = some t := by
   induction t with
-  | var | lam | pack | unpack | inl | inr | cases => simp [erase,readRigid]
+  | unit | absurd | var | lam | pack | unpack | inl | inr | cases => simp [erase,readRigid]
   | app l r hl hr | pair l r hl hr =>
     rcases hl with h | h <;> rcases hr with k | k <;>
       simp only [erase,readRigid,h,k] <;> first | exact Or.inl rfl | exact Or.inr rfl
@@ -26,8 +27,8 @@ private theorem read_erase (t : Term n) :
 
 private theorem erase_read (d : Draft) : ∀ {s : Term n}, readRigid d = some s → erase s = d := by
   induction d with
-  | var => intro s h; cases h; rfl
-  | lam | pack | unpack | hole | inl | inr | cases => simp [readRigid]
+  | unit | var => intro s h; cases h; rfl
+  | absurd | lam | pack | unpack | hole | inl | inr | cases => simp [readRigid]
   | app l r hl hr | pair l r hl hr =>
     intro s h
     cases a : readRigid (n:=n) l <;> cases b : readRigid (n:=n) r <;>
@@ -48,6 +49,15 @@ private theorem rigid_iff (h : readRigid d = some t) :
       cases yes; exact infer_complete ht
   · intro ht
     exact ⟨_, erase_read _ h, infer_sound ht⟩
+
+theorem absurd_iff : Admits Γ (.absurd x) T ↔ Admits Γ x .emptyTy := by
+  constructor
+  · rintro ⟨t,e,h⟩
+    cases t <;> simp [erase] at e
+    cases h with
+    | absurd hx => exact ⟨_,e,hx⟩
+  · rintro ⟨t,e,h⟩
+    exact ⟨.absurd T t,congrArg Draft.absurd e,HasType.absurd h⟩
 
 private theorem lam_iff : Admits Γ (.lam body) T ↔
     ∃ A B, T = .arr A B ∧ Admits (A :: Γ) body B := by
@@ -164,6 +174,9 @@ private def both {P Q : Prop} : Option (Decidable P) → Option (Decidable Q) �
 /-- The negative answer also needs evidence: no choice of erased annotations
     can type this board. Unsupported terms give none instead. -/
 private def classify (Γ : Ctx n) : (d : Draft) → (T : Ty n) → Option (Decidable (Admits Γ d T))
+  | .absurd x, target => do
+    let decision ← classify Γ x .emptyTy
+    return decidable_of_iff (Admits Γ x .emptyTy) absurd_iff.symm
   | .lam b, .arr a c => do
     let v ← classify (a :: Γ) b c
     return decidable_of_iff (Admits (a :: Γ) b c) (by rw [lam_iff]; grind)

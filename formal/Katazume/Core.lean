@@ -14,6 +14,8 @@ inductive Term : Nat → Type where
   | inl (right : Ty n) (value : Term n) : Term n
   | inr (left : Ty n) (value : Term n) : Term n
   | cases (scrutinee left right : Term n) : Term n
+  | unit : Term n
+  | absurd (result : Ty n) (value : Term n) : Term n
   deriving Repr
 
 inductive HasType : {n : Nat} → Ctx n → Term n → Ty n → Prop where
@@ -32,6 +34,8 @@ inductive HasType : {n : Nat} → Ctx n → Term n → Ty n → Prop where
   | inr : HasType Γ x B → HasType Γ (.inr A x) (.sum A B)
   | cases : HasType Γ s (.sum A B) → HasType Γ l (.arr A C) → HasType Γ r (.arr B C) →
       HasType Γ (.cases s l r) C
+  | unit : HasType Γ .unit .unitTy
+  | absurd : HasType Γ x .emptyTy → HasType Γ (.absurd C x) C
 
 private def casesResult : Ty n → Ty n → Ty n → Option (Ty n)
   | .sum A B, .arr L C, right => if A = L ∧ right = .arr B C then some C else none
@@ -69,6 +73,9 @@ def infer (Γ : Ctx n) : Term n → Option (Ty n)
   | .inl B x => (infer Γ x).map (.sum · B)
   | .inr A x => (infer Γ x).map (.sum A)
   | .cases s l r => do casesResult (← infer Γ s) (← infer Γ l) (← infer Γ r)
+
+  | .unit => some .unitTy
+  | .absurd C x => if infer Γ x = some .emptyTy then some C else none
 
 theorem infer_complete (h : HasType Γ t T) : infer Γ t = some T := by
   induction h <;> simp_all [infer, appResult, leftType, rightType, unpackResult, casesResult]
@@ -145,6 +152,13 @@ theorem infer_sound {Γ : Ctx n} {t : Term n} {T : Ty n} (h : infer Γ t = some 
     obtain ⟨R, hr, result⟩ := Option.bind_eq_some_iff.mp rest
     obtain ⟨_, _, rfl, rfl, rfl⟩ := casesResult_spec result
     exact .cases (ihS hs) (ihL hl) (ihR hr)
+
+  | unit => cases h; exact .unit
+  | absurd C x ih =>
+    simp only [infer] at h
+    split at h
+    next hx => cases h; exact .absurd (ih hx)
+    next => contradiction
 
 theorem infer_iff : infer Γ t = some T ↔ HasType Γ t T :=
   ⟨infer_sound, infer_complete⟩

@@ -61,6 +61,11 @@ private def collect (ctx : List (Option (Expr n))) (draft : EditingTerm) : Build
     let b ← fresh
     equate pair.type (.binary .prod a b)
     return node (match draft with | .fst _ => a | _ => b) [pair]
+  | .unit => return node (ground .unitTy)
+  | .absurd x => do
+    let v ← collect ctx x
+    equate v.type (ground .emptyTy)
+    return node (← fresh) [v]
   | .inl x => do
     let a ← collect ctx x
     return node (.binary .sum a.type (← fresh)) [a]
@@ -90,6 +95,9 @@ private def collect (ctx : List (Option (Expr n))) (draft : EditingTerm) : Build
 -- follows the source draft; the caller checks both erasure and typing.
 private def annotate (bs : Bindings n) : Draft → Plan n → Option (Term n)
   | .var i, _ => some (.var i)
+  | .unit, _ => some .unit
+  | .absurd x, .node result _ _ _ [value] =>
+    Term.absurd <$> complete bs result 256 <*> annotate bs x value
   | .lam b, .node _ _ (some domain) _ [body] =>
     Term.lam <$> complete bs domain 256 <*> annotate bs b body
   | .app f x, .node _ _ _ _ [fn,arg] => Term.app <$> annotate bs f fn <*> annotate bs x arg
