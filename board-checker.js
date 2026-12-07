@@ -243,13 +243,27 @@
       }
     }
 
+    function decodeExpected(hint, binders, model) {
+      if (hint[0] === 1) return decode(hint[1], binders, model);
+      if (hint[0] !== 2) throw invalid;
+      while (model?.tag === "var" && model.link) {
+        codec.tick();
+        model = model.link;
+      }
+      // A side unknown to Lean may already be constrained by an editor rule.
+      const sum = model?.tag === "sum" ? model : null;
+      const side = (known, prior) => known ? decode(known[1], binders, prior) :
+        prior ?? {tag:"var", link:null};
+      return {tag:"sum", a:side(hint[1], sum?.a), b:side(hint[2], sum?.b)};
+    }
+
     function collect(tree, id, edge, binders, bindings) {
       codec.tick();
       if (id != null && protectedNodes?.has(id)) return;
       const [, , actual, expected, domain, problem, children] = tree;
       const n = nodes.get(id);
       if (edge && expected) {
-        const port = decode(expected[1], binders, proof.ports.get(edge.dest)?.[edge.i]);
+        const port = decodeExpected(expected, binders, proof.ports.get(edge.dest)?.[edge.i]);
         facts.push([proof.ports, edge.dest, port, edge.i]);
         if (nodes.get(edge.dest)?.op === "lambda") facts.push([proof.returns, edge.dest, port]);
       }

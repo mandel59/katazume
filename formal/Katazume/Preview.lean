@@ -28,9 +28,37 @@ def Draft.toEditingTerm : Draft → EditingTerm
   | .unpack s k => .unpack s.toEditingTerm k.toEditingTerm
   | .hole i => .hole i
 
+/-- Display-only expectations can describe an incomplete sum without adding
+    unknowns to the types used by the checker. -/
+inductive ExpectedType (n : Nat) where
+  | unknown
+  | known (type : Ty n)
+  | sum (left right : Option (Ty n))
+
+def ExpectedType.ofOption : Option (Ty n) → ExpectedType n
+  | none => .unknown
+  | some t => .known t
+
+def ExpectedType.ofSum : Option (Ty n) → Option (Ty n) → ExpectedType n
+  | some a, some b => .known (.sum a b)
+  | l, r => .sum l r
+
+def ExpectedType.Fits : ExpectedType n → Ty n → Prop
+  | .unknown, _ => True
+  | .known want, t => t = want
+  | .sum l r, .sum a b => (l = none ∨ l = some a) ∧ (r = none ∨ r = some b)
+  | .sum _ _, _ => False
+
+/-- Each known side constrains that side alone. Every choice for an unknown
+    side is compatible, and every compatible type is a sum. -/
+theorem ExpectedType.ofSum_fits_iff (l r : Option (Ty n)) (t : Ty n) :
+    (ofSum l r).Fits t ↔ ∃ a b, t = .sum a b ∧
+      (l = none ∨ l = some a) ∧ (r = none ∨ r = some b) := by
+  cases l <;> cases r <;> cases t <;> simp [ofSum, Fits, eq_comm]
+
 /-- A snapshot follows the slots of the draft. Each node carries its own type-binder depth. -/
 inductive DisplayTree where
-  | node (actual expected domain : Option (Ty n)) (issue : Option Issue) (inputs : List DisplayTree)
+  | node (actual : Option (Ty n)) (expected : ExpectedType n) (domain : Option (Ty n)) (issue : Option Issue) (inputs : List DisplayTree)
 
 structure Observation (n : Nat) where
   actual : Option (Ty n)
@@ -43,7 +71,7 @@ private def observed (expected actual : Option (Ty n)) (inputs : List DisplayTre
     let want ← expected
     let got ← actual
     if want = got then none else some (Issue.mismatch want got)
-  ⟨actual, .node actual expected domain (issue <|> (if compareResult then mismatch else none)) inputs⟩
+  ⟨actual, .node actual (.ofOption expected) domain (issue <|> (if compareResult then mismatch else none)) inputs⟩
 
 private def arrowDomain : Ty n → Option (Ty n)
   | .arr a _ => some a
@@ -151,9 +179,9 @@ def observe (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Optio
       if da = la && db = ra && lr = rr then some lr else none
     if s.actual.isNone && scrutinee.isHole then
       let conflict := branchConflict expected l.actual r.actual
-      let target := Ty.sum <$> (l.actual.bind arrowDomain) <*> (r.actual.bind arrowDomain)
-      let hole := observed target none
-      observed expected none [hole.tree, branchForHole l expected, branchForHole r expected] conflict
+      let target := ExpectedType.ofSum (l.actual.bind arrowDomain) (r.actual.bind arrowDomain)
+      let hole := DisplayTree.node none target none none []
+      observed expected none [hole, branchForHole l expected, branchForHole r expected] conflict
         (compareResult := false)
     else
       let issue := (s.actual.bind sumIssue).map (.atInput 0)
@@ -175,7 +203,7 @@ def observe (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Optio
 /-- A failed or unknown left input cannot affect the observations of the right input. -/
 theorem observe_pair_inputs (ctx : List (Option (Ty n))) (left right : EditingTerm) (a b : Ty n) :
     ∃ actual issue, (observe ctx (.pair left right) (some (.prod a b))).tree =
-      .node actual (some (.prod a b)) none issue
+      .node actual (.known (.prod a b)) none issue
         [(observe ctx left (some a)).tree, (observe ctx right (some b)).tree] := by
   rw [observe]
   exact ⟨_, _, rfl⟩
@@ -196,13 +224,23 @@ theorem observe_injection_expectedSum_iff (ctx : List (Option (Ty n))) (v : Edit
 theorem observe_cases_inputs (ctx : List (Option (Ty n))) (s l r : EditingTerm)
     (a b c : Ty n) (known : (observe ctx s none).actual = some (.sum a b)) :
     ∃ actual, (observe ctx (.cases s l r) (some c)).tree =
-      .node actual (some c) none none [(observe ctx s none).tree,
+      .node actual (.known c) none none [(observe ctx s none).tree,
         (observe ctx l (some (.arr a c)) (some a) (some c)).tree,
         (observe ctx r (some (.arr b c)) (some b) (some c)).tree] := by
   rw [observe]
   simp only [known, Option.isNone_some, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
     Option.bind_some, sumParts, Option.map_some]
   exact ⟨_, rfl⟩
+
+/-- The displayed input uses all available branch domains, including just one
+    or neither. It has no actual type while the input is empty. -/
+theorem observe_cases_hole_expectation (ctx : List (Option (Ty n))) (id : Nat)
+    (l r : EditingTerm) (goal : Option (Ty n)) :
+    let left := (observe ctx l none none goal).actual.bind arrowDomain
+    let right := (observe ctx r none none goal).actual.bind arrowDomain
+    ∃ issue lt rt, (observe ctx (.cases (.hole id) l r) goal).tree =
+      .node none (.ofOption goal) none issue [.node none (.ofSum left right) none none [], lt, rt] := by
+  exact ⟨_, _, _, rfl⟩
 
 /-- Both branch domains determine the missing input, even if their result types
     disagree. The input remains a hole and the case has no synthesized result. -/
@@ -211,12 +249,12 @@ theorem observe_cases_hole (ctx : List (Option (Ty n))) (id : Nat) (l r : Editin
     (left : (observe ctx l none none goal).actual = some (.arr a cl))
     (right : (observe ctx r none none goal).actual = some (.arr b cr)) :
     ∃ lt rt, (observe ctx (.cases (.hole id) l r) goal).tree =
-      .node (n := n) none goal none
+      .node (n := n) none (.ofOption goal) none
         (if goal.isNone && cl != cr then some (.atInput 2 (.branchResults cl cr)) else none)
-        [.node none (some (.sum a b)) none none [], lt, rt] := by
+        [.node none (.known (.sum a b)) none none [], lt, rt] := by
   change ∃ lt rt, (observed goal none [
-    (observed (Ty.sum <$> (observe ctx l none none goal).actual.bind arrowDomain <*>
-      (observe ctx r none none goal).actual.bind arrowDomain) none).tree,
+    .node none (.ofSum ((observe ctx l none none goal).actual.bind arrowDomain)
+      ((observe ctx r none none goal).actual.bind arrowDomain)) none none [],
     branchForHole (observe ctx l none none goal) goal,
     branchForHole (observe ctx r none none goal) goal]
     (branchConflict goal (observe ctx l none none goal).actual (observe ctx r none none goal).actual)
@@ -231,8 +269,8 @@ theorem observe_cases_hole (ctx : List (Option (Ty n))) (id : Nat) (l r : Editin
 theorem observe_unpack_binder (ctx : List (Option (Ty n))) (pkg body : EditingTerm) (p : Ty (n+1))
     (goal : Ty n) (known : (observe ctx pkg none).actual = some (.ex p)) :
     ∃ actual issue contents, (observe ctx (.unpack pkg (.lam body)) (some goal)).tree =
-      .node none (some goal) none none [(observe ctx pkg none).tree,
-        .node actual (some (.arr p goal.weaken)) (some p) issue contents] := by
+      .node none (.known goal) none none [(observe ctx pkg none).tree,
+        .node actual (.known (.arr p goal.weaken)) (some p) issue contents] := by
   rw [observe]
   simp only [known, Option.bind_some, Option.map_some, Option.isNone_some, Bool.false_eq_true, ↓reduceIte]
   exact ⟨_, _, _, rfl⟩

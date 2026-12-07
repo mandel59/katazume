@@ -383,16 +383,29 @@ test("merge-branches shows the inferred sum until the missing input is filled",a
   const page=await openGame(t);
   await page.evaluate(()=>{
     const id="merge-branches", nodes=[
-      {id:"case",op:"cases",scope:null,inputs:[null,"f","g"]},
-      ...["f","g"].map(name=>({id:name,op:"given",given:name,scope:null,inputs:[]}))
+      {id:"case",op:"cases",scope:null,inputs:[null,null,null]}
     ];
     const board={version:3,serial:nodes.length,root:"case",view:null,viewExplicit:true,nodes};
     localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:id}));
     localStorage.setItem("kata-orbit:4:lesson:"+id,JSON.stringify({board}));
   });
   await page.reload();
-  const hole=page.locator("#field .cases .hole");
-  assert.equal((await hole.locator(".slot-type").innerText()).normalize("NFKC").replace(/\s/g,""),"A⊕B");
+  const slots=page.locator("#field .cases > :is(.case-subject,.case-branches) > .cell");
+  const hole=slots.nth(0).locator(".hole");
+  const inputType=async()=>(await hole.locator(".slot-type").innerText()).normalize("NFKC").replace(/\s/g,"");
+  const givens=page.locator("#givens button");
+  assert.equal(await inputType(),"?⊕?");
+  await givens.nth(1).click();
+  await slots.nth(1).locator(".hole").click();
+  assert.equal(await inputType(),"A⊕?");
+  await page.locator("#undo").click();
+  assert.equal(await inputType(),"?⊕?");
+  await givens.nth(2).click();
+  await slots.nth(2).locator(".hole").click();
+  assert.equal(await inputType(),"?⊕B");
+  await givens.nth(1).click();
+  await slots.nth(1).locator(".hole").click();
+  assert.equal(await inputType(),"A⊕B");
   assert.ok(await page.locator("#nextLesson").isHidden());
   await page.locator("#givens button").first().click();
   await hole.click();

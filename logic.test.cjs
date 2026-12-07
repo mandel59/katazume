@@ -710,17 +710,44 @@ test("Lean recovers a missing case input from both branches before and after a r
 test("Lean takes case domains from projections and leaves an undetermined sum open",()=>{
   const given=[{label:"p",type:{tag:"prod",a:{tag:"arr",a:"A",b:"C"},b:{tag:"arr",a:"B",b:"C"}}}];
   for(const [right,target,reasons] of [
-    [["snd","p"],{tag:"sum",a:"A",b:"B"},[]],
-    [null,undefined,[]],
-    ["p",undefined,["expectedFunction"]]
+    [["snd","p"],"A ⊕ B",[]],
+    [null,"A ⊕ ?",[]],
+    ["p","A ⊕ ?",["expectedFunction"]]
   ]){
     const graph=proofTree(["cases",null,["fst","p"],right],given);
     const display=emptyDisplay();
     const errors=KataPreview(new Map(graph.nodes.map(n=>[n.id,n])),graph.root,"C",given,display);
-    assert.deepEqual(display.ports.get(graph.root)?.[0],target);
+    assert.equal(Kata.show(display.ports.get(graph.root)[0]),target);
     assert.deepEqual(errors.map(e=>e.reason),reasons);
     if(errors.length) assert.deepEqual(errors[0].edge,{dest:graph.root,i:2});
   }
+});
+
+test("a missing case input retains exactly the available branch domains in Lean",()=>{
+  const {assumptions,type}=Kata.puzzlesById.get("merge-branches");
+  for(const [left,right,expected] of [
+    [null,null,"? ⊕ ?"], ["f",null,"A ⊕ ?"], [null,"g","? ⊕ B"], ["f","g","A ⊕ B"]
+  ]){
+    const graph=proofTree(["cases",null,left,right],assumptions);
+    const display=emptyDisplay();
+    const errors=KataPreview(new Map(graph.nodes.map(n=>[n.id,n])),graph.root,type,assumptions,display);
+    assert.deepEqual(errors,[]);
+    const input=display.ports.get(graph.root)[0];
+    assert.equal(Kata.show(input),expected);
+    assert.equal(display.labels.has(graph.root),false);
+    if(!left && !right) assert.notEqual(input.a,input.b);
+  }
+});
+
+test("a partial sum observation preserves the domain inferred from a lambda body",()=>{
+  const {assumptions,type}=Kata.puzzlesById.get("merge-branches");
+  const graph=proofTree(["cases",null,"f",["lambda","v",["apply","g","v"]]],assumptions);
+  const display=emptyDisplay();
+  KataPreview(new Map(graph.nodes.map(n=>[n.id,n])),graph.root,type,assumptions,display);
+  assert.equal(Kata.show(display.ports.get(graph.root)[0]),"A ⊕ ?");
+  const proof=inspect(graph,type,null,assumptions);
+  assert.equal(Kata.show(proof.ports.get(graph.root)[0]),"A ⊕ B");
+  assert.equal(proof.ok,false);
 });
 
 test("Lean propagates nested sum goals through both tags and scopes branch arguments separately",()=>{

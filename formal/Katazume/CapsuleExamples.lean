@@ -38,10 +38,10 @@ private def partialReport :=
 
 -- One observation contains both the local projection error and the untouched right socket.
 example : ∃ children, reportAt partialReport [1, 0, 0, 0] =
-    some (.node (n := 1) none none none (some (.atInput 0 (.expectedPair X))) children) :=
+    some (.node (n := 1) none .unknown none (some (.atInput 0 (.expectedPair X))) children) :=
   ⟨_, rfl⟩
 example : reportAt partialReport [1, 0, 1] =
-    some (.node none (some B.weaken) none none []) := rfl
+    some (.node none (.known B.weaken) none none []) := rfl
 
 private def left := Draft.app (.fst (.snd p)) (.fst p)
 private def right := Draft.app (.snd (.snd p)) (.fst p)
