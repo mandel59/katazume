@@ -563,7 +563,14 @@ if (typeof module === "object" && module.exports) {
     const labels=new Map(),ports=new Map(),params=new Map(),returns=new Map();
     const binderNames=new Map();
     const fresh=()=>({tag:"var",link:null});
-    const prune=t=>t?.tag==="var"&&t.link?(t.link=prune(t.link)):t;
+    const assigned=[];
+    function prune(t){
+      if(t?.tag!=="var"||!t.link)return t;
+      const root=prune(t.link);
+      // A compressed path must never retain a tentative binding after rollback.
+      if(!assigned.length)t.link=root;
+      return root;
+    }
     // Open a type binder with a rigid type, distinct at each opening.
     let nextHidden=0;
     const rigid=name=>({tag:"hidden",id:++nextHidden,name});
@@ -608,33 +615,40 @@ if (typeof module === "object" && module.exports) {
       return a.id!==undefined&&a.id===b.id;
     }
     function unify(a,b){
+      try{matchTypes(a,b);}
+      catch(error){
+        for(const variable of assigned)variable.link=null;
+        throw error;
+      }finally{assigned.length=0;}
+    }
+    function matchTypes(a,b){
       a=head(a);b=head(b);
       if(a===b)return;
       if(a?.tag==="var"){
         if(occurs(a,b))throw Error("同じ型が自分自身を含んでいます。");
-        a.link=b;return;
+        assigned.push(a);a.link=b;return;
       }
-      if(b?.tag==="var")return unify(b,a);
-      if(a?.tag==="arr"&&b?.tag==="pi")return unify(b,a);
+      if(b?.tag==="var")return matchTypes(b,a);
+      if(a?.tag==="arr"&&b?.tag==="pi")return matchTypes(b,a);
       if(a?.tag==="pi"&&b?.tag==="arr"&&!occurs(a.param,a.body)){
-        unify(a.domain,b.a);unify(a.body,b.b);return;
+        matchTypes(a.domain,b.a);matchTypes(a.body,b.b);return;
       }
       if(typeof a==="object"&&typeof b==="object"&&a.tag===b.tag){
         if(a.tag==="indexed"){
           if(a.name===b.name&&a.args.length===b.args.length){
-            if(a.domain&&b.domain)unify(a.domain,b.domain);
-            try{a.args.forEach((arg,i)=>unify(arg,b.args[i]));return;}
+            if(a.domain&&b.domain)matchTypes(a.domain,b.domain);
+            try{a.args.forEach((arg,i)=>matchTypes(arg,b.args[i]));return;}
             catch{throw Error("型 "+show(a)+" と "+show(b)+" が一致しません。");}
           }
         }else if(indexedBinder(a)||quantified(a)){
-          if(indexedBinder(a))unify(a.domain,b.domain);
+          if(indexedBinder(a))matchTypes(a.domain,b.domain);
           const witness=rigid(a.param.name);
-          unify(instantiate(a.body,a.param,witness),instantiate(b.body,b.param,witness));
+          matchTypes(instantiate(a.body,a.param,witness),instantiate(b.body,b.param,witness));
           if(occurs(witness,a)||occurs(witness,b))throw Error("束縛された型を外で使うことはできません。");
           return;
         }
         else if(a.tag==="object"||a.tag==="hidden"||a.tag==="bound"){if(a.id===b.id)return;}
-        else{unify(a.a,b.a);unify(a.b,b.b);return;}
+        else{matchTypes(a.a,b.a);matchTypes(a.b,b.b);return;}
       }
       throw Error("型 "+show(a)+" と "+show(b)+" が一致しません。");
     }

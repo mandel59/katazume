@@ -1024,6 +1024,33 @@ test("both projections constrain the same unknown binder on the workbench",()=>{
   assert.equal(preview().params.get(board.root),undefined);
 });
 
+test("a failed product match contributes no type argument to the legacy or displayed result",t=>{
+  const x={tag:"bound",id:1,name:"X"}, pair=(a,b)=>({tag:"prod",a,b});
+  const preview=globalThis.KataPreview;
+  let raw;
+  t.mock.method(globalThis,"KataPreview",(nodes,root,goal,assumptions,display,...rest)=>{
+    const inst=nodes.get(root).inputs[0];
+    raw=[Kata.show(display.typeArguments.get(inst)),Kata.show(display.labels.get(root))];
+    return preview(nodes,root,goal,assumptions,display,...rest);
+  });
+  for(const [right,goal,want,valid] of [["C",null,"?",false],["A",null,"B",true],["C","B","B",false]]){
+    const given=[{label:"f",type:{tag:"forall",param:x,body:{tag:"arr",a:pair(x,"A"),b:x}}},
+      {label:"p",type:pair("B",right)}];
+    const board=proofTree(["apply",["inst","f"],"p"],given), nodes=new Map(board.nodes.map(n=>[n.id,n]));
+    const inst=nodes.get(board.root).inputs[0], independent=emptyDisplay();
+    const errors=preview(nodes,board.root,goal,given,independent);
+    assert.equal(independent.typeArguments.get(inst),want==="?"?undefined:want);
+    assert.equal(independent.labels.get(board.root),want==="?"?undefined:want);
+    assert.equal(errors.length,valid?0:1);
+    if(!valid) assert.deepEqual(errors[0].edge,{dest:board.root,i:1});
+    const game=inspect(board,goal,undefined,given);
+    assert.deepEqual(raw,[want,want]);
+    assert.equal(game.problems.length===0,valid);
+    assert.equal(Kata.show(game.typeArguments.get(inst)),want);
+    assert.equal(Kata.show(game.labels.get(board.root)),want);
+  }
+});
+
 test("a partial call reports an impossible input while independent instantiations keep their witnesses",()=>{
   const x={tag:"bound",id:42,name:"X"}, pair=(a,b)=>({tag:"prod",a,b});
   const given=[{label:"h",type:{tag:"forall",param:x,body:{tag:"arr",a:pair(x,x),b:x}}},

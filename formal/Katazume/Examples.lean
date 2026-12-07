@@ -1,4 +1,5 @@
 import Katazume.Editor
+import Katazume.Instantiation
 
 namespace Katazume.Examples
 
@@ -44,5 +45,12 @@ example : (elaborate [.prod A B] (.snd (.fst (.var 0))) (some B)) =
 example : (accept [A] (.app (.lam (.var 0)) (.var 0)) A).isSome = true := by decide
 example : elaborate [] (.app (.lam (.var 0)) (.lam (.var 0))) (some (.arr A A)) =
     .error (.atInput 1 .needType) := by rfl
+
+-- The first component alone suggests B, but no substitution can satisfy
+-- X × A = B × C. This is independent of editor hints and diagnostics.
+example (goal : Option (Ty 0)) :
+    ¬ ∃ w, Ty.fitsCall ((Ty.arr (.prod (.bound 0) (.atom "A")) (.bound 0)).instantiate w)
+      [some (.prod B C)] goal :=
+  Ty.callInput_mismatch_excludes_chain _ _ _ [] goal rfl
 
 end Katazume.Examples
