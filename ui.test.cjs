@@ -465,6 +465,33 @@ test("choosing and undoing an argument updates the instance on the workbench",as
   assert.equal(await text(result),"?");
 });
 
+test("a later handler on the workbench sets the type of an earlier empty slot",async t=>{
+  const page=await openGame(t);
+  await page.evaluate(()=>{
+    const id="church-sum",nodes=[
+      {id:"last",op:"apply",scope:null,inputs:["first","fn"]},
+      {id:"first",op:"apply",scope:null,inputs:["instance",null]},
+      {id:"instance",op:"inst",scope:null,inputs:["s"]},
+      {id:"s",op:"given",given:"s",scope:null,inputs:[]},
+      {id:"fn",op:"lambda",label:"z",scope:null,inputs:[null]}
+    ];
+    const board={version:3,serial:nodes.length,root:null,view:"fn",viewExplicit:true,nodes};
+    localStorage.setItem("kata-orbit:4",JSON.stringify({version:4,current:id}));
+    localStorage.setItem("kata-orbit:4:lesson:"+id,JSON.stringify({board}));
+  });
+  await page.reload();
+  const local=page.locator("#values [data-origin=local]");
+  const text=async locator=>(await locator.innerText()).normalize("NFKC").replace(/\s/g,"");
+  assert.equal(await text(local.locator(".type")),"B");
+  await local.click();
+  await page.locator("#field .hole").click();
+  await page.locator("#crumbs button").first().click();
+  const instance=page.locator("#parts .inst .type-argument");
+  assert.equal(await text(instance),"具体化する型B");
+  assert.equal(await text(page.locator("#parts .apply .apply .hole .slot-type")),"A→B");
+  assert.ok(await page.locator("#nextLesson").isHidden());
+});
+
 test("polymorphic swap keeps the outer type visible beside a mistaken projection",async t=>{
   const page=await openGame(t);
   await page.evaluate(()=>{

@@ -69,16 +69,18 @@ structure Observation (n : Nat) where
   tree : DisplayTree
   /-- First expected type at an occurrence of the tracked term variable. -/
   use : Option (Ty n) := none
+  /-- Remaining result family of a call whose type argument is still unknown. -/
+  residual : Option (Ty (n+1)) := none
 
 private def observed (expected actual : Option (Ty n)) (inputs : List DisplayTree := [])
     (issue : Option Issue := none) (domain : Option (Ty n) := none)
     (compareResult := true) (use : Option (Ty n) := none)
-    (typeArgument : Option (Ty n) := none) : Observation n :=
+    (typeArgument : Option (Ty n) := none) (residual : Option (Ty (n+1)) := none) : Observation n :=
   let mismatch := do
     let want ← expected
     let got ← actual
     if want = got then none else some (Issue.mismatch want got)
-  ⟨actual, .node actual (.ofOption expected) domain (issue <|> (if compareResult then mismatch else none)) inputs typeArgument, use⟩
+  ⟨actual, .node actual (.ofOption expected) domain (issue <|> (if compareResult then mismatch else none)) inputs typeArgument, use, residual⟩
 
 private def arrowDomain : Ty n → Option (Ty n)
   | .arr a _ => some a
@@ -160,6 +162,7 @@ private def observeInstanceCall (v : Observation n) (goal : Option (Ty n))
         | some .mismatch, none, some t => some (.noInstance (.all c) t)
         | _, _, _ => none
     observed goal result [fn.tree, x.tree] issue (use := v.use <|> x.use)
+      (residual := if witness.isNone then some c else none)
   | _ =>
     -- For ∀X. X the argument and result together specify an arrow witness.
     let x := checkArg none none none
@@ -173,16 +176,51 @@ private def EditingTerm.isHole : EditingTerm → Bool
   | .hole _ => true
   | _ => false
 
+private def EditingTerm.hasInstanceHead : EditingTerm → Bool
+  | .inst _ => true
+  | .app fn _ => fn.hasInstanceHead
+  | _ => false
+
+private def applyObserved (f : Observation n) (expected : Option (Ty n))
+    (checkArg : Option (Ty n) → Option (Ty n) → Option (Ty n) → Observation n) : Observation n :=
+  let domain := f.residual.bind arrowDomain
+  let want := f.actual.bind arrowDomain <|> domain.bind Ty.unweaken?
+  let x := checkArg want ((domain.bind arrowDomain).bind Ty.unweaken?) ((domain.bind arrowResult).bind Ty.unweaken?)
+  let residual := f.residual.bind arrowResult
+  let result := f.actual.bind arrowResult <|> residual.bind Ty.unweaken?
+  let issue := (f.actual.bind fun t =>
+    if (arrowDomain t).isNone then some (.atInput 0 (.expectedFunction t)) else none) <|> (do
+      let family ← f.residual
+      if family.admitsArrow then none else some (.atInput 0 (.noFunctionInstance (.all family)))) <|> (do
+      let d ← domain
+      let t ← x.actual
+      if want.isNone && (d.matchInstance t matches .mismatch) then some (.atInput 1 (.noInstance (.all d) t)) else none) <|> (do
+      let c ← residual
+      let t ← expected
+      if result.isNone && (c.matchInstance t matches .mismatch) then some (.noInstance (.all c) t) else none)
+  observed expected result [f.tree, x.tree] issue (use := f.use <|> x.use) (residual := residual)
+
+private abbrev InputProbe (n : Nat) := Option (Ty n) → Option (Ty n) → Option (Ty n) → Option (Ty n)
+
+private def probeInputs (family : Option (Ty (n+1))) : List (InputProbe n) → List (Option (Ty n))
+  | [] => []
+  | probe :: rest =>
+    let domain := family.bind arrowDomain
+    let actual := probe (domain.bind Ty.unweaken?) ((domain.bind arrowDomain).bind Ty.unweaken?)
+      ((domain.bind arrowResult).bind Ty.unweaken?)
+    actual :: probeInputs (family.bind arrowResult) rest
+
 -- Unknown bindings keep their place so outer variables still resolve correctly.
 -- A missing premise leaves an observation unknown. Siblings are always visited.
-private def observeTracking (track : Option Nat) (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Option (Ty n))
-    (binderHint resultHint : Option (Ty n) := none) : Observation n :=
+private def observeTracking (scan : Bool) (track : Option Nat) (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Option (Ty n))
+    (binderHint resultHint : Option (Ty n) := none) (later : List (InputProbe n) := [])
+    (finalGoal : Option (Ty n) := none) : Observation n :=
   match draft with
   | .hole _ => observed expected none
   | .var i => observed expected (ctx[i]?.join) (use := if track = some i then expected else none)
   | .pair l r =>
-    let left := observeTracking track ctx l (expected.bind leftType)
-    let right := observeTracking track ctx r (expected.bind rightType)
+    let left := observeTracking scan track ctx l (expected.bind leftType)
+    let right := observeTracking scan track ctx r (expected.bind rightType)
     let actual := Ty.prod <$> left.actual <*> right.actual
     let issue := expected.bind fun t => if (leftType t).isNone then some (.expectedPair t) else none
     observed expected actual [left.tree, right.tree] issue (compareResult := false) (use := left.use <|> right.use)
@@ -192,51 +230,65 @@ private def observeTracking (track : Option Nat) (ctx : List (Option (Ty n))) (d
       -- A search tracks one binder. Nested lambdas start their own searches
       -- only on the display pass, so searches never recursively spawn searches.
       if track.isSome then none
-      else (observeTracking (some 0) (none :: ctx) body bodyGoal).use)
-    let result := observeTracking (track.map Nat.succ) (domain :: ctx) body bodyGoal
+      else (observeTracking scan (some 0) (none :: ctx) body bodyGoal).use)
+    let result := observeTracking scan (track.map Nat.succ) (domain :: ctx) body bodyGoal
     let actual := Ty.arr <$> domain <*> result.actual
     let issue := expected.bind fun t => if (arrowDomain t).isNone then some (.expectedFunction t) else none
     observed expected actual [result.tree] issue domain (compareResult := false) (use := result.use)
   | .fst p | .snd p =>
-    let arg := observeTracking track ctx p none
+    let arg := observeTracking scan track ctx p none
     let actual := arg.actual.bind (match draft with | .fst _ => leftType | _ => rightType)
     let issue := arg.actual.bind fun t =>
       if (leftType t).isNone then some (.atInput 0 (.expectedPair t)) else none
     observed expected actual [arg.tree] issue (use := arg.use)
   | .app (.lam body) arg =>
-    let x := observeTracking track ctx arg none
+    let x := observeTracking scan track ctx arg none
     let fnGoal := Ty.arr <$> x.actual <*> expected
-    let fn := observeTracking track ctx (.lam body) fnGoal x.actual expected
+    let fn := observeTracking scan track ctx (.lam body) fnGoal x.actual expected
     observed expected (fn.actual.bind arrowResult) [fn.tree, x.tree] (compareResult := false) (use := fn.use <|> x.use)
   | .app (.hole _) arg =>
-    let x := observeTracking track ctx arg none
+    let x := observeTracking scan track ctx arg none
     let f := observed (Ty.arr <$> x.actual <*> expected) none
     observed expected none [f.tree, x.tree] (use := x.use)
   | .app (.inst value) arg =>
-    let v := observeTracking track ctx value none
-    observeInstanceCall v expected (fun want binder result => observeTracking track ctx arg want binder result)
+    let v := observeTracking scan track ctx value none
+    let callGoal := if later.isEmpty then expected else do
+      let .all family ← v.actual | none
+      let first : InputProbe _ := fun want binder result =>
+        (observeTracking false none ctx arg want binder result).actual
+      let w ← family.callWitness (probeInputs (some family) (first :: later)) finalGoal
+      arrowResult (family.instantiate w)
+    observeInstanceCall v callGoal (fun want binder result => observeTracking scan track ctx arg want binder result)
+  | .app (.app head first) arg =>
+    let fn := EditingTerm.app head first
+    let f := if scan && (!later.isEmpty || head.hasInstanceHead) then
+      -- Probes never start another lookahead. The final pass uses the inferred
+      -- domain to check this argument, including any holes or lambda binders.
+      let hint : InputProbe _ := fun want binder result =>
+        (observeTracking false none ctx arg want binder result).actual
+      observeTracking true track ctx fn none (later := hint :: later)
+        (finalGoal := if later.isEmpty then expected else finalGoal)
+    else observeTracking scan track ctx fn none
+    applyObserved f expected (fun want binder result => observeTracking scan track ctx arg want binder result)
   | .app fn arg =>
-    let f := observeTracking track ctx fn none
-    let x := observeTracking track ctx arg (f.actual.bind arrowDomain)
-    let issue := f.actual.bind fun t =>
-      if (arrowDomain t).isNone then some (.atInput 0 (.expectedFunction t)) else none
-    observed expected (f.actual.bind arrowResult) [f.tree, x.tree] issue (use := f.use <|> x.use)
+    let f := observeTracking scan track ctx fn none
+    applyObserved f expected (fun want binder result => observeTracking scan track ctx arg want binder result)
   | .inl value | .inr value =>
     let sides := expected.bind sumParts
     let payloadGoal := sides.map (match draft with | .inl _ => Prod.fst | _ => Prod.snd)
-    let v := observeTracking track ctx value payloadGoal
+    let v := observeTracking scan track ctx value payloadGoal
     let actual := do
       let (a, b) ← sides
       let payload ← v.actual
       return match draft with | .inl _ => Ty.sum payload b | _ => Ty.sum a payload
     observed expected actual [v.tree] (expected.bind sumIssue) (compareResult := false) (use := v.use)
   | .cases scrutinee left right =>
-    let s := observeTracking track ctx scrutinee none
+    let s := observeTracking scan track ctx scrutinee none
     let sides := s.actual.bind sumParts
     let a := sides.map Prod.fst
     let b := sides.map Prod.snd
-    let l := observeTracking track ctx left (Ty.arr <$> a <*> expected) a expected
-    let r := observeTracking track ctx right (Ty.arr <$> b <*> expected) b expected
+    let l := observeTracking scan track ctx left (Ty.arr <$> a <*> expected) a expected
+    let r := observeTracking scan track ctx right (Ty.arr <$> b <*> expected) b expected
     let actual := do
       let (da, db) ← sides
       let .arr la lr ← l.actual | none
@@ -253,29 +305,29 @@ private def observeTracking (track : Option Nat) (ctx : List (Option (Ty n))) (d
       let issue := (s.actual.bind sumIssue).map (.atInput 0)
       observed expected actual [s.tree, l.tree, r.tree] issue (compareResult := false) (use := use)
   | .unpack pkg handler =>
-    let s := observeTracking track ctx pkg none
+    let s := observeTracking scan track ctx pkg none
     let payload := s.actual.bind fun t => match t with | .ex p => some p | _ => none
     let inner := ctx.map (Option.map Ty.weaken)
     let want := Ty.arr <$> payload <*> (expected.map Ty.weaken)
-    let k := observeTracking track inner handler want payload (expected.map Ty.weaken)
+    let k := observeTracking scan track inner handler want payload (expected.map Ty.weaken)
     let issue := s.actual.bind fun t =>
       if payload.isNone then some (.atInput 0 (.expectedPackage t)) else none
     observed expected none [s.tree, k.tree] issue (use := s.use <|> k.use.bind Ty.unweaken?)
   | .poly body =>
     let goal := expected.bind fun t => match t with | .all b => some b | _ => none
-    let inner := observeTracking track (ctx.map (Option.map Ty.weaken)) body goal
+    let inner := observeTracking scan track (ctx.map (Option.map Ty.weaken)) body goal
     let issue := expected.bind fun t => if goal.isNone then some (.expectedForall t) else none
     observed expected (inner.actual.map Ty.all) [inner.tree] issue (compareResult := false)
       (use := inner.use.bind Ty.unweaken?)
-  | .inst value => observeInstance (observeTracking track ctx value none) expected
+  | .inst value => observeInstance (observeTracking scan track ctx value none) expected
   | .pack value =>
-    let v := observeTracking track ctx value none
+    let v := observeTracking scan track ctx value none
     let issue := expected.bind fun t => match t with | .ex _ => none | _ => some (.expectedPackage t)
     observed expected none [v.tree] issue (use := v.use)
 
 def observe (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Option (Ty n))
     (binderHint resultHint : Option (Ty n) := none) : Observation n :=
-  observeTracking none ctx draft expected binderHint resultHint
+  observeTracking true none ctx draft expected binderHint resultHint
 
 /-- A declared argument fixes the displayed result on the workbench without
     an outer result goal or an annotation supplied by the editor. -/
@@ -294,7 +346,7 @@ theorem observe_lambda_call (ctx : List (Option (Ty n))) (i : Nat) (a b : Ty n)
     (goal : Option (Ty n)) (known : ctx[i]? = some (some (.arr a b))) :
     (observe ctx (.lam (.app (.var (i+1)) (.var 0))) none none goal).actual =
       some (.arr a b) := by
-  simp [observe, observeTracking, observed, known, arrowDomain, arrowResult] <;> rfl
+  simp [observe, observeTracking, observed, known, arrowDomain] <;> rfl
 
 /-- For this draft, the inferred domain is the unique annotation admitted
     by the core's declarative typing rules. -/

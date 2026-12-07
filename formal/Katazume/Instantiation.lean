@@ -128,4 +128,108 @@ theorem callInput_forces_result (d c : Ty (n+1)) (input w : Ty n)
   cases same
   exact ⟨rfl, sides.2.symm⟩
 
+private def slotWitness (family : Ty (n+1)) (hint : Option (Ty n)) : Option (Ty n) := do
+  let t ← hint
+  let .fixed w := family.matchInstance t | none
+  some w
+
+private def arrowHint (goal : Option (Ty n)) : List (Option (Ty n)) → Option (Ty n)
+  | [] => goal
+  | input :: rest => Ty.arr <$> input <*> arrowHint goal rest
+
+-- Keep the final goal separate so it has priority over conflicting arguments.
+private def callEvidence (family : Ty (n+1)) (inputs : List (Option (Ty n))) (goal : Option (Ty n)) :
+    Option (Ty n) × Option (Ty n) :=
+  match inputs with
+  | [] => (slotWitness family goal, none)
+  | input :: rest =>
+    match family with
+    | .arr d c =>
+      let (fromGoal, later) := callEvidence c rest goal
+      (fromGoal, slotWitness d input <|> later)
+    | _ =>
+      -- In ∀X. A → X, X itself can be the remaining function type.
+      let arrow := arrowHint goal inputs
+      (slotWitness family arrow, none)
+
+def callWitness (family : Ty (n+1)) (inputs : List (Option (Ty n))) (goal : Option (Ty n)) : Option (Ty n) :=
+  let (fromGoal, fromInput) := callEvidence family inputs goal
+  fromGoal <|> fromInput
+
+/-- A concrete function type accepts each known argument and yields a type
+    compatible with the final goal. Empty inputs impose no type equality. -/
+def fitsCall (fn : Ty n) (inputs : List (Option (Ty n))) (goal : Option (Ty n)) : Prop :=
+  match inputs with
+  | [] => goal = none ∨ goal = some fn
+  | input :: rest => match fn with
+    | .arr d c => (input = none ∨ input = some d) ∧ fitsCall c rest goal
+    | _ => False
+
+/-- A known argument that no substitution can match rules out this call,
+    regardless of any later arguments or result goal. -/
+theorem callInput_mismatch_excludes_chain (d c : Ty (n+1)) (input : Ty n)
+    (rest : List (Option (Ty n))) (goal : Option (Ty n)) (bad : d.matchInstance input = .mismatch) :
+    ¬ ∃ w, fitsCall ((Ty.arr d c).instantiate w) (some input :: rest) goal := by
+  rintro ⟨w, ok⟩
+  change (some input = none ∨ some input = some (d.instantiate w)) ∧ _ at ok
+  obtain ⟨h | h, _⟩ := ok
+  · cases h
+  · exact (matchInstance_mismatch_iff d input).1 bad ⟨w, (Option.some.inj h).symm⟩
+
+private theorem slotWitness_agrees (b : Ty (n+1)) (w : Ty n) (hint : Option (Ty n))
+    (ok : hint = none ∨ hint = some (b.instantiate w)) :
+    slotWitness b hint = none ∨ slotWitness b hint = some w := by
+  rcases ok with rfl | rfl
+  · exact Or.inl rfl
+  · by_cases used : b.mentions 0 = true <;> simp [slotWitness, matchInstance_instantiate, used]
+
+private theorem orElse_agrees {x y : Option (Ty n)} {w : Ty n}
+    (hx : x = none ∨ x = some w) (hy : y = none ∨ y = some w) :
+    (x <|> y) = none ∨ (x <|> y) = some w := by
+  rcases hx with rfl | rfl <;> simp_all
+
+private theorem arrowHint_agrees (fn : Ty n) (inputs : List (Option (Ty n))) (goal : Option (Ty n))
+    (ok : fitsCall fn inputs goal) :
+    let hint := arrowHint goal inputs
+    hint = none ∨ hint = some fn := by
+  induction inputs generalizing fn with
+  | nil => simpa only [fitsCall, arrowHint] using ok
+  | cons a rest ih =>
+    cases fn <;> simp only [fitsCall] at ok
+    all_goals try contradiction
+    obtain ⟨domain, tail⟩ := ok
+    simp only [arrowHint]
+    rcases domain with rfl | rfl <;> rcases ih _ tail with h | h <;> rw [h] <;>
+      first | exact Or.inl rfl | exact Or.inr rfl
+
+private theorem callEvidence_agrees (b : Ty (n+1)) (inputs : List (Option (Ty n)))
+    (goal : Option (Ty n)) (w : Ty n) (ok : fitsCall (b.instantiate w) inputs goal) :
+    let (g, a) := callEvidence b inputs goal
+    (g = none ∨ g = some w) ∧ (a = none ∨ a = some w) := by
+  induction inputs generalizing b with
+  | nil =>
+    simp only [fitsCall] at ok
+    simp only [callEvidence]
+    exact ⟨slotWitness_agrees b w goal ok, Or.inl trivial⟩
+  | cons input rest ih =>
+    have full := slotWitness_agrees b w _ (arrowHint_agrees _ _ _ ok)
+    cases b with
+    | arr d c =>
+      change (input = none ∨ input = some (d.instantiate w)) ∧ fitsCall (c.instantiate w) rest goal at ok
+      have inner := ih _ ok.2
+      simp only [callEvidence]
+      exact ⟨inner.1, orElse_agrees (slotWitness_agrees _ w _ ok.1) inner.2⟩
+    | atom | bound | prod | sum | ex | all =>
+      exact ⟨full, Or.inl rfl⟩
+
+/-- All completions compatible with the supplied arguments and goal must use
+    the witness selected by the editor, wherever in the chain it was found. -/
+theorem callWitness_forced (b : Ty (n+1)) (inputs : List (Option (Ty n))) (goal : Option (Ty n))
+    (chosen valid : Ty n) (found : b.callWitness inputs goal = some chosen)
+    (ok : fitsCall (b.instantiate valid) inputs goal) : chosen = valid := by
+  have evidence := callEvidence_agrees b inputs goal valid ok
+  have h := orElse_agrees evidence.1 evidence.2
+  change b.callWitness inputs goal = none ∨ b.callWitness inputs goal = some valid at h
+  simpa [found] using h
+
 end Katazume.Ty

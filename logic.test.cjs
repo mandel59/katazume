@@ -1027,6 +1027,52 @@ test("a polymorphic pair cannot become a function even on an empty workbench",()
   assert.equal(display.typeArguments.size,0);
 });
 
+test("later calls resolve one shared instance and revisit earlier holes",()=>{
+  const x={tag:"bound",id:1,name:"X"}, arr=(a,b)=>({tag:"arr",a,b});
+  const given=[{label:"h",type:{tag:"forall",param:x,body:arr(x,arr("B",arr(x,x)))}},
+    {label:"a",type:"A"},{label:"b",type:"B"}];
+  for(const [first,last,goal,witness,bad] of [
+    [null,"a",null,"A",[]], [null,"b",null,"B",[]], [null,null,null,undefined,[]],
+    ["a","b",null,"A",["last"]], ["a","b","C","C",["first","last"]]
+  ]){
+    const board=proofTree(["apply",["apply",["apply",["inst","h"],first],"b"],last],given);
+    const nodes=new Map(board.nodes.map(n=>[n.id,n])), display=emptyDisplay();
+    const errors=KataPreview(nodes,board.root,goal,given,display);
+    const mid=nodes.get(board.root).inputs[0], start=nodes.get(mid).inputs[0];
+    assert.equal(display.typeArguments.get(nodes.get(start).inputs[0]),witness);
+    assert.equal(display.labels.get(board.root),witness);
+    if(witness) assert.deepEqual(display.ports.get(start)[1],witness);
+    assert.deepEqual(display.ports.get(mid)[1],"B");
+    assert.deepEqual(errors.map(e=>[e.reason,e.edge]),bad.map(site=>
+      ["mismatch",{dest:site==="first"?start:board.root,i:1}]));
+  }
+});
+
+test("chained instances use a later lambda binder, an arrow result, or a local conflict",()=>{
+  const x={tag:"bound",id:1,name:"X"}, arr=(a,b)=>({tag:"arr",a,b}), pair=(a,b)=>({tag:"prod",a,b});
+  function run(body,first,last,goal=null){
+    const given=[{label:"h",type:{tag:"forall",param:x,body}},{label:"a",type:"A"},{label:"b",type:"B"}];
+    const board=proofTree(["apply",["apply",["inst","h"],first],last],given),display=emptyDisplay();
+    const nodes=new Map(board.nodes.map(n=>[n.id,n])), errors=KataPreview(nodes,board.root,goal,given,display);
+    const start=nodes.get(board.root).inputs[0];
+    return {display,errors,root:board.root,start,witness:display.typeArguments.get(nodes.get(start).inputs[0])};
+  }
+  const lambda=run(arr(x,arr(arr("A",x),x)),null,["lambda","z","z"]);
+  assert.deepEqual(lambda.errors,[]);
+  assert.equal(lambda.witness,"A");
+  assert.equal(lambda.display.ports.get(lambda.start)[1],"A");
+  const arrow=run(arr("A",x),"a","b","C");
+  assert.deepEqual(arrow.errors,[]);
+  assert.deepEqual(arrow.witness,arr("B","C"));
+  assert.equal(arrow.display.labels.get(arrow.root),"C");
+  assert.equal(run(arr("A",x),"a","b").witness,undefined);
+  const bad=run(arr("A",arr(pair(x,x),x)),"a",["pair","a","b"]);
+  assert.equal(bad.witness,undefined);
+  assert.deepEqual(bad.errors.map(e=>[e.reason,e.edge]),[["noInstance",{dest:bad.root,i:1}]]);
+  const notFn=run(arr("A",pair(x,x)),"a",null);
+  assert.deepEqual(notFn.errors.map(e=>[e.reason,e.edge]),[["noFunctionInstance",{dest:notFn.root,i:0}]]);
+});
+
 test("Lean specializes under another binder without capturing it",()=>{
   const x={tag:"bound",name:"X",id:1},y={tag:"bound",name:"X",id:2},z={tag:"bound",name:"Z",id:3};
   const all=(param,body)=>({tag:"forall",param,body}), pair=(a,b)=>({tag:"prod",a,b});
