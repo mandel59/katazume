@@ -19,7 +19,7 @@ private def readRigid : Draft → Option (Term n)
 private theorem read_erase (t : Term n) :
     readRigid (erase t) = (none : Option (Term n)) ∨ readRigid (erase t) = some t := by
   induction t with
-  | unit | absurd | var | lam | pack | unpack | inl | inr | cases => simp [erase,readRigid]
+  | poly | inst | unit | absurd | var | lam | pack | unpack | inl | inr | cases => simp [erase,readRigid]
   | app l r hl hr | pair l r hl hr =>
     rcases hl with h | h <;> rcases hr with k | k <;>
       simp only [erase,readRigid,h,k] <;> first | exact Or.inl rfl | exact Or.inr rfl
@@ -28,7 +28,7 @@ private theorem read_erase (t : Term n) :
 private theorem erase_read (d : Draft) : ∀ {s : Term n}, readRigid d = some s → erase s = d := by
   induction d with
   | unit | var => intro s h; cases h; rfl
-  | absurd | lam | pack | unpack | hole | inl | inr | cases => simp [readRigid]
+  | poly | inst | absurd | lam | pack | unpack | hole | inl | inr | cases => simp [readRigid]
   | app l r hl hr | pair l r hl hr =>
     intro s h
     cases a : readRigid (n:=n) l <;> cases b : readRigid (n:=n) r <;>
@@ -119,6 +119,16 @@ private theorem app_iff (h : readRigid f = some fn) : Admits Γ (.app f x) B ↔
   · rintro ⟨a,hf,t,ex,hx⟩
     exact ⟨.app fn t,by simp [erase,erase_read _ h,ex],HasType.app (infer_sound hf) hx⟩
 
+private theorem app_arg_iff (h : readRigid x = some arg) : Admits Γ (.app f x) B ↔
+    ∃ A, infer Γ arg = some A ∧ Admits Γ f (.arr A B) := by
+  constructor
+  · rintro ⟨t,e,ht⟩
+    cases t <;> simp [erase] at e
+    cases ht with
+    | app hf hx => exact ⟨_,(rigid_iff h).1 ⟨_,e.2,hx⟩,_,e.1,hf⟩
+  · rintro ⟨_,hx,t,ef,hf⟩
+    exact ⟨.app t arg,by simp [erase,ef,erase_read _ h],HasType.app hf (infer_sound hx)⟩
+
 private theorem unpack_iff (h : readRigid s = some pkg) : Admits Γ (.unpack s k) C ↔
     ∃ P, infer Γ pkg = some (.ex P) ∧ Admits (Γ.map Ty.weaken) k (.arr P C.weaken) := by
   constructor
@@ -128,6 +138,26 @@ private theorem unpack_iff (h : readRigid s = some pkg) : Admits Γ (.unpack s k
     | unpack hs hk => exact ⟨_,(rigid_iff h).1 ⟨_,e.1,hs⟩,_,e.2,hk⟩
   · rintro ⟨_,hs,t,ek,hk⟩
     exact ⟨.unpack C pkg t,by simp [erase,erase_read _ h,ek],HasType.unpack (infer_sound hs) hk⟩
+
+private theorem poly_iff : Admits Γ (.poly b) T ↔
+    ∃ P, T = .all P ∧ Admits (Γ.map Ty.weaken) b P := by
+  constructor
+  · rintro ⟨t,e,h⟩
+    cases t <;> simp [erase] at e
+    cases h with
+    | poly hb => exact ⟨_,rfl,_,e,hb⟩
+  · rintro ⟨_,rfl,t,e,h⟩
+    exact ⟨.poly t,congrArg Draft.poly e,HasType.poly h⟩
+
+private theorem inst_iff (hv : readRigid v = some t) : Admits Γ (.inst v) T ↔
+    ∃ P, infer Γ t = some (.all P) ∧ ∃ W, P.instantiate W = T := by
+  constructor
+  · rintro ⟨term,e,h⟩
+    cases term <;> simp [erase] at e
+    cases h with
+    | inst ht => exact ⟨_,(rigid_iff hv).1 ⟨_,e,ht⟩,_,rfl⟩
+  · rintro ⟨_,ht,w,rfl⟩
+    exact ⟨.inst w t,congrArg Draft.inst (erase_read _ hv),HasType.inst (infer_sound ht)⟩
 
 private theorem pack_iff : Admits Γ (.pack v) T ↔
     ∃ P W, T = .ex P ∧ Admits Γ v (P.instantiate W) := by
@@ -146,15 +176,8 @@ private def checkRigidPack {t : Term n} (h : readRigid v = some t) (Γ : Ctx n) 
   | some input =>
     have iff : Admits Γ (.pack v) (.ex p) ↔ ∃ w, p.instantiate w = input := by
       simp [pack_iff,rigid_iff h,ht,eq_comm]
-    match hm : p.matchInstance input with
-    | .mismatch => .isFalse (fun ok => (Ty.matchInstance_mismatch_iff p input).1 hm (iff.1 ok))
-    | .fixed _ | .arbitrary => .isTrue (by
-      apply iff.2
-      apply Classical.byContradiction
-      intro bad
-      have impossible := (Ty.matchInstance_mismatch_iff p input).2 bad
-      rw [hm] at impossible
-      contradiction)
+    let decision := p.decideInstance input
+    decidable_of_iff _ iff.symm
 
 /-- Accept reconstructed annotations only with the same two checks as the
     core checker. Failure to find annotations does not exclude other choices. -/
@@ -174,6 +197,21 @@ private def both {P Q : Prop} : Option (Decidable P) → Option (Decidable Q) �
 /-- The negative answer also needs evidence: no choice of erased annotations
     can type this board. Unsupported terms give none instead. -/
 private def classify (Γ : Ctx n) : (d : Draft) → (T : Ty n) → Option (Decidable (Admits Γ d T))
+  | .poly b, .all p => do
+    let decision ← classify (Γ.map Ty.weaken) b p
+    return decidable_of_iff (Admits (Γ.map Ty.weaken) b p) (by rw [poly_iff]; simp)
+  | .poly _, .atom _ | .poly _, .bound _ | .poly _, .prod .. | .poly _, .arr .. | .poly _, .sum .. | .poly _, .ex _ =>
+    some (.isFalse (by rw [poly_iff]; simp))
+  | .inst v, target =>
+    match hv : readRigid (n:=n) v with
+    | none => tryConstraints Γ (.inst v) target
+    | some t =>
+      match ht : infer Γ t with
+      | some (.all p) =>
+        let decision := p.decideInstance target
+        some (decidable_of_iff (∃ w, p.instantiate w = target) (by rw [inst_iff hv]; simp [ht]))
+      | none | some (.atom _) | some (.bound _) | some (.prod ..) | some (.arr ..) | some (.sum ..) | some (.ex _) =>
+        some (.isFalse (by rw [inst_iff hv]; simp [ht]))
   | .absurd x, target => do
     let decision ← classify Γ x .emptyTy
     return decidable_of_iff (Admits Γ x .emptyTy) absurd_iff.symm
@@ -210,7 +248,17 @@ private def classify (Γ : Ctx n) : (d : Draft) → (T : Ty n) → Option (Decid
         some (.isFalse (by rw [cases_iff hs]; simp [ht]))
   | .app f x, target =>
     match hfn : readRigid (n:=n) f with
-    | none => tryConstraints Γ (.app f x) target
+    | none =>
+      match hx : readRigid (n:=n) x with
+      | none => tryConstraints Γ (.app f x) target
+      | some arg =>
+        match ht : infer Γ arg with
+        | none => some (.isFalse (by rw [app_arg_iff hx]; simp [ht]))
+        | some a =>
+          let fromArg := do
+            let decision ← classify Γ f (.arr a target)
+            return decidable_of_iff (Admits Γ f (.arr a target)) (by rw [app_arg_iff hx]; simp [ht])
+          fromArg <|> tryConstraints Γ (.app f x) target
     | some fn =>
       match eq : infer Γ fn with
       | some (.arr a b) =>

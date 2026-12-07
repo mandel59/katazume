@@ -17,6 +17,8 @@ inductive Draft where
   | cases (scrutinee left right : Draft)
   | unit
   | absurd (value : Draft)
+  | poly (body : Draft)
+  | inst (value : Draft)
   deriving DecidableEq, Repr
 
 def erase : Term n → Draft
@@ -32,6 +34,8 @@ def erase : Term n → Draft
   | .inl _ x => .inl (erase x)
   | .inr _ x => .inr (erase x)
   | .cases s l r => .cases (erase s) (erase l) (erase r)
+  | .poly b => .poly (erase b)
+  | .inst _ v => .inst (erase v)
   | .unit => .unit
   | .absurd _ x => .absurd (erase x)
 
@@ -108,6 +112,18 @@ def elaborate (Γ : Ctx n) (d : Draft) (expected : Option (Ty n)) : Except Issue
       let v ← (elaborate Γ p none).mapError (.atInput 0)
       let .prod _ B := v.type | throw (.atInput 0 (.expectedPair v.type))
       pure ⟨B, v.term.map .snd, v.goals⟩
+    | .poly b => do
+      let some T := expected | throw .needType
+      let .all P := T | throw (.expectedForall T)
+      let v ← (elaborate (Γ.map Ty.weaken) b (some P)).mapError (.atInput 0)
+      pure ⟨T, v.term.map .poly, v.goals⟩
+    | .inst v => do
+      let some T := expected | throw .needType
+      let f ← (elaborate Γ v none).mapError (.atInput 0)
+      let .all P := f.type | throw (.atInput 0 (.expectedForall f.type))
+      let w := P.instanceArgument T
+      if P.instantiate w != T then throw (.noInstance f.type T)
+      pure ⟨T, f.term.map (.inst w), f.goals⟩
     | .unit => pure ⟨.unitTy, some .unit, []⟩
     | .absurd x => do
       let some C := expected | throw .needType

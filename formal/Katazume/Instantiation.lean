@@ -46,7 +46,7 @@ inductive InstanceResult (n : Nat) where
 /-- A missing occurrence permits any argument only when the constant body agrees. -/
 def matchInstance (body : Ty (n+1)) (target : Ty n) : InstanceResult n :=
   let candidate := witnessCandidate 0 body target
-  if body.instantiate (candidate.getD (.atom "")) = target then
+  if body.instantiate (body.instanceArgument target) = target then
     match candidate with | some w => .fixed w | none => .arbitrary
   else .mismatch
 
@@ -56,13 +56,13 @@ theorem matchInstance_instantiate (body : Ty (n+1)) (w : Ty n) :
   have found := witnessCandidate_subst body 0 (Fin.cases w Ty.bound)
   change witnessCandidate 0 body (body.instantiate w) = _ at found
   by_cases used : body.mentions 0 = true
-  · simp [matchInstance, found, used]
-  · have same : body.instantiate (.atom "") = body.instantiate w := by
+  · simp [matchInstance, instanceArgument, found, used]
+  · have same : body.instantiate .unitTy = body.instantiate w := by
       apply subst_agree_on_mentions
       intro j
       refine Fin.cases ?_ (fun _ _ => rfl) j
       exact fun h => (used h).elim
-    simp [matchInstance, found, used, same]
+    simp [matchInstance, instanceArgument, found, used, same]
 
 theorem matchInstance_mismatch_iff (body : Ty (n+1)) (target : Ty n) :
     matchInstance body target = .mismatch ↔ ¬ ∃ w, body.instantiate w = target := by
@@ -73,6 +73,11 @@ theorem matchInstance_mismatch_iff (body : Ty (n+1)) (target : Ty n) :
   · intro impossible
     have ne : ∀ w, body.instantiate w ≠ target := fun w h => impossible ⟨w, h⟩
     simp [matchInstance, ne]
+
+def decideInstance (p : Ty (n+1)) (target : Ty n) : Decidable (∃ w, p.instantiate w = target) :=
+  if h : p.instantiate (p.instanceArgument target) = target then
+    .isTrue ⟨_,h⟩
+  else .isFalse ((matchInstance_mismatch_iff p target).1 (by simp [matchInstance,h]))
 
 theorem matchInstance_fixed_iff (b : Ty (n+1)) (t w : Ty n) :
     matchInstance b t = .fixed w ↔ b.mentions 0 = true ∧ b.instantiate w = t := by

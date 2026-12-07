@@ -103,5 +103,9 @@ def witnessCandidate (index : Fin m) : Ty m → Ty n → Option (Ty n)
     (witnessCandidate index.succ body target).bind unweaken?
   | _, _ => none
 
+/-- A concrete substitution to test, including when the binder does not occur. -/
+def instanceArgument (p : Ty (n+1)) (target : Ty n) : Ty n :=
+  (witnessCandidate 0 p target).getD .unitTy
+
 end Ty
 end Katazume

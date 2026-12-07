@@ -6,9 +6,9 @@
   const syntax = new Map([
     ["lambda", [1, 1]], ["apply", [2, 2]], ["pair", [3, 2]], ["fst", [4, 1]],
     ["snd", [5, 1]], ["pack", [6, 1]], ["unpack", [7, 2]],
-    ["inl", [9, 1]], ["inr", [10, 1]], ["cases", [11, 3]], ["unit", [12, 0]], ["absurd", [13, 1]]
+    ["inl", [9, 1]], ["inr", [10, 1]], ["cases", [11, 3]], ["unit", [12, 0]], ["absurd", [13, 1]],
+    ["poly", [14, 1]], ["inst", [15, 1]]
   ]);
-  const editingSyntax = new Map([...syntax, ["poly", [14, 1]], ["inst", [15, 1]]]);
   const issueNames = ["unbound", "needType", "expectedFunction", "expectedPair", "expectedPackage",
     "atInput", "inUnpackHandler", "mismatch", "expectedSum", "branchResults", "expectedForall", "noInstance", "noFunctionInstance"];
   const outside = Symbol("outside the Lean fragment");
@@ -105,7 +105,7 @@
         if (index < 0) throw invalid;
         return [1, scope.length, index];
       }
-      if (preview && t.tag === "forall") return [6, scope.length, type(t.body, [t.param, ...scope], annotation)];
+      if (t.tag === "forall") return [6, scope.length, type(t.body, [t.param, ...scope], annotation)];
       if (t.tag === "exists") return [4, scope.length, type(t.body, [t.param, ...scope], annotation)];
       const tag = t.tag === "arr" ? 2 : t.tag === "prod" ? 3 : t.tag === "sum" ? 5 : null;
       if (tag === null) throw outside;
@@ -132,7 +132,7 @@
         const position = n.op === "given" ? locals.length + index : index;
         return explicit ? [0, depth, position] : [0, position];
       }
-      const spec = (preview ? editingSyntax : syntax).get(n.op);
+      const spec = syntax.get(n.op);
       if (!spec) {
         if (preview) return [8, holes++];
         throw outside;
@@ -142,7 +142,7 @@
       path.add(id);
       const children = [];
       for (let i = 0; i < arity; i++) {
-        const opens = explicit && n.op === "unpack" && i === 1;
+        const opens = explicit && (n.op === "poly" || (n.op === "unpack" && i === 1));
         children.push(encode(n.inputs[i], n.op === "lambda" ? [id, ...locals] : locals,
           opens ? [proof.typeArguments.get(id), ...scope] : scope, explicit));
       }
@@ -155,6 +155,7 @@
         if (sum[0] !== 5) throw invalid;
         fields.push(sum[n.op === "inl" ? 3 : 2]);
       }
+      if (n.op === "inst") fields.push(type(proof.typeArguments.get(id), scope, true));
       if (n.op === "lambda") fields.push(type(proof.params.get(id), scope, true));
       if (n.op === "unpack" || n.op === "absurd") fields.push(type(proof.labels.get(id), scope, true));
       if (n.op === "pack") {
@@ -329,7 +330,7 @@
       }
       // A curriculum operator can contain simple subterms. Its input types
       // come from the curriculum editor; Lean resumes at each such boundary.
-      if (!editingSyntax.has(n.op) && n.op !== "variable" && n.op !== "given") {
+      if (!syntax.has(n.op) && n.op !== "variable" && n.op !== "given") {
         if (!boundaries.has(id) && Array.isArray(n.inputs)) {
           boundaries.add(id);
           n.inputs.forEach((child,i) => {

@@ -35,7 +35,7 @@ private def node (type : Expr n) (children : List (Plan n) := [])
 
 -- Each constructor states only its own typing equation. Subterms share the
 -- same problem, including both uses of a lambda binder and separate instances.
-private def collect (ctx : List (Option (Expr n))) (draft : EditingTerm) : Builder n (Plan n) :=
+private def collect (ctx : List (Option (Expr n))) (draft : Draft) : Builder n (Plan n) :=
   match draft with
   | .var i => do
     let some t := ctx[i]?.join | failure
@@ -94,6 +94,8 @@ private def collect (ctx : List (Option (Expr n))) (draft : EditingTerm) : Build
 -- Reuse the display pass's equations and binder variables. Reconstruction
 -- follows the source draft; the caller checks both erasure and typing.
 private def annotate (bs : Bindings n) : Draft → Plan n → Option (Term n)
+  | .inst v, .node _ _ _ (some w) [value] =>
+    Term.inst <$> complete bs w 256 <*> annotate bs v value
   | .var i, _ => some (.var i)
   | .unit, _ => some .unit
   | .absurd x, .node result _ _ _ [value] =>
@@ -114,13 +116,35 @@ private def annotate (bs : Bindings n) : Draft → Plan n → Option (Term n)
 
 private def constrain (ctx : Ctx n) (draft : Draft) (want : Expr n) :
     Builder n (Bindings n → Option (Term n)) := do
-  let plan ← collect (ctx.map (fun t => some (ground t))) draft.toEditingTerm
+  let plan ← collect (ctx.map (fun t => some (ground t))) draft
   equate plan.type want
   return fun bs => annotate bs draft plan
 
+-- A concrete specialization can also supply the type required by an eliminator.
+-- Its other premises are then checked in their own scopes (possibly under ∀).
+private def specializeHead (ctx : Ctx n) (value : Draft) (resultHint : Option (Ty n)) :
+    Option (Term n × Ty n) := do
+  let view ← (elaborate ctx value none).toOption
+  let .all family := view.type | none
+  let witness := match family, resultHint with
+    | .arr _ result, some target => result.instanceArgument target
+    | _, _ => .unitTy
+  return (.inst witness (← view.term), family.instantiate witness)
+
+private def proposeElimination (ctx : Ctx n) (draft : Draft) (goal : Ty n) : Option (Term n) := do
+  match draft with
+  | .app (.inst v) x =>
+    let (f, .arr a b) ← specializeHead ctx v (some goal) | none
+    guard (b = goal)
+    return .app f (← accept ctx x a)
+  | .cases (.inst v) l r =>
+    let (s, .sum a b) ← specializeHead ctx v none | none
+    return .cases s (← accept ctx l (.arr a goal)) (← accept ctx r (.arr b goal))
+  | _ => none
+
 /-- A hidden witness and the payload's lambda domains share one system of
     equations, all in the surrounding scope. Failure is inconclusive. -/
-def propose (ctx : Ctx n) (draft : Draft) (goal : Ty n) : Option (Term n) := do
+private def proposeConstraints (ctx : Ctx n) (draft : Draft) (goal : Ty n) : Option (Term n) := do
   let task : Builder n (Bindings n → Option (Term n)) := do
     match draft, goal with
     | .pack value, .ex family =>
@@ -132,6 +156,9 @@ def propose (ctx : Ctx n) (draft : Draft) (goal : Ty n) : Option (Term n) := do
   let (build, state) ← task.run {}
   let bs ← solve 2048 [] state.equations
   build bs
+
+def propose (ctx : Ctx n) (draft : Draft) (goal : Ty n) : Option (Term n) :=
+  proposeConstraints ctx draft goal <|> proposeElimination ctx draft goal
 
 private def enrichChildren (update : Plan n → DisplayTree → DisplayTree) :
     List (Plan n) → List DisplayTree → List DisplayTree
@@ -165,7 +192,7 @@ end
 
 /-- Fall back to the existing local diagnostics on conflict, unsupported
     scope transitions, or exhausted work budget. -/
-def observe (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Option (Ty n))
+def observe (ctx : List (Option (Ty n))) (draft : Draft) (expected : Option (Ty n))
     (binderHint resultHint : Option (Ty n) := none) : Observation n := Id.run do
   let base := Katazume.observe ctx draft expected binderHint resultHint
   if allLabelsKnown base.tree then return base

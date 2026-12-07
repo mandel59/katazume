@@ -3,41 +3,6 @@ import Katazume.Instantiation
 
 namespace Katazume
 
-/-- The editable language includes operations outside the core elaborator. -/
-inductive EditingTerm where
-  | var (index : Nat)
-  | lam (body : EditingTerm)
-  | app (fn arg : EditingTerm)
-  | pair (left right : EditingTerm)
-  | fst (pair : EditingTerm)
-  | snd (pair : EditingTerm)
-  | pack (value : EditingTerm)
-  | unpack (pkg handler : EditingTerm)
-  | hole (id : Nat)
-  | inl (value : EditingTerm)
-  | inr (value : EditingTerm)
-  | cases (scrutinee left right : EditingTerm)
-  | unit
-  | absurd (value : EditingTerm)
-  | poly (body : EditingTerm)
-  | inst (value : EditingTerm)
-
-def Draft.toEditingTerm : Draft → EditingTerm
-  | .var i => .var i
-  | .lam b => .lam b.toEditingTerm
-  | .app f x => .app f.toEditingTerm x.toEditingTerm
-  | .pair l r => .pair l.toEditingTerm r.toEditingTerm
-  | .fst p => .fst p.toEditingTerm
-  | .snd p => .snd p.toEditingTerm
-  | .pack v => .pack v.toEditingTerm
-  | .unpack s k => .unpack s.toEditingTerm k.toEditingTerm
-  | .hole i => .hole i
-  | .unit => .unit
-  | .absurd x => .absurd x.toEditingTerm
-  | .inl x => .inl x.toEditingTerm
-  | .inr x => .inr x.toEditingTerm
-  | .cases s l r => .cases s.toEditingTerm l.toEditingTerm r.toEditingTerm
-
 /-- Display-only expectations can describe an incomplete sum without adding
     unknowns to the types used by the checker. -/
 inductive ExpectedType (n : Nat) where
@@ -179,11 +144,11 @@ private def observeInstanceCall (v : Observation n) (goal : Option (Ty n))
     let fn := observeInstance v (if issue.isSome then none else Ty.arr <$> x.actual <*> goal)
     observed goal (fn.actual.bind arrowResult) [fn.tree, x.tree] issue (use := v.use <|> x.use)
 
-private def EditingTerm.isHole : EditingTerm → Bool
+private def Draft.isHole : Draft → Bool
   | .hole _ => true
   | _ => false
 
-private def EditingTerm.hasInstanceHead : EditingTerm → Bool
+private def Draft.hasInstanceHead : Draft → Bool
   | .inst _ => true
   | .app fn _ => fn.hasInstanceHead
   | _ => false
@@ -219,7 +184,7 @@ private def probeInputs (family : Option (Ty (n+1))) : List (InputProbe n) → L
 
 -- Unknown bindings keep their place so outer variables still resolve correctly.
 -- A missing premise leaves an observation unknown. Siblings are always visited.
-private def observeTracking (scan : Bool) (track : Option Nat) (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Option (Ty n))
+private def observeTracking (scan : Bool) (track : Option Nat) (ctx : List (Option (Ty n))) (draft : Draft) (expected : Option (Ty n))
     (binderHint resultHint : Option (Ty n) := none) (later : List (InputProbe n) := [])
     (finalGoal : Option (Ty n) := none) : Observation n :=
   match draft with
@@ -272,7 +237,7 @@ private def observeTracking (scan : Bool) (track : Option Nat) (ctx : List (Opti
       arrowResult (family.instantiate w)
     observeInstanceCall v callGoal (fun want binder result => observeTracking scan track ctx arg want binder result)
   | .app (.app head first) arg =>
-    let fn := EditingTerm.app head first
+    let fn := Draft.app head first
     let f := if scan && (!later.isEmpty || head.hasInstanceHead) then
       -- Probes never start another lookahead. The final pass uses the inferred
       -- domain to check this argument, including any holes or lambda binders.
@@ -337,13 +302,13 @@ private def observeTracking (scan : Bool) (track : Option Nat) (ctx : List (Opti
     let issue := expected.bind fun t => match t with | .ex _ => none | _ => some (.expectedPackage t)
     observed expected none [v.tree] issue (use := v.use)
 
-def observe (ctx : List (Option (Ty n))) (draft : EditingTerm) (expected : Option (Ty n))
+def observe (ctx : List (Option (Ty n))) (draft : Draft) (expected : Option (Ty n))
     (binderHint resultHint : Option (Ty n) := none) : Observation n :=
   observeTracking true none ctx draft expected binderHint resultHint
 
 /-- A declared argument fixes the displayed result on the workbench without
     an outer result goal or an annotation supplied by the editor. -/
-theorem observe_inst_call_from_input (ctx : List (Option (Ty n))) (value : EditingTerm)
+theorem observe_inst_call_from_input (ctx : List (Option (Ty n))) (value : Draft)
     (i : Nat) (d c : Ty (n+1)) (input w : Ty n)
     (poly : (observe ctx value none).actual = some (.all (.arr d c)))
     (arg : ctx[i]? = some (some input)) (fixed : d.matchInstance input = .fixed w) :
@@ -388,20 +353,20 @@ theorem conflicting_call_domains_exclude_typing (ctx : Ctx n) (i j : Nat) (a b c
 
 /-- Type abstraction checks the body at the next binder depth with the
     universal's body as its goal, even when the term has holes or errors. -/
-theorem observe_poly_body (ctx : List (Option (Ty n))) (term : EditingTerm) (b : Ty (n+1)) :
+theorem observe_poly_body (ctx : List (Option (Ty n))) (term : Draft) (b : Ty (n+1)) :
     ∃ actual, (observe ctx (.poly term) (some (.all b))).tree =
       .node actual (.known (.all b)) none none
         [(observe (ctx.map (Option.map Ty.weaken)) term (some b)).tree] := by
   exact ⟨_, rfl⟩
 
 /-- A supplied arrow domain survives every edit to the body. -/
-theorem observe_lambda_known_domain (ctx : List (Option (Ty n))) (body : EditingTerm) (a b : Ty n) :
+theorem observe_lambda_known_domain (ctx : List (Option (Ty n))) (body : Draft) (a b : Ty n) :
     ∃ actual issue children, (observe ctx (.lam body) (some (.arr a b))).tree =
       .node actual (.known (.arr a b)) (some a) issue children := by
   exact ⟨_, _, _, rfl⟩
 
 /-- A failed or unknown left input cannot affect the observations of the right input. -/
-theorem observe_pair_inputs (ctx : List (Option (Ty n))) (left right : EditingTerm) (a b : Ty n) :
+theorem observe_pair_inputs (ctx : List (Option (Ty n))) (left right : Draft) (a b : Ty n) :
     ∃ actual issue, (observe ctx (.pair left right) (some (.prod a b))).tree =
       .node actual (.known (.prod a b)) none issue
         [(observe ctx left (some a)).tree, (observe ctx right (some b)).tree] := by
@@ -413,7 +378,7 @@ def DisplayTree.problem : DisplayTree → Option Issue
 
 /-- The editor reports an impossible specialization exactly when no type
     argument gives the requested result. -/
-theorem observe_inst_noInstance_iff (ctx : List (Option (Ty n))) (value : EditingTerm)
+theorem observe_inst_noInstance_iff (ctx : List (Option (Ty n))) (value : Draft)
     (body : Ty (n+1)) (target : Ty n) (known : (observe ctx value none).actual = some (.all body)) :
     (observe ctx (.inst value) (some target)).tree.problem = some (.noInstance (.all body) target) ↔
       ¬ ∃ w, body.instantiate w = target := by
@@ -425,7 +390,7 @@ theorem observe_inst_noInstance_iff (ctx : List (Option (Ty n))) (value : Editin
 
 /-- A tag reports a shape error exactly when no choice of its two summands
     could give it the requested type. This holds for every payload, including holes. -/
-theorem observe_injection_expectedSum_iff (ctx : List (Option (Ty n))) (v : EditingTerm)
+theorem observe_injection_expectedSum_iff (ctx : List (Option (Ty n))) (v : Draft)
     (goal : Ty n) (left : Bool) :
     (observe ctx (if left then .inl v else .inr v) (some goal)).tree.problem =
       some (.expectedSum goal) ↔ ¬ ∃ a b, goal = .sum a b := by
@@ -433,7 +398,7 @@ theorem observe_injection_expectedSum_iff (ctx : List (Option (Ty n))) (v : Edit
 
 /-- For a known sum and goal, each branch sees its own function type regardless of
     the holes or errors in the other branch. -/
-theorem observe_cases_inputs (ctx : List (Option (Ty n))) (s l r : EditingTerm)
+theorem observe_cases_inputs (ctx : List (Option (Ty n))) (s l r : Draft)
     (a b c : Ty n) (known : (observe ctx s none).actual = some (.sum a b)) :
     ∃ actual, (observe ctx (.cases s l r) (some c)).tree =
       .node actual (.known c) none none [(observe ctx s none).tree,
@@ -448,7 +413,7 @@ theorem observe_cases_inputs (ctx : List (Option (Ty n))) (s l r : EditingTerm)
 /-- The displayed input uses all available branch domains, including just one
     or neither. It has no actual type while the input is empty. -/
 theorem observe_cases_hole_expectation (ctx : List (Option (Ty n))) (id : Nat)
-    (l r : EditingTerm) (goal : Option (Ty n)) :
+    (l r : Draft) (goal : Option (Ty n)) :
     let left := (observe ctx l none none goal).actual.bind arrowDomain
     let right := (observe ctx r none none goal).actual.bind arrowDomain
     ∃ issue lt rt, (observe ctx (.cases (.hole id) l r) goal).tree =
@@ -457,7 +422,7 @@ theorem observe_cases_hole_expectation (ctx : List (Option (Ty n))) (id : Nat)
 
 /-- Both branch domains determine the missing input, even if their result types
     disagree. The input remains a hole and the case has no synthesized result. -/
-theorem observe_cases_hole (ctx : List (Option (Ty n))) (id : Nat) (l r : EditingTerm)
+theorem observe_cases_hole (ctx : List (Option (Ty n))) (id : Nat) (l r : Draft)
     (a b cl cr : Ty n) (goal : Option (Ty n))
     (left : (observe ctx l none none goal).actual = some (.arr a cl))
     (right : (observe ctx r none none goal).actual = some (.arr b cr)) :
@@ -479,7 +444,7 @@ theorem observe_cases_hole (ctx : List (Option (Ty n))) (id : Nat) (l r : Editin
     simp [branchConflict, arrowResult, arrowDomain, observed, h] <;> rfl
 
 /-- Opening a known package fixes the lambda parameter even if its body has errors. -/
-theorem observe_unpack_binder (ctx : List (Option (Ty n))) (pkg body : EditingTerm) (p : Ty (n+1))
+theorem observe_unpack_binder (ctx : List (Option (Ty n))) (pkg body : Draft) (p : Ty (n+1))
     (goal : Ty n) (known : (observe ctx pkg none).actual = some (.ex p)) :
     ∃ actual issue contents, (observe ctx (.unpack pkg (.lam body)) (some goal)).tree =
       .node none (.known goal) none none [(observe ctx pkg none).tree,

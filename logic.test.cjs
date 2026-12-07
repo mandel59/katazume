@@ -757,6 +757,48 @@ test("Lean reconstructs higher-order and scoped package solutions without editor
   }
 });
 
+test("independent universal judgments agree on shared witnesses and binder scope",t=>{
+  const x={tag:"bound",id:"outer",name:"X"},y={tag:"bound",id:"inner",name:"X"};
+  const arr=(a,b)=>({tag:"arr",a,b}),prod=(a,b)=>({tag:"prod",a,b}),all=(param,body)=>({tag:"forall",param,body});
+  const counts={accepted:0,rejected:0};
+  function compare(term,goal,given,accepted){
+    const board=proofTree(term,given),nodes=new Map(board.nodes.map(n=>[n.id,n]));
+    const ref=KataReference(nodes,board.root,goal,given),js=inspect(board,goal,null,given);
+    const message=JSON.stringify({term,goal,given,ref,jsError:js.error});
+    assert.equal(ref,accepted ? "accepted" : "rejected",message);
+    assert.equal(js.ok,accepted,message);
+    if(accepted) assert.equal(KataVerify(nodes,board.root,goal,given,js,true).status,"accepted",message);
+    counts[ref]++;
+  }
+  const id=all(x,arr(x,x));
+  const given=[{label:"f",type:id},{label:"a",type:"A"},{label:"b",type:"B"}];
+  for(const a of ["A","B","⊤"]) for(const b of ["A","B","⊤"]){
+    compare(["inst","f"],arr(a,b),given,a===b);
+    compare(["apply",["inst","f"],a==="⊤" ? ["unit"] : a.toLowerCase()],b,given,a===b);
+  }
+  compare(["pair",["apply",["inst","f"],"a"],["apply",["inst","f"],"b"]],prod("A","B"),given,true);
+  compare(["poly",["lambda","v","v"]],id,[],true);
+  compare(["poly",["lambda","v","a"]],id,given,false);
+  compare(["poly","a"],"A",given,false);
+  compare(["inst","a"],"A",given,false);
+  for(const [family,target,accepted] of [
+    ["A","A",true],["A","B",false],
+    [all(y,prod(x,y)),all(y,prod("A",y)),true],
+    [all(y,x),all(y,y),false]
+  ]) compare(["inst","u"],target,[{label:"u",type:all(x,family)}],accepted);
+  compare(["poly",["poly",["lambda","v","v"]]],all(x,all(y,arr(x,y))),[],false);
+  t.diagnostic("Independent universal verdicts: "+JSON.stringify(counts));
+});
+
+test("a specialization supplies the type of a quantified argument or of both case branches",()=>{
+  for(const id of ["decode-hidden-package","choose-polymorphic-branch"]){
+    const slot=puzzles.findIndex(p=>p?.id===id),lesson=puzzles[slot];
+    const board=proofTree(addedProofs[slot-10],lesson.assumptions);
+    const nodes=new Map(board.nodes.map(n=>[n.id,n]));
+    assert.equal(KataReference(nodes,board.root,lesson.type,lesson.assumptions),"accepted",id);
+  }
+});
+
 test("independent witness checks agree on repeated, absent, and scoped type variables",t=>{
   const x={tag:"bound",id:1,name:"X"},y={tag:"bound",id:2,name:"Y"};
   const ex=(param,body)=>({tag:"exists",param,body}), arr=(a,b)=>({tag:"arr",a,b}),pair=(a,b)=>({tag:"prod",a,b});

@@ -16,6 +16,8 @@ inductive Term : Nat → Type where
   | cases (scrutinee left right : Term n) : Term n
   | unit : Term n
   | absurd (result : Ty n) (value : Term n) : Term n
+  | poly (body : Term (n+1)) : Term n
+  | inst (argument : Ty n) (value : Term n) : Term n
   deriving Repr
 
 inductive HasType : {n : Nat} → Ctx n → Term n → Ty n → Prop where
@@ -36,6 +38,13 @@ inductive HasType : {n : Nat} → Ctx n → Term n → Ty n → Prop where
       HasType Γ (.cases s l r) C
   | unit : HasType Γ .unit .unitTy
   | absurd : HasType Γ x .emptyTy → HasType Γ (.absurd C x) C
+
+  | poly : HasType (Γ.map Ty.weaken) b P → HasType Γ (.poly b) (.all P)
+  | inst : HasType Γ v (.all P) → HasType Γ (.inst W v) (P.instantiate W)
+
+private def instanceType (w : Ty n) : Ty n → Option (Ty n)
+  | .all p => some (p.instantiate w)
+  | _ => none
 
 private def casesResult : Ty n → Ty n → Ty n → Option (Ty n)
   | .sum A B, .arr L C, right => if A = L ∧ right = .arr B C then some C else none
@@ -77,8 +86,11 @@ def infer (Γ : Ctx n) : Term n → Option (Ty n)
   | .unit => some .unitTy
   | .absurd C x => if infer Γ x = some .emptyTy then some C else none
 
+  | .poly b => (infer (Γ.map Ty.weaken) b).map .all
+  | .inst w v => (infer Γ v).bind (instanceType w)
+
 theorem infer_complete (h : HasType Γ t T) : infer Γ t = some T := by
-  induction h <;> simp_all [infer, appResult, leftType, rightType, unpackResult, casesResult]
+  induction h <;> simp_all [infer, appResult, leftType, rightType, unpackResult, casesResult, instanceType]
 
 private theorem appResult_spec {F A B : Ty n} (h : appResult F A = some B) :
     F = .arr A B := by
@@ -159,6 +171,15 @@ theorem infer_sound {Γ : Ctx n} {t : Term n} {T : Ty n} (h : infer Γ t = some 
     split at h
     next hx => cases h; exact .absurd (ih hx)
     next => contradiction
+
+  | poly b ih =>
+    obtain ⟨P,hb,rfl⟩ := Option.map_eq_some_iff.mp h
+    exact .poly (ih hb)
+  | inst w v ih =>
+    obtain ⟨V,hv,eq⟩ := Option.bind_eq_some_iff.mp h
+    cases V <;> simp_all [instanceType]
+    subst_vars
+    exact .inst (ih hv)
 
 theorem infer_iff : infer Γ t = some T ↔ HasType Γ t T :=
   ⟨infer_sound, infer_complete⟩

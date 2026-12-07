@@ -27,6 +27,8 @@ inductive CheckEdge : {n : Nat} → Ctx n → Draft → Option (Ty n) → List N
   | handler : elaborate Γ s none = .ok v → v.type = .ex P →
       CheckEdge Γ (.unpack s k) (some C) [1] (Γ.map Ty.weaken) k (some (.arr P C.weaken))
 
+  | poly : CheckEdge Γ (.poly b) (some (.all P)) [0] (Γ.map Ty.weaken) b (some P)
+  | inst : CheckEdge Γ (.inst v) (some C) [0] Γ v none
   | absurd : CheckEdge Γ (.absurd x) (some C) [0] Γ x (some .emptyTy)
   | inl : CheckEdge Γ (.inl x) (some (.sum A B)) [0] Γ x (some A)
   | inr : CheckEdge Γ (.inr x) (some (.sum A B)) [0] Γ x (some B)
@@ -157,6 +159,8 @@ inductive AdmitsType : {n : Nat} → Ctx n → Draft → Ty n → Prop where
   | unpack : AdmitsType Γ s (.ex P) → AdmitsType (Γ.map Ty.weaken) k (.arr P C.weaken) →
       AdmitsType Γ (.unpack s k) C
 
+  | poly : AdmitsType (Γ.map Ty.weaken) b P → AdmitsType Γ (.poly b) (.all P)
+  | inst : AdmitsType Γ v (.all P) → AdmitsType Γ (.inst v) (P.instantiate W)
   | unit : AdmitsType Γ .unit .unitTy
   | absurd : AdmitsType Γ x .emptyTy → AdmitsType Γ (.absurd x) C
   | inl : AdmitsType Γ x A → AdmitsType Γ (.inl x) (.sum A B)
@@ -172,6 +176,8 @@ def Draft.Fits : Draft → Term n → Prop
   | .app f x, .app g y | .pair f x, .pair g y => f.Fits g ∧ x.Fits y
   | .fst p, .fst q | .snd p, .snd q | .pack p, .pack _ _ q => p.Fits q
   | .unpack s k, .unpack _ t h => s.Fits t ∧ k.Fits h
+  | .poly b, .poly t => b.Fits t
+  | .inst v, .inst _ t => v.Fits t
   | .unit, .unit => True
   | .absurd x, .absurd _ y => x.Fits y
   | .inl x, .inl _ y | .inr x, .inr _ y => x.Fits y
@@ -231,6 +237,7 @@ private theorem consistent_all (Γ : Ctx n) (d : Draft) (E : Option (Ty n)) :
   all_goals try (injection ‹Ty.arr _ _ = Ty.arr _ _›; subst_vars)
   all_goals try (injection ‹Ty.prod _ _ = Ty.prod _ _›; subst_vars)
   all_goals try (injection ‹Ty.sum _ _ = Ty.sum _ _›; subst_vars)
+  all_goals try (injection ‹Ty.all _ = Ty.all _›; subst_vars)
   all_goals try subst_vars
   all_goals try (exfalso; solve_by_elim [rfl])
   all_goals rw [elaborate] <;> try assumption

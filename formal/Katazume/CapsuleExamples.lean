@@ -34,7 +34,7 @@ private def reportAt (tree : DisplayTree) : List Nat → Option DisplayTree
     | .node _ _ _ _ children _ => children[i]?.bind (fun t => reportAt t rest)
 
 private def partialReport :=
-  (observe [some capsule] (opened (.pair wrong (.hole 9))).toEditingTerm (some goal)).tree
+  (observe [some capsule] (opened (.pair wrong (.hole 9))) (some goal)).tree
 
 -- One observation contains both the local projection error and the untouched right socket.
 example : ∃ children, reportAt partialReport [1, 0, 0, 0] =
